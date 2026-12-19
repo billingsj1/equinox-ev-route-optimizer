@@ -28,6 +28,8 @@ class ChargingStopPlan:
     rate_per_kwh: float
     network: str
     plugshare_url: str
+    gross_charging_cost: float = 0.0
+    evgo_credit_applied: float = 0.0
 
 @dataclass
 class Itinerary:
@@ -46,6 +48,9 @@ class Itinerary:
     soc_waypoint_profile: List[Dict[str, Any]]
     final_arrival_soc: float = 20.0
     pareto_score: float = 0.0
+    gross_charging_cost: float = 0.0
+    evgo_credit_used: float = 0.0
+    evgo_credit_remaining: float = 0.0
 
 class MultiObjectiveOptimizer:
     def __init__(
@@ -150,7 +155,8 @@ class MultiObjectiveOptimizer:
         has_ea_pass: bool = False,
         has_tesla_membership: bool = False,
         weather_report: Optional[Any] = None,
-        scheduled_departure_preheat: bool = True
+        scheduled_departure_preheat: bool = True,
+        evgo_credit: float = 0.0
     ) -> Optional[Itinerary]:
         """
         Simulates driving legs, applies time between stops bounding constraints,
@@ -169,6 +175,9 @@ class MultiObjectiveOptimizer:
         total_driving_hours = 0.0
         total_charging_hours = 0.0
         total_charging_cost = 0.0
+        total_gross_charging_cost = 0.0
+        total_evgo_credit_used = 0.0
+        rem_evgo_credit = max(0.0, float(evgo_credit or 0.0))
         stops_plan: List[ChargingStopPlan] = []
         soc_waypoints = [{"milestone": "Origin", "soc": round(initial_soc * 100, 1), "time_hrs": 0.0}]
 
@@ -289,7 +298,17 @@ class MultiObjectiveOptimizer:
                 total_stop_mins = charge_res["duration_minutes"] + setup_mins
                 charge_dur_hours = total_stop_mins / 60.0
                 total_charging_hours += charge_dur_hours
-                total_charging_cost += charge_res["cost"]
+                gross_stop_cost = round(float(charge_res["cost"]), 2)
+                if (station.network or "").strip().lower() == "evgo" and rem_evgo_credit > 0.0:
+                    credit_applied = round(min(rem_evgo_credit, gross_stop_cost), 2)
+                    rem_evgo_credit = round(max(0.0, rem_evgo_credit - credit_applied), 2)
+                    oop_stop_cost = round(max(0.0, gross_stop_cost - credit_applied), 2)
+                else:
+                    credit_applied = 0.0
+                    oop_stop_cost = gross_stop_cost
+                total_gross_charging_cost += gross_stop_cost
+                total_evgo_credit_used += credit_applied
+                total_charging_cost += oop_stop_cost
                 elapsed_trip_hours += charge_dur_hours
                 time_since_last_stop_min = 0.0  # Reset timer
 
@@ -299,10 +318,12 @@ class MultiObjectiveOptimizer:
                     target_soc=round(target_soc * 100, 1),
                     energy_added_kwh=charge_res["energy_added_kwh"],
                     charge_duration_minutes=round(total_stop_mins, 1),
-                    charging_cost=charge_res["cost"],
+                    charging_cost=oop_stop_cost,
                     rate_per_kwh=effective_rate,
                     network=station.network,
-                    plugshare_url=station.plugshare_url
+                    plugshare_url=station.plugshare_url,
+                    gross_charging_cost=gross_stop_cost,
+                    evgo_credit_applied=credit_applied
                 ))
 
                 soc_waypoints.append({
@@ -396,7 +417,10 @@ class MultiObjectiveOptimizer:
             stops=stops_plan,
             membership_recommendations=membership_recs,
             soc_waypoint_profile=soc_waypoints,
-            final_arrival_soc=round(current_soc * 100, 1)
+            final_arrival_soc=round(current_soc * 100, 1),
+            gross_charging_cost=round(total_gross_charging_cost, 2),
+            evgo_credit_used=round(total_evgo_credit_used, 2),
+            evgo_credit_remaining=round(rem_evgo_credit, 2)
         )
 
     def optimize(
@@ -409,7 +433,8 @@ class MultiObjectiveOptimizer:
         initial_soc: float = 1.00,
         max_duration_tolerance_pct: float = 0.10,
         weather_report: Optional[Any] = None,
-        scheduled_departure_preheat: bool = True
+        scheduled_departure_preheat: bool = True,
+        evgo_credit: float = 0.0
     ) -> Dict[str, Any]:
         """
         Runs combinatorial search across valid charger stops, builds the Pareto frontier,
@@ -426,7 +451,8 @@ class MultiObjectiveOptimizer:
             # 0-stop check (if battery can make it all the way to destination with >= target_arrival_soc)
             itin_0 = self.evaluate_candidate_plan(
                 route, [], weather, payload, profile, toll_config, initial_soc, weather_report=weather_report,
-                scheduled_departure_preheat=scheduled_departure_preheat
+                scheduled_departure_preheat=scheduled_departure_preheat,
+                evgo_credit=evgo_credit
             )
             if itin_0:
                 candidates.append(itin_0)
@@ -435,7 +461,8 @@ class MultiObjectiveOptimizer:
             for ch in chargers:
                 itin_1 = self.evaluate_candidate_plan(
                     route, [ch], weather, payload, profile, toll_config, initial_soc, weather_report=weather_report,
-                    scheduled_departure_preheat=scheduled_departure_preheat
+                    scheduled_departure_preheat=scheduled_departure_preheat,
+                    evgo_credit=evgo_credit
                 )
                 if itin_1:
                     candidates.append(itin_1)
@@ -446,7 +473,8 @@ class MultiObjectiveOptimizer:
                     for j in range(i + 1, len(chargers)):
                         itin_2 = self.evaluate_candidate_plan(
                             route, [chargers[i], chargers[j]], weather, payload, profile, toll_config, initial_soc, weather_report=weather_report,
-                            scheduled_departure_preheat=scheduled_departure_preheat
+                            scheduled_departure_preheat=scheduled_departure_preheat,
+                            evgo_credit=evgo_credit
                         )
                         if itin_2:
                             candidates.append(itin_2)
@@ -463,6 +491,16 @@ class MultiObjectiveOptimizer:
                     is_p_and_go = mid_ch.gm_discount_eligible or mid_ch.network.lower() in ["ionna", "evgo", "chargepoint"]
                     setup_mins = 1.0 if is_p_and_go else 3.0
                     total_ch_mins = ch_res["duration_minutes"] + setup_mins
+                    fb_gross_cost = round(float(ch_res["cost"]), 2)
+                    fb_rem_credit = max(0.0, float(evgo_credit or 0.0))
+                    if (mid_ch.network or "").strip().lower() == "evgo" and fb_rem_credit > 0.0:
+                        fb_credit_applied = round(min(fb_rem_credit, fb_gross_cost), 2)
+                        fb_rem_credit = round(max(0.0, fb_rem_credit - fb_credit_applied), 2)
+                        fb_oop_cost = round(max(0.0, fb_gross_cost - fb_credit_applied), 2)
+                    else:
+                        fb_credit_applied = 0.0
+                        fb_oop_cost = fb_gross_cost
+                    fb_toll = round(self.toll_calc.calculate_corridor_tolls(route.corridor, toll_config)["total_toll"], 2)
                     candidates.append(Itinerary(
                         itinerary_type="Fallback",
                         route_name=route.name,
@@ -471,26 +509,31 @@ class MultiObjectiveOptimizer:
                         driving_time_hours=round(total_dur, 2),
                         charging_time_hours=round(total_ch_mins / 60.0, 2),
                         total_time_hours=round(total_dur + total_ch_mins / 60.0, 2),
-                        charging_cost=round(ch_res["cost"], 2),
-                        toll_cost=round(self.toll_calc.calculate_corridor_tolls(route.corridor, toll_config)["total_toll"], 2),
-                        total_cost=round(ch_res["cost"] + 15.0, 2),
+                        charging_cost=fb_oop_cost,
+                        toll_cost=fb_toll,
+                        total_cost=round(fb_oop_cost + fb_toll, 2),
                         stops=[ChargingStopPlan(
                             station=mid_ch,
                             arrival_soc=20.0,
                             target_soc=round(max(0.60, profile.target_arrival_soc + 0.35) * 100, 1),
                             energy_added_kwh=ch_res["energy_added_kwh"],
                             charge_duration_minutes=round(total_ch_mins, 1),
-                            charging_cost=ch_res["cost"],
+                            charging_cost=fb_oop_cost,
                             rate_per_kwh=0.45,
                             network=mid_ch.network,
-                            plugshare_url=mid_ch.plugshare_url
+                            plugshare_url=mid_ch.plugshare_url,
+                            gross_charging_cost=fb_gross_cost,
+                            evgo_credit_applied=fb_credit_applied
                         )],
                         membership_recommendations={
                             "electrify_america": {"worth_it": False, "estimated_savings": 0.0, "net_benefit": 0.0},
                             "tesla": {"worth_it": False, "estimated_savings": 0.0, "net_benefit": 0.0}
                         },
                         soc_waypoint_profile=[],
-                        final_arrival_soc=round(profile.target_arrival_soc * 100, 1)
+                        final_arrival_soc=round(profile.target_arrival_soc * 100, 1),
+                        gross_charging_cost=fb_gross_cost,
+                        evgo_credit_used=fb_credit_applied,
+                        evgo_credit_remaining=fb_rem_credit
                     ))
 
         # --- MULTI-OBJECTIVE PARETO FRONTIER COMPUTATION ---

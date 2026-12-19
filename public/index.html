@@ -829,6 +829,29 @@
 
         </div>
 
+        <!-- EVgo Credit Balance -->
+        <div class="bg-slate-950/40 p-2 rounded-lg border border-slate-800/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="zap" class="w-3.5 h-3.5 text-cyan-400 shrink-0"></i>
+            <span class="flex items-center gap-1 text-xs">
+              <span class="font-medium text-slate-200">EVgo Credit</span>
+              <span class="relative group cursor-pointer inline-flex items-center">
+                <i data-lucide="info" class="w-3 h-3 text-slate-400 hover:text-cyan-400 transition"></i>
+                <span class="pointer-events-none absolute left-0 bottom-full mb-1.5 hidden group-hover:block w-64 p-2.5 bg-slate-900 border border-slate-700 rounded text-[11px] text-slate-300 shadow-xl z-50 leading-snug">
+                  Free EVgo credit balance ($). Automatically applied sequentially across any EVgo charging stop on your trip (after any eligible 10% GM discount) so covered charging does not add to your out-of-pocket cost.
+                </span>
+              </span>
+            </span>
+            <span id="evgoCreditBadge" class="text-slate-400 font-mono text-[11px] bg-slate-900 border border-slate-800 px-1.5 py-0.5 rounded">None</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs text-slate-400 font-mono">$</span>
+            <input type="number" id="evgoCreditInput" min="0" max="5000" step="0.01" value="0" placeholder="0.00"
+              class="w-28 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-slate-200 text-right focus:outline-none focus:border-cyan-500 font-mono"
+              oninput="updateEvgoCreditBadge()">
+          </div>
+        </div>
+
 
 
       </div>
@@ -1099,7 +1122,7 @@
 
                   <span class="pointer-events-none absolute left-0 bottom-full mb-1.5 hidden group-hover:block w-64 p-2.5 bg-slate-900 border border-slate-700 rounded-lg text-[11px] text-slate-300 shadow-xl z-50 leading-snug">
 
-                    GM Ultium Perks: 10% discount automatically applied at IONNA and EVgo ($0 session fees). If EA Pass+ or Tesla Member is unchecked, optimizer calculates whether adding the pass saves money on this trip ($3.50/$6.50 one-way fee).
+                    GM Ultium Perks: 10% discount automatically applied at IONNA and EVgo ($0 session fees). Any EVgo Credit entered above is automatically deducted at EVgo stops (including Pilot/Flying J EVgo). If EA Pass+ or Tesla Member is unchecked, optimizer calculates whether adding the pass saves money on this trip ($3.50/$6.50 one-way fee).
 
                   </span>
 
@@ -2746,6 +2769,15 @@
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 shadow-sm space-y-3">
 
         
+
+        <!-- EVgo Credit Summary Banner -->
+        <div id="evgoCreditBanner" class="p-2.5 rounded-lg bg-cyan-950/40 border border-cyan-800/60 flex items-start gap-2 text-xs hidden">
+          <i data-lucide="wallet" class="w-4 h-4 text-cyan-400 shrink-0 mt-0.5"></i>
+          <div>
+            <div class="font-semibold text-cyan-200" id="evgoCreditTitle">EVgo Credit</div>
+            <div class="text-slate-300 text-[11px]" id="evgoCreditText">Applying available credit...</div>
+          </div>
+        </div>
 
         <!-- Membership Evaluation Banners (Compact 2-Column Grid) -->
 
@@ -68848,6 +68880,11 @@
 
     }
 
+    function isEvgoStation(st) {
+      if (!st) return false;
+      return (st.network || '').trim().toLowerCase() === 'evgo';
+    }
+
 
 
     function resolveStationTariff(st, arrival_hours_decimal, is_member) {
@@ -71554,9 +71591,11 @@
 
         const has_ezpass = document.getElementById('hasEzPass')?.checked ?? true;
 
-        const has_tesla_preowned = document.getElementById('hasTeslaMembership')?.checked || false;
+        const has_tesla_preowned = document.getElementById('hasTeslaMember')?.checked || document.getElementById('hasTeslaMembership')?.checked || false;
 
         const has_ea_preowned = document.getElementById('hasEaPass')?.checked || false;
+
+        const evgo_credit = getEvgoCreditBalance();
 
 
 
@@ -71571,6 +71610,12 @@
           let totalDelayMins = 0;
 
           let totalChCost = 0;
+
+          let grossChCost = 0;
+
+          let evgoCreditUsed = 0;
+
+          let remEvgoCredit = evgo_credit;
 
           let currentClock = getDepartureHoursDecimal();
 
@@ -71750,9 +71795,23 @@
 
                 sp.badge = badge;
 
-                sp.cost = Math.round((sp.added_kwh * effective_rate) * 100) / 100;
+                const grossStopCost = Math.round((sp.added_kwh * effective_rate) * 100) / 100;
+                let creditApplied = 0.0;
+                if (isEvgoStation(sp.station) && remEvgoCredit > 0.001) {
+                  creditApplied = Math.round(Math.min(remEvgoCredit, grossStopCost) * 100) / 100;
+                  remEvgoCredit = Math.max(0.0, Math.round((remEvgoCredit - creditApplied) * 100) / 100);
+                }
+                sp.gross_cost = grossStopCost;
+                sp.credit_applied = creditApplied;
+                sp.cost = Math.max(0.0, Math.round((grossStopCost - creditApplied) * 100) / 100);
+                grossChCost += grossStopCost;
+                evgoCreditUsed += creditApplied;
 
               } else if (sp.is_decamilla) {
+
+                sp.gross_cost = 0.0;
+
+                sp.credit_applied = 0.0;
 
                 sp.cost = 0.0;
 
@@ -71806,7 +71865,17 @@
 
             cand.total_traffic_delay_mins = totalDelayMins;
 
-            cand.total_cost = Math.round((totalChCost + (cand.membership_fee || 0) + (cand.route.toll || 0)) * 100) / 100;
+            cand.ch_cost = Math.round(totalChCost * 100) / 100;
+
+            cand.gross_ch_cost = Math.round(grossChCost * 100) / 100;
+
+            cand.evgo_credit_initial = evgo_credit;
+
+            cand.evgo_credit_used = Math.round(evgoCreditUsed * 100) / 100;
+
+            cand.evgo_credit_remaining = Math.round(remEvgoCredit * 100) / 100;
+
+            cand.total_cost = Math.round((totalChCost + (cand.membership_fees || cand.membership_fee || 0) + (cand.toll_cost != null ? cand.toll_cost : (cand.route.toll || 0))) * 100) / 100;
 
             cand.dest_arr_clock = formatClockTime(currentClock + (cand.final_leg_hrs || 1.5));
 
@@ -73270,6 +73339,30 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
       } catch (e) {}
     }
 
+    function getEvgoCreditBalance() {
+      if (typeof document === 'undefined') return 0.0;
+      const raw = parseFloat(document.getElementById('evgoCreditInput')?.value);
+      if (!Number.isFinite(raw) || raw <= 0) return 0.0;
+      return Math.round(raw * 100) / 100;
+    }
+
+    function updateEvgoCreditBadge() {
+      const credit = getEvgoCreditBalance();
+      const badge = document.getElementById('evgoCreditBadge');
+      if (badge) {
+        if (credit > 0.001) {
+          badge.textContent = `$${credit.toFixed(2)} Active`;
+          badge.className = "text-cyan-300 font-mono font-bold text-[11px] bg-cyan-950/70 border border-cyan-800/60 px-1.5 py-0.5 rounded";
+        } else {
+          badge.textContent = "None";
+          badge.className = "text-slate-400 font-mono text-[11px] bg-slate-900 border border-slate-800 px-1.5 py-0.5 rounded";
+        }
+      }
+      try {
+        localStorage.setItem('equinox_evgo_credit', String(credit));
+      } catch (e) {}
+    }
+
 
 
     function initDurationTolerance() {
@@ -73317,6 +73410,11 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         if (savedDuration !== null && durationInput) durationInput.value = savedDuration;
 
         updateFeedingBadge();
+
+        const savedEvgoCredit = localStorage.getItem('equinox_evgo_credit');
+        const evgoCreditInput = document.getElementById('evgoCreditInput');
+        if (savedEvgoCredit !== null && evgoCreditInput) evgoCreditInput.value = savedEvgoCredit;
+        updateEvgoCreditBadge();
 
       } catch (e) {}
 
@@ -73873,6 +73971,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
       const min_charge_pct = parseFloat(document.getElementById('minChargePctSlider') ? document.getElementById('minChargePctSlider').value : 10) / 100.0;
       const feeding_interval = parseFloat(document.getElementById('feedingInterval')?.value) || 0.0;
       const feeding_duration = parseFloat(document.getElementById('feedingDuration')?.value) || 0.0;
+      const evgo_credit = getEvgoCreditBalance();
 
       const has_ea_preowned = (typeof document !== 'undefined' && document.getElementById('hasEaPass')) ? document.getElementById('hasEaPass').checked : false;
 
@@ -74323,8 +74422,11 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           road_cond,
           timeAgnosticBaseline,
           feedingInterval = 0.0,
-          feedingDuration = 0.0
+          feedingDuration = 0.0,
+          evgoCredit = 0.0
         } = params;
+
+        const hasEvgoCredit = evgoCredit > 0.001;
 
         const isFeedingActive = (feedingInterval > 0 && feedingDuration > 0);
         const initialLastFeedTimeHrs = isFeedingActive ? -(feedingDuration / 60.0) : 0.0;
@@ -74371,6 +74473,10 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             ch_hours: 0.0,
             total_hours: startToDestLeg.hours,
             ch_cost: 0.0,
+            gross_ch_cost: 0.0,
+            evgo_credit_initial: evgoCredit,
+            evgo_credit_used: 0.0,
+            evgo_credit_remaining: evgoCredit,
             membership_fees: 0.0,
             toll_cost: route.toll,
             total_cost: route.toll,
@@ -74467,23 +74573,51 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           const tesla_net = tesla_gross_savings - tesla_fee;
 
           let discounted_ch_cost = 0;
+          let gross_ch_cost = 0;
+          let total_evgo_credit_used = 0;
+          let rem_evgo_credit = Math.max(0.0, evgoCredit || 0.0);
           let cum_time_stops = 0.0;
           const finalStops = currStops.map(sp => {
             cum_time_stops += sp.leg_drive_hrs;
             const arr_clock_dec = departure_hours + cum_time_stops;
-            const { rate: effective_rate, badge } = resolveEffectiveStopRateAndBadge(sp.station, arr_clock_dec, tesla_active, ea_active, has_tesla_preowned, has_ea_preowned);
-
-            const stopCost = Math.round((sp.added_kwh * effective_rate) * 100) / 100;
-            discounted_ch_cost += stopCost;
             const arr_clock = formatClockTime(arr_clock_dec);
             cum_time_stops += (sp.mins / 60.0);
             const dep_clock = formatClockTime(arr_clock_dec + (sp.mins / 60.0));
+
+            if (sp.is_decamilla) {
+              return {
+                ...sp,
+                arr_clock: arr_clock,
+                dep_clock: dep_clock,
+                rate: 0.0,
+                gross_cost: 0.0,
+                credit_applied: 0.0,
+                cost: 0.0,
+                badge: "Free (Private L2)",
+                is_feeding: sp.is_feeding
+              };
+            }
+
+            const { rate: effective_rate, badge } = resolveEffectiveStopRateAndBadge(sp.station, arr_clock_dec, tesla_active, ea_active, has_tesla_preowned, has_ea_preowned);
+
+            const grossStopCost = Math.round((sp.added_kwh * effective_rate) * 100) / 100;
+            let creditApplied = 0.0;
+            if (isEvgoStation(sp.station) && rem_evgo_credit > 0.001) {
+              creditApplied = Math.round(Math.min(rem_evgo_credit, grossStopCost) * 100) / 100;
+              rem_evgo_credit = Math.max(0.0, Math.round((rem_evgo_credit - creditApplied) * 100) / 100);
+            }
+            const stopCost = Math.max(0.0, Math.round((grossStopCost - creditApplied) * 100) / 100);
+            gross_ch_cost += grossStopCost;
+            total_evgo_credit_used += creditApplied;
+            discounted_ch_cost += stopCost;
 
             return {
               ...sp,
               arr_clock: arr_clock,
               dep_clock: dep_clock,
               rate: effective_rate,
+              gross_cost: grossStopCost,
+              credit_applied: creditApplied,
               cost: stopCost,
               badge: badge,
               is_feeding: sp.is_feeding
@@ -74514,10 +74648,14 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             final_leg_mins: Math.round(leg_to_dest_mins),
             final_leg_miles: final_leg_miles,
             ch_cost: Math.round(discounted_ch_cost * 100) / 100,
+            gross_ch_cost: Math.round(gross_ch_cost * 100) / 100,
+            evgo_credit_initial: evgoCredit,
+            evgo_credit_used: Math.round(total_evgo_credit_used * 100) / 100,
+            evgo_credit_remaining: Math.round(rem_evgo_credit * 100) / 100,
             membership_fees: membership_fees,
             toll_cost: stopToll,
             toll_subtitle: stopTollObj ? stopTollObj.subtitle : route.toll_subtitle,
-            total_cost: total_cost,
+            total_cost: Math.round((discounted_ch_cost + membership_fees + stopToll) * 100) / 100,
             final_soc: Math.round(final_soc * 100),
             stops: finalStops,
             memberships: {
@@ -74556,6 +74694,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           drive_hrs: 0.0,
           ch_hrs: 0.0,
           ch_cost: 0.0,
+          evgo_credit_rem: evgoCredit,
           stopsCount: 0,
           parent: null,
           has_decamilla: false,
@@ -74788,6 +74927,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 drive_hrs: leg_drive_hrs,
                 ch_hrs: leg_ch_hrs,
                 ch_cost: leg_total_cost,
+                evgo_credit_rem: curr.evgo_credit_rem,
                 stopsCount: curr.stopsCount + 1,
                 parent: curr,
                 has_decamilla: true,
@@ -74859,12 +74999,20 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             // 4. Strict Transitive Dominance Policy & Feeding Constraints:
             const stAttainableKw = getAttainableStationKw(st);
             const isFasterThanEnvelope = (stAttainableKw > maxEnvelopeKw[j] + 2);
-            const canSkipExpensiveAhead = (rate < maxEnvelopeRate[j] - 0.02) || st.is_decamilla;
+            const hasEvgoCreditHere = isEvgoStation(st) && (curr.evgo_credit_rem > 0.001);
+            const canSkipExpensiveAhead = (rate < maxEnvelopeRate[j] - 0.02) || st.is_decamilla || hasEvgoCreditHere;
 
             if (isFasterThanEnvelope || canSkipExpensiveAhead) {
               const startMilestone = Math.ceil(min_target_allowed * 20.0) / 20.0;
               for (let t = startMilestone; t <= 0.901; t += 0.05) {
                 if (t > min_target_allowed) addTarget(t);
+              }
+            }
+            if (hasEvgoCreditHere && rate > 0.01) {
+              const creditCapSoc = arr_soc + ((curr.evgo_credit_rem / rate) / 85.0);
+              const creditFloorSoc = Math.floor(Math.min(0.90, creditCapSoc) * 100) / 100;
+              if (creditFloorSoc >= min_target_allowed && creditFloorSoc > arr_soc + 0.015) {
+                addTarget(creditFloorSoc);
               }
             }
             if (isFeedingActive) {
@@ -74903,7 +75051,14 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
               const ch_mins = Math.max(0.0, (lut1 - lut0) * 60.0);
               const ch_kwh = (target_soc - arr_soc) * 85.0;
-              const ch_cost = ch_kwh * rate;
+              const gross_ch_cost = ch_kwh * rate;
+              let credit_used = 0.0;
+              let next_evgo_credit_rem = curr.evgo_credit_rem;
+              if (hasEvgoCreditHere) {
+                credit_used = Math.min(curr.evgo_credit_rem, gross_ch_cost);
+                next_evgo_credit_rem = Math.max(0.0, curr.evgo_credit_rem - credit_used);
+              }
+              const ch_cost = Math.max(0.0, gross_ch_cost - credit_used);
               const ch = { added_kwh: ch_kwh, mins: ch_mins, cost: ch_cost };
               const total_stop_mins = Math.round(ch_mins + setup_mins);
 
@@ -74911,6 +75066,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
               const leg_ch_hrs = curr.ch_hrs + (total_stop_mins / 60.0);
               const leg_total_hrs = leg_drive_hrs + leg_ch_hrs;
               const leg_total_cost = (curr.ch_cost || 0.0) + ch.cost;
+              const net_credit_cost = leg_total_cost - next_evgo_credit_rem;
 
               const isFeedStop = isFeedingActive && (total_stop_mins >= feedingDuration);
               const next_feed_time_hrs = isFeedStop ? arr_elapsed_hrs : curr.last_feed_time_hrs;
@@ -74936,7 +75092,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
               for (let fIdx = 0; fIdx < frontier.length; fIdx++) {
                 const prev = frontier[fIdx];
                 const feedDominates = !isFeedingActive || (prev.slack >= (next_feed_slack - EPS_F));
-                if (prev.t <= (leg_total_hrs + EPS_T) && prev.c <= (leg_total_cost + EPS_C) && prev.soc >= (target_soc - EPS_SOC) && feedDominates) {
+                const creditDominates = !hasEvgoCredit || (prev.nc <= (net_credit_cost + EPS_C));
+                if (prev.t <= (leg_total_hrs + EPS_T) && prev.c <= (leg_total_cost + EPS_C) && prev.soc >= (target_soc - EPS_SOC) && feedDominates && creditDominates) {
                   dominated = true;
                   break;
                 }
@@ -74947,12 +75104,13 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
               for (let fIdx = 0; fIdx < frontier.length; fIdx++) {
                 const p = frontier[fIdx];
                 const feedDominated = !isFeedingActive || (next_feed_slack >= (p.slack - EPS_F));
-                if (!(leg_total_hrs <= (p.t + EPS_T) && leg_total_cost <= (p.c + EPS_C) && target_soc >= (p.soc - EPS_SOC) && feedDominated)) {
+                const creditDominated = !hasEvgoCredit || (net_credit_cost <= (p.nc + EPS_C));
+                if (!(leg_total_hrs <= (p.t + EPS_T) && leg_total_cost <= (p.c + EPS_C) && target_soc >= (p.soc - EPS_SOC) && feedDominated && creditDominated)) {
                   frontier[writeIdx++] = p;
                 }
               }
               frontier.length = writeIdx;
-              frontier.push({ t: leg_total_hrs, c: leg_total_cost, soc: target_soc, slack: next_feed_slack });
+              frontier.push({ t: leg_total_hrs, c: leg_total_cost, nc: net_credit_cost, soc: target_soc, slack: next_feed_slack });
 
               const postChargePackTemp = Math.max(95.0, arrTemp);
               queue.push({
@@ -74970,6 +75128,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 drive_hrs: leg_drive_hrs,
                 ch_hrs: leg_ch_hrs,
                 ch_cost: leg_total_cost,
+                evgo_credit_rem: next_evgo_credit_rem,
                 stopsCount: curr.stopsCount + 1,
                 parent: curr,
                 has_decamilla: curr.has_decamilla,
@@ -75015,6 +75174,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           ${isPilotStation.toString()}
           ${parseTimeToDecimal.toString()}
           ${isGmDiscountEligible.toString()}
+          ${isEvgoStation.toString()}
           ${resolveStationTariff.toString()}
           ${resolveEffectiveStopRateAndBadge.toString()}
           ${getAttainableStationKw.toString()}
@@ -75225,7 +75385,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           road_cond,
           timeAgnosticBaseline,
           feedingInterval: (typeof document !== 'undefined' && parseFloat(document.getElementById('feedingInterval')?.value)) || 0.0,
-          feedingDuration: (typeof document !== 'undefined' && parseFloat(document.getElementById('feedingDuration')?.value)) || 0.0
+          feedingDuration: (typeof document !== 'undefined' && parseFloat(document.getElementById('feedingDuration')?.value)) || 0.0,
+          evgoCredit: evgo_credit
         };
 
         const payloads = [];
@@ -76255,6 +76416,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           has_ezpass_checked,
           feeding_interval,
           feeding_duration,
+          evgo_credit = 0.0,
           isManualWeather
         } = ctx;
 
@@ -76688,6 +76850,12 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
         total_ch_cost = 0.0;
 
+        let gross_ch_cost = 0.0;
+
+        let total_evgo_credit_used = 0.0;
+
+        let rem_evgo_credit = Math.max(0.0, evgo_credit || 0.0);
+
         const polishedStops = rawStops.map(sp => {
 
           if (sp.is_decamilla) {
@@ -76699,6 +76867,10 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
               rate: 0.0,
 
               badge: "Free (Private L2)",
+
+              gross_cost: 0.0,
+
+              credit_applied: 0.0,
 
               cost: 0.0
 
@@ -76760,7 +76932,23 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
 
-          const stop_cost = Math.round((sp.added_kwh * effective_rate) * 100) / 100;
+          const gross_stop_cost = Math.round((sp.added_kwh * effective_rate) * 100) / 100;
+
+          let credit_applied = 0.0;
+
+          if (isEvgoStation(sp.station) && rem_evgo_credit > 0.001) {
+
+            credit_applied = Math.round(Math.min(rem_evgo_credit, gross_stop_cost) * 100) / 100;
+
+            rem_evgo_credit = Math.max(0.0, Math.round((rem_evgo_credit - credit_applied) * 100) / 100);
+
+          }
+
+          const stop_cost = Math.max(0.0, Math.round((gross_stop_cost - credit_applied) * 100) / 100);
+
+          gross_ch_cost += gross_stop_cost;
+
+          total_evgo_credit_used += credit_applied;
 
           total_ch_cost += stop_cost;
 
@@ -76773,6 +76961,10 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             rate: effective_rate,
 
             badge: badge,
+
+            gross_cost: gross_stop_cost,
+
+            credit_applied: credit_applied,
 
             cost: stop_cost
 
@@ -76829,6 +77021,14 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           total_traffic_delay_mins: rawStops.reduce((a, s) => a + (s.leg_traffic_delay_mins || 0), 0) + (finalLegSim.traffic_delay_mins || 0),
 
           ch_cost: Math.round(total_ch_cost * 100) / 100,
+
+          gross_ch_cost: Math.round(gross_ch_cost * 100) / 100,
+
+          evgo_credit_initial: Math.max(0.0, evgo_credit || 0.0),
+
+          evgo_credit_used: Math.round(total_evgo_credit_used * 100) / 100,
+
+          evgo_credit_remaining: Math.round(rem_evgo_credit * 100) / 100,
 
           membership_fees: p_membership_fees,
 
@@ -76915,6 +77115,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         has_ezpass_checked,
         feeding_interval,
         feeding_duration,
+        evgo_credit,
         isManualWeather: (typeof document !== 'undefined' ? (document.getElementById('manualWeatherOverride')?.checked || false) : false)
       };
 
@@ -77011,6 +77212,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             ${isPilotStation.toString()}
             ${parseTimeToDecimal.toString()}
             ${isGmDiscountEligible.toString()}
+            ${isEvgoStation.toString()}
             ${resolveStationTariff.toString()}
             ${resolveEffectiveStopRateAndBadge.toString()}
             ${getAttainableStationKw.toString()}
@@ -78783,6 +78985,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
                 <span>$${s.cost.toFixed(2)}</span>
 
+                ${(s.credit_applied > 0.001) ? `<span class="text-[10px] text-slate-500 line-through font-normal">$${(s.gross_cost != null ? s.gross_cost : s.cost).toFixed(2)}</span>` : ''}
+
                 ${(s.station && s.station.manually_verified && !s.is_decamilla) ? `
 
                   <span class="inline-flex items-center gap-0.5 text-[9px] text-amber-400 bg-amber-950/70 px-1 py-0.5 rounded border border-amber-800/80 font-sans font-semibold" title="Manually verified on ${s.station.verified_date || 'prior date'}. Click station link to re-verify if needed.">
@@ -78803,11 +79007,17 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
               </div>
 
+              ${(s.credit_applied > 0.001) ? `<div class="text-[10px] font-sans font-bold text-cyan-400 mt-0.5">EVgo Credit (-$${s.credit_applied.toFixed(2)})</div>` : ''}
+
               ${s.badge ? `<div class="text-[10px] font-sans font-bold text-emerald-400 mt-0.5">${s.badge}</div>` : ''}
 
               <div class="pointer-events-none absolute left-0 bottom-full mb-1.5 hidden group-hover:block w-52 p-2 bg-slate-900 border border-slate-700 rounded text-[11px] text-slate-300 shadow-xl z-50 font-sans leading-snug">
 
-                <div class="font-semibold text-white mb-0.5">Session Cost: $${s.cost.toFixed(2)}</div>
+                ${(s.credit_applied > 0.001)
+                  ? `<div class="font-semibold text-white mb-0.5">Out-of-Pocket: $${s.cost.toFixed(2)}</div>
+                     <div>Gross Session Cost: $${(s.gross_cost != null ? s.gross_cost : s.cost).toFixed(2)}</div>
+                     <div class="text-cyan-400 font-medium">EVgo Credit Applied: -$${s.credit_applied.toFixed(2)}</div>`
+                  : `<div class="font-semibold text-white mb-0.5">Session Cost: $${s.cost.toFixed(2)}</div>`}
 
                 <div>Energy: ${s.added_kwh} kWh added</div>
 
@@ -78815,7 +79025,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
                 <div>Dispenser: ${s.station.kw} kW (${s.station.network || 'DCFC'})</div>
 
-                <div>Calculation: ${rateCents}¢/kWh &times; ${s.added_kwh} kWh = $${s.cost.toFixed(2)}</div>
+                <div>Calculation: ${rateCents}¢/kWh &times; ${s.added_kwh} kWh = $${(s.gross_cost != null ? s.gross_cost : s.cost).toFixed(2)}</div>
 
                 ${s.badge ? `<div class="text-emerald-400 font-medium mt-1">Perk: ${s.badge}</div>` : ''}
 
@@ -78943,15 +79153,33 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
 
+        const evgoUsed = itin.evgo_credit_used || 0;
+        const evgoRem = itin.evgo_credit_remaining || 0;
+        const oopCh = (itin.ch_cost != null ? itin.ch_cost : (itin.stops.reduce((a, s) => a + (s.cost || 0), 0)));
+        const grossSub = (itin.gross_ch_cost != null && itin.gross_ch_cost >= oopCh) ? itin.gross_ch_cost : (oopCh + evgoUsed);
+
         tfoot.innerHTML = `
 
+          ${evgoUsed > 0.001 ? `
+          <tr class="border-t border-slate-700 bg-slate-950/60 font-mono text-xs">
+            <td colspan="6" class="py-2 px-3 text-right text-slate-400 font-sans">Charging Subtotal (Gross):</td>
+            <td colspan="2" class="py-2 px-3 text-slate-300 font-semibold">$${grossSub.toFixed(2)}</td>
+          </tr>
+          <tr class="bg-slate-950/60 font-mono text-xs">
+            <td colspan="6" class="py-1.5 px-3 text-right text-cyan-400/90 font-sans">EVgo Credit Applied (Remaining: $${evgoRem.toFixed(2)}):</td>
+            <td colspan="2" class="py-1.5 px-3 text-cyan-400 font-semibold">-$${evgoUsed.toFixed(2)}</td>
+          </tr>
+          <tr class="bg-slate-950/60 font-mono text-xs">
+            <td colspan="6" class="py-2 px-3 text-right text-slate-300 font-sans">Out-of-Pocket Charging:</td>
+            <td colspan="2" class="py-2 px-3 text-white font-semibold">$${oopCh.toFixed(2)}</td>
+          </tr>` : `
           <tr class="border-t border-slate-700 bg-slate-950/60 font-mono text-xs">
 
             <td colspan="6" class="py-2.5 px-3 text-right text-slate-400 font-sans">Charging Subtotal:</td>
 
-            <td colspan="2" class="py-2.5 px-3 text-white font-semibold">$${(itin.ch_cost != null ? itin.ch_cost : (itin.stops.reduce((a, s) => a + (s.cost || 0), 0))).toFixed(2)}</td>
+            <td colspan="2" class="py-2.5 px-3 text-white font-semibold">$${oopCh.toFixed(2)}</td>
 
-          </tr>
+          </tr>`}
 
           ${itin.membership_fees > 0 ? `
 
@@ -79032,6 +79260,27 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
     
 
     function renderBanners(itin) {
+
+      const evgoBanner = document.getElementById('evgoCreditBanner');
+      const evgoTitle = document.getElementById('evgoCreditTitle');
+      const evgoText = document.getElementById('evgoCreditText');
+      if (evgoBanner && evgoTitle && evgoText) {
+        const initCred = itin.evgo_credit_initial || 0;
+        const usedCred = itin.evgo_credit_used || 0;
+        const remCred = itin.evgo_credit_remaining != null ? itin.evgo_credit_remaining : Math.max(0, initCred - usedCred);
+        if (initCred <= 0.001) {
+          evgoBanner.classList.add('hidden');
+        } else {
+          evgoBanner.classList.remove('hidden');
+          if (usedCred > 0.001) {
+            evgoTitle.innerText = `✓ EVgo Credit Applied (-$${usedCred.toFixed(2)})`;
+            evgoText.innerText = `Deducted $${usedCred.toFixed(2)} from your $${initCred.toFixed(2)} EVgo credit balance ($${remCred.toFixed(2)} remaining after this trip).`;
+          } else {
+            evgoTitle.innerText = `EVgo Credit Available ($${initCred.toFixed(2)})`;
+            evgoText.innerText = `No EVgo stops on this itinerary. Your $${initCred.toFixed(2)} credit remains unused — check Cheapest or Balanced to see EVgo options.`;
+          }
+        }
+      }
 
       const ea = itin.memberships.ea;
 
@@ -82209,6 +82458,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
             ch_cost: Math.round((r.ch_cost || 0) * 100) / 100,
 
+            evgo_credit_used: Math.round((r.evgo_credit_used || 0) * 100) / 100,
+
             miles: Math.round(r.total_actual_miles || r.base_miles || 0),
 
             departure_clock: r.departure_clock || null,
@@ -82304,6 +82555,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             has_ea_pass: hasEa,
 
             has_tesla_member: hasTesla,
+
+            evgo_credit: getEvgoCreditBalance(),
 
             enabled_networks: Array.from(getEnabledNetworks())
 

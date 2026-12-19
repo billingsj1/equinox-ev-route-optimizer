@@ -81,6 +81,7 @@ class OptimizationRequest(BaseModel):
     has_nj_green_pass: bool = True
     time_of_day_hour: int = 14
     has_ea_pass: bool = False
+    evgo_credit: float = Field(default=0.0, ge=0.0)
 
 def _round_to_next_30m(dt: datetime) -> datetime:
     minutes = dt.minute
@@ -280,7 +281,8 @@ async def run_optimization(req: OptimizationRequest):
         toll_config=toll_config,
         initial_soc=initial_soc,
         weather_report=route_weather_report,
-        scheduled_departure_preheat=req.scheduled_departure_preheat
+        scheduled_departure_preheat=req.scheduled_departure_preheat,
+        evgo_credit=req.evgo_credit
     )
 
     def serialize_itin(itin: Itinerary) -> Dict[str, Any]:
@@ -293,6 +295,9 @@ async def run_optimization(req: OptimizationRequest):
             "charging_time_hours": itin.charging_time_hours,
             "total_time_hours": itin.total_time_hours,
             "charging_cost": itin.charging_cost,
+            "gross_charging_cost": itin.gross_charging_cost,
+            "evgo_credit_used": itin.evgo_credit_used,
+            "evgo_credit_remaining": itin.evgo_credit_remaining,
             "toll_cost": itin.toll_cost,
             "total_cost": itin.total_cost,
             "pareto_score": itin.pareto_score,
@@ -309,6 +314,8 @@ async def run_optimization(req: OptimizationRequest):
                     "energy_added_kwh": s.energy_added_kwh,
                     "charge_duration_minutes": s.charge_duration_minutes,
                     "charging_cost": s.charging_cost,
+                    "gross_charging_cost": s.gross_charging_cost,
+                    "evgo_credit_applied": s.evgo_credit_applied,
                     "rate_per_kwh": s.rate_per_kwh,
                     "plugshare_url": s.plugshare_url,
                     "latitude": s.station.latitude,
