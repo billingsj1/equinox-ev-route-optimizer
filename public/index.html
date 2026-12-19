@@ -73788,7 +73788,13 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
           selectedIndices = Array.from(idxSet).sort((a, b) => a - b);
 
-          kneeOptionIdx = selectedIndices.indexOf(target_k);
+          kneeOptionIdx = selectedIndices.indexOf(k);
+
+          if (kneeOptionIdx < 0) {
+
+            kneeOptionIdx = selectedIndices.indexOf(target_k);
+
+          }
 
           if (kneeOptionIdx < 0) {
 
@@ -73806,7 +73812,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
         const paretoCurve = selectedIndices.map(idx => paretoCandidates[idx]);
 
-        const balancedRoute = paretoCurve[kneeOptionIdx] || best_balanced;
+        const balancedRoute = (best_balanced && paretoCandidates.includes(best_balanced)) ? best_balanced : (paretoCurve[kneeOptionIdx] || best_balanced);
 
 
 
@@ -74758,7 +74764,34 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           if (curr.stationIdx >= 0 && destFrontier.length > 0) {
             const minRemainingDriveHrs = destLegPerStation[curr.stationIdx] ? destLegPerStation[curr.stationIdx].hours : 0.0;
             const lbTotalTime = curr.drive_hrs + curr.ch_hrs + minRemainingDriveHrs;
-            const lbTotalCost = curr.ch_cost || 0.0;
+            // Admissible lower bound on emitted total_cost: subtract max possible Auto-ROI EA/Tesla savings
+            // accrued so far (without adding membership fees) since future stops can only add >= 0 net cost and tolls >= 0.
+            let potentialAutoRoiSavings = 0.0;
+            let lbNode = curr;
+            let lbTimeFromStart = curr.drive_hrs + curr.ch_hrs;
+            while (lbNode && lbNode.stationIdx >= 0) {
+              const lbSt = routeStations[lbNode.stationIdx];
+              if (lbSt && !lbNode.is_decamilla && lbNode.added_kwh > 0) {
+                const depClockDec = departure_hours + lbTimeFromStart;
+                const arrClockDec = depClockDec - ((lbNode.stop_mins || 0) / 60.0);
+                if (!has_ea_preowned && lbSt.ea_pass) {
+                  potentialAutoRoiSavings += lbNode.added_kwh * (lbSt.on * 0.25);
+                }
+                if (!has_tesla_preowned && isTeslaNetwork(lbSt.network)) {
+                  const nonMem = resolveStationTariff(lbSt, arrClockDec, false);
+                  const mem = resolveStationTariff(lbSt, arrClockDec, true);
+                  if (nonMem.rate > mem.rate) {
+                    potentialAutoRoiSavings += lbNode.added_kwh * (nonMem.rate - mem.rate);
+                  }
+                }
+              }
+              if (lbNode.parent) {
+                const legDur = (lbNode.drive_hrs - lbNode.parent.drive_hrs) + (lbNode.ch_hrs - lbNode.parent.ch_hrs);
+                lbTimeFromStart -= legDur;
+              }
+              lbNode = lbNode.parent;
+            }
+            const lbTotalCost = Math.max(0.0, (curr.ch_cost || 0.0) - potentialAutoRoiSavings);
 
             let dominatedByDest = false;
             const EPS = 1e-9;
@@ -74810,7 +74843,31 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                   const destStops = getRouteStops(curr);
                   const destTollObj = resolveCandidateToll(route.origin, route.destination, route, destStops, has_ezpass, tollOptions);
                   const destToll = (destTollObj && destTollObj.total != null) ? destTollObj.total : (route.toll || 0.0);
-                  const total_cost = (curr.ch_cost || 0.0) + Math.max(0.0, destToll);
+                  // Compute exact emitted total_cost (including Auto-ROI EA/Tesla activation, fees, and toll)
+                  let eaGrossSavings = 0.0;
+                  let teslaGrossSavings = 0.0;
+                  let cumTimeDest = 0.0;
+                  for (let sIdx = 0; sIdx < destStops.length; sIdx++) {
+                    const sp = destStops[sIdx];
+                    cumTimeDest += sp.leg_drive_hrs;
+                    const arrClockDec = departure_hours + cumTimeDest;
+                    if (!sp.is_decamilla && sp.station) {
+                      if (!has_ea_preowned && sp.station.ea_pass) {
+                        eaGrossSavings += sp.added_kwh * (sp.station.on * 0.25);
+                      }
+                      if (!has_tesla_preowned && isTeslaNetwork(sp.station.network)) {
+                        const nonMem = resolveStationTariff(sp.station, arrClockDec, false);
+                        const mem = resolveStationTariff(sp.station, arrClockDec, true);
+                        if (nonMem.rate > mem.rate) {
+                          teslaGrossSavings += sp.added_kwh * (nonMem.rate - mem.rate);
+                        }
+                      }
+                    }
+                    cumTimeDest += (sp.mins / 60.0);
+                  }
+                  const eaNetDelta = (!has_ea_preowned && eaGrossSavings >= 3.50) ? (eaGrossSavings - 3.50) : 0.0;
+                  const teslaNetDelta = (!has_tesla_preowned && teslaGrossSavings >= 6.50) ? (teslaGrossSavings - 6.50) : 0.0;
+                  const total_cost = Math.max(0.0, (curr.ch_cost || 0.0) - eaNetDelta - teslaNetDelta) + Math.max(0.0, destToll);
 
                   let destDominated = false;
                   const EPS = 1e-9;
