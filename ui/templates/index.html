@@ -71639,9 +71639,9 @@
 
           } else {
 
-            const isTeslaActive = Boolean(cand.tesla_member_active || has_tesla_preowned);
+            const isTeslaActive = Boolean(cand.memberships?.tesla?.active || cand.tesla_member_active || has_tesla_preowned);
 
-            const isEaActive = Boolean(cand.ea_member_active || has_ea_preowned);
+            const isEaActive = Boolean(cand.memberships?.ea?.active || cand.ea_member_active || has_ea_preowned);
 
 
 
@@ -73544,22 +73544,6 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
 
-        let best_balanced = sortedByKnee.find(c => {
-
-          const sKey = c.route.id + '|' + c.stops.map(s => s.station.name).join('->');
-
-          return sKey !== fastSeqKey && sKey !== cheapSeqKey;
-
-        });
-
-        if (!best_balanced) {
-
-          best_balanced = sortedByKnee.find(c => c !== fastest && c !== cheapest) || sortedByKnee[0];
-
-        }
-
-
-
         // 4. PARETO FRONTIER CURVE (5 Options when possible)
 
         const sortedByTime = [...validCappedPool].sort((a, b) => {
@@ -73676,7 +73660,55 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
 
-        if (paretoCandidates.length === 0) {
+        // Enforce strict non-increasing total_cost along paretoCandidates so "Cheaper" never steps to a more expensive option
+
+        if (paretoCandidates.length > 1) {
+
+          const monotonicPareto = [];
+
+          let lastFrontierCost = Infinity;
+
+          for (const cand of paretoCandidates) {
+
+            if (cand.total_cost <= lastFrontierCost + 0.01) {
+
+              monotonicPareto.push(cand);
+
+              lastFrontierCost = Math.min(lastFrontierCost, cand.total_cost);
+
+            }
+
+          }
+
+          paretoCandidates = monotonicPareto;
+
+        }
+
+
+
+        // 3. BALANCED: Prefer the optimal knee on the non-dominated Pareto frontier
+
+        let best_balanced = null;
+
+        if (paretoCandidates.length > 0) {
+
+          best_balanced = [...paretoCandidates].sort((a, b) => (a.knee_dist ?? 999) - (b.knee_dist ?? 999))[0];
+
+        } else {
+
+          best_balanced = sortedByKnee.find(c => {
+
+            const sKey = c.route.id + '|' + c.stops.map(s => s.station.name).join('->');
+
+            return sKey !== fastSeqKey && sKey !== cheapSeqKey;
+
+          });
+
+          if (!best_balanced) {
+
+            best_balanced = sortedByKnee.find(c => c !== fastest && c !== cheapest) || sortedByKnee[0];
+
+          }
 
           if (best_balanced && !isOverlapWithEndpoints(best_balanced)) {
 
@@ -73689,18 +73721,6 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             paretoCandidates = [distinctCand || best_balanced || fastest];
 
           }
-
-        } else if (best_balanced && !isOverlapWithEndpoints(best_balanced) && !paretoCandidates.includes(best_balanced)) {
-
-          paretoCandidates.push(best_balanced);
-
-          paretoCandidates.sort((a, b) => {
-
-            if (Math.abs(a.total_hours - b.total_hours) > 0.0001) return a.total_hours - b.total_hours;
-
-            return a.total_cost - b.total_cost;
-
-          });
 
         }
 
@@ -74787,7 +74807,10 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
                 if (reachesDest && passesDecamilla && passesFeedingDest) {
                   const total_time = curr.drive_hrs + total_leg_hrs + curr.ch_hrs;
-                  const total_cost = (curr.ch_cost || 0.0);
+                  const destStops = getRouteStops(curr);
+                  const destTollObj = resolveCandidateToll(route.origin, route.destination, route, destStops, has_ezpass, tollOptions);
+                  const destToll = (destTollObj && destTollObj.total != null) ? destTollObj.total : (route.toll || 0.0);
+                  const total_cost = (curr.ch_cost || 0.0) + Math.max(0.0, destToll);
 
                   let destDominated = false;
                   const EPS = 1e-9;
