@@ -91,7 +91,7 @@ class EnergySimulator:
         # Crosswind yaw angle drag coefficient adjustment
         yaw_rad = math.atan2(v_crosswind_ms, max(5.0, v_airspeed_ms))
         yaw_deg = min(10.0, math.degrees(yaw_rad))
-        cd_effective = self.vehicle.cd * (1.0 + 0.015 * yaw_deg)
+        cd_effective = self.vehicle.cd * (1.0 + 0.010 * yaw_deg)
         effective_drag_area = cd_effective * self.vehicle.frontal_area_m2
 
         # Temperature adjusted air density: rho = rho_0 * (288.15 / (T_c + 273.15))

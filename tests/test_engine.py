@@ -182,5 +182,48 @@ class TestEquinoxOptimizer(unittest.TestCase):
         finally:
             self.station_mgr.find_chargers_along_route = orig_find
 
+    def test_warm_70mph_dry_calibration(self):
+        from engine.energy import RouteSegment
+        sim = EnergySimulator(self.vehicle)
+        payload = PayloadConfig(josh=True, courtney=False, asher=False, arno=False, gear_lbs=0.0)
+        weather = WeatherConditions(temperature_f=72.0, wind_speed_mph=0.0, road_condition="dry")
+        profile = DrivingProfile(speed_offset_mph=0.0, max_speed_cap_mph=70.0)
+        seg = RouteSegment(
+            distance_meters=100.0 * 1609.34,
+            start_elevation_m=200.0,
+            end_elevation_m=200.0,
+            speed_limit_mph=70.0,
+            bearing_deg=90.0
+        )
+        res = sim.simulate_full_route([seg], weather, payload, profile)
+        wh_per_mi = res["average_consumption_wh_per_mi"]
+        self.assertGreaterEqual(wh_per_mi, 285.0)
+        self.assertLessEqual(wh_per_mi, 315.0)
+
+    def test_battery_preheat_efficiency_effect(self):
+        cold = WeatherConditions(temperature_f=35.0)
+        self.assertGreater(
+            cold.get_battery_temp_efficiency_factor(preheated=True),
+            cold.get_battery_temp_efficiency_factor(preheated=False)
+        )
+
+    def test_shallow_rolling_hills_no_phantom_penalty(self):
+        from engine.energy import RouteSegment
+        sim = EnergySimulator(self.vehicle)
+        payload = PayloadConfig(josh=True, courtney=True, asher=True, arno=True, gear_lbs=50.0)
+        weather = WeatherConditions(temperature_f=70.0, wind_speed_mph=0.0, road_condition="dry")
+        profile = DrivingProfile(speed_offset_mph=0.0, max_speed_cap_mph=70.0)
+        flat_segs = [
+            RouteSegment(distance_meters=5.0 * 1609.34, start_elevation_m=200.0, end_elevation_m=200.0, speed_limit_mph=70.0, bearing_deg=90.0),
+            RouteSegment(distance_meters=5.0 * 1609.34, start_elevation_m=200.0, end_elevation_m=200.0, speed_limit_mph=70.0, bearing_deg=90.0),
+        ]
+        hill_segs = [
+            RouteSegment(distance_meters=5.0 * 1609.34, start_elevation_m=200.0, end_elevation_m=250.0, speed_limit_mph=70.0, bearing_deg=90.0),
+            RouteSegment(distance_meters=5.0 * 1609.34, start_elevation_m=250.0, end_elevation_m=200.0, speed_limit_mph=70.0, bearing_deg=90.0),
+        ]
+        flat_kwh = sim.simulate_full_route(flat_segs, weather, payload, profile)["total_energy_kwh"]
+        hill_kwh = sim.simulate_full_route(hill_segs, weather, payload, profile)["total_energy_kwh"]
+        self.assertLess(abs(hill_kwh - flat_kwh), 0.1)
+
 if __name__ == '__main__':
     unittest.main()
