@@ -1122,7 +1122,7 @@
 
                   <span class="pointer-events-none absolute left-0 bottom-full mb-1.5 hidden group-hover:block w-64 p-2.5 bg-slate-900 border border-slate-700 rounded-lg text-[11px] text-slate-300 shadow-xl z-50 leading-snug">
 
-                    GM Ultium Perks: 10% discount automatically applied at IONNA and EVgo ($0 session fees). Any EVgo Credit entered above is automatically deducted at EVgo stops (including Pilot/Flying J EVgo). If EA Pass+ or Tesla Member is unchecked, optimizer calculates whether adding the pass saves money on this trip ($3.50/$6.50 one-way fee).
+                    GM Ultium Perks: 10% discount automatically applied at IONNA and EVgo ($0 session fees). Any EVgo Credit entered above is automatically deducted at EVgo stops (including Pilot/Flying J EVgo). If EA Pass+ or Tesla Member is unchecked, optimizer calculates whether adding the pass saves money on this trip ($3.50/$6.50 one-way fee). Check "No Memberships" to skip membership ROI checks and use standard non-member rates (GM perks still apply).
 
                   </span>
 
@@ -1165,6 +1165,14 @@
                 <input type="checkbox" id="hasTeslaMember" class="accent-emerald-500 rounded">
 
                 <span class="text-[11px] truncate">Tesla Member Pre-Owned</span>
+
+              </label>
+
+              <label class="col-span-2 flex items-center gap-1.5 cursor-pointer text-slate-300 pt-1 border-t border-slate-800/80">
+
+                <input type="checkbox" id="noMemberships" class="accent-emerald-500 rounded" onchange="syncNoMembershipsUI()">
+
+                <span class="text-[11px] truncate">No Memberships (Non-Member Rates Only)</span>
 
               </label>
 
@@ -71627,9 +71635,11 @@
 
         const has_ezpass = document.getElementById('hasEzPass')?.checked ?? true;
 
-        const has_tesla_preowned = document.getElementById('hasTeslaMember')?.checked || document.getElementById('hasTeslaMembership')?.checked || false;
+        const no_memberships = document.getElementById('noMemberships')?.checked || false;
 
-        const has_ea_preowned = document.getElementById('hasEaPass')?.checked || false;
+        const has_tesla_preowned = !no_memberships && (document.getElementById('hasTeslaMember')?.checked || document.getElementById('hasTeslaMembership')?.checked || false);
+
+        const has_ea_preowned = !no_memberships && (document.getElementById('hasEaPass')?.checked || false);
 
         const evgo_credit = getEvgoCreditBalance();
 
@@ -71675,9 +71685,9 @@
 
           } else {
 
-            const isTeslaActive = Boolean(cand.memberships?.tesla?.active || cand.tesla_member_active || has_tesla_preowned);
+            const isTeslaActive = !no_memberships && Boolean(cand.memberships?.tesla?.active || cand.tesla_member_active || has_tesla_preowned);
 
-            const isEaActive = Boolean(cand.memberships?.ea?.active || cand.ea_member_active || has_ea_preowned);
+            const isEaActive = !no_memberships && Boolean(cand.memberships?.ea?.active || cand.ea_member_active || has_ea_preowned);
 
 
 
@@ -74037,9 +74047,11 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
       const feeding_duration = parseFloat(document.getElementById('feedingDuration')?.value) || 0.0;
       const evgo_credit = getEvgoCreditBalance();
 
-      const has_ea_preowned = (typeof document !== 'undefined' && document.getElementById('hasEaPass')) ? document.getElementById('hasEaPass').checked : false;
+      const no_memberships = (typeof document !== 'undefined' && document.getElementById('noMemberships')) ? document.getElementById('noMemberships').checked : false;
 
-      const has_tesla_preowned = (typeof document !== 'undefined' && document.getElementById('hasTeslaMember')) ? document.getElementById('hasTeslaMember').checked : false;
+      const has_ea_preowned = !no_memberships && ((typeof document !== 'undefined' && document.getElementById('hasEaPass')) ? document.getElementById('hasEaPass').checked : false);
+
+      const has_tesla_preowned = !no_memberships && ((typeof document !== 'undefined' && document.getElementById('hasTeslaMember')) ? document.getElementById('hasTeslaMember').checked : false);
 
       const has_ezpass_checked = (typeof document !== 'undefined' && document.getElementById('hasEzPass')) ? document.getElementById('hasEzPass').checked : true;
 
@@ -74476,6 +74488,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           departure_hours,
           has_tesla_preowned,
           has_ea_preowned,
+          no_memberships = false,
           has_ezpass,
           tollOptions,
           isPreheated,
@@ -74547,8 +74560,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             final_soc: Math.round(rem_soc0 * 100),
             stops: [],
             memberships: {
-              ea: { kwh: 0, active: false, pre_owned: false, fee: 0, savings: 0, net: 0 },
-              tesla: { kwh: 0, active: false, pre_owned: false, fee: 0, savings: 0, net: 0 }
+              ea: { kwh: 0, active: false, pre_owned: false, disabled: no_memberships, fee: 0, savings: 0, net: 0 },
+              tesla: { kwh: 0, active: false, pre_owned: false, disabled: no_memberships, fee: 0, savings: 0, net: 0 }
             }
           });
         }
@@ -74628,13 +74641,13 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             cum_time_s1 += (sp.mins / 60.0);
           });
 
-          const ea_active = has_ea_preowned || (ea_gross_savings >= 3.50);
-          const ea_fee = has_ea_preowned ? 0.0 : (ea_active ? 3.50 : 0.0);
-          const ea_net = ea_gross_savings - ea_fee;
+          const ea_active = !no_memberships && (has_ea_preowned || (ea_gross_savings >= 3.50));
+          const ea_fee = (no_memberships || has_ea_preowned) ? 0.0 : (ea_active ? 3.50 : 0.0);
+          const ea_net = no_memberships ? 0.0 : (ea_gross_savings - ea_fee);
 
-          const tesla_active = has_tesla_preowned || (tesla_gross_savings >= 6.50);
-          const tesla_fee = has_tesla_preowned ? 0.0 : (tesla_active ? 6.50 : 0.0);
-          const tesla_net = tesla_gross_savings - tesla_fee;
+          const tesla_active = !no_memberships && (has_tesla_preowned || (tesla_gross_savings >= 6.50));
+          const tesla_fee = (no_memberships || has_tesla_preowned) ? 0.0 : (tesla_active ? 6.50 : 0.0);
+          const tesla_net = no_memberships ? 0.0 : (tesla_gross_savings - tesla_fee);
 
           let discounted_ch_cost = 0;
           let gross_ch_cost = 0;
@@ -74727,6 +74740,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 kwh: Math.round(ea_kwh * 10) / 10,
                 active: ea_active,
                 pre_owned: has_ea_preowned,
+                disabled: no_memberships,
                 fee: ea_fee,
                 savings: Math.round(ea_gross_savings * 100) / 100,
                 net: Math.round(ea_net * 100) / 100
@@ -74735,6 +74749,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 kwh: Math.round(tesla_kwh * 10) / 10,
                 active: tesla_active,
                 pre_owned: has_tesla_preowned,
+                disabled: no_memberships,
                 fee: tesla_fee,
                 savings: Math.round(tesla_gross_savings * 100) / 100,
                 net: Math.round(tesla_net * 100) / 100
@@ -75229,8 +75244,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                   // Compute exact emitted total_cost (including Auto-ROI EA/Tesla activation, fees, and toll)
                   const eaGrossSavings = curr.ea_savings_dest || 0.0;
                   const teslaGrossSavings = curr.tesla_savings_dest || 0.0;
-                  const eaNetDelta = (!has_ea_preowned && eaGrossSavings >= 3.50) ? (eaGrossSavings - 3.50) : 0.0;
-                  const teslaNetDelta = (!has_tesla_preowned && teslaGrossSavings >= 6.50) ? (teslaGrossSavings - 6.50) : 0.0;
+                  const eaNetDelta = (!no_memberships && !has_ea_preowned && eaGrossSavings >= 3.50) ? (eaGrossSavings - 3.50) : 0.0;
+                  const teslaNetDelta = (!no_memberships && !has_tesla_preowned && teslaGrossSavings >= 6.50) ? (teslaGrossSavings - 6.50) : 0.0;
                   const total_cost = Math.max(0.0, (curr.ch_cost || 0.0) - eaNetDelta - teslaNetDelta) + Math.max(0.0, destToll);
 
                   let destDominated = false;
@@ -75354,8 +75369,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
               const leg_total_cost = (curr.ch_cost || 0.0);
               const next_feed_time_hrs = isFeedingActive ? ((arr_elapsed_hrs + ch_hrs) - (feedingDuration / 60.0)) : curr.last_feed_time_hrs;
               const socPctDec = Math.max(0, Math.min(100, Math.round(target_soc * 100)));
-              const decEaNet = (!has_ea_preowned && (curr.ea_savings || 0.0) >= 3.50) ? ((curr.ea_savings || 0.0) - 3.50) : 0.0;
-              const decTesNet = (!has_tesla_preowned && (curr.tesla_savings || 0.0) >= 6.50) ? ((curr.tesla_savings || 0.0) - 6.50) : 0.0;
+              const decEaNet = (!no_memberships && !has_ea_preowned && (curr.ea_savings || 0.0) >= 3.50) ? ((curr.ea_savings || 0.0) - 3.50) : 0.0;
+              const decTesNet = (!no_memberships && !has_tesla_preowned && (curr.tesla_savings || 0.0) >= 6.50) ? ((curr.tesla_savings || 0.0) - 6.50) : 0.0;
               const decOffPike = (curr.offpike_toll || 0.0) + stOffPikeToll[j];
               const decEffCost = Math.max(0.0, leg_total_cost - decEaNet - decTesNet) + decOffPike;
               const usableRemDec = hasEvgoCredit ? Math.min(curr.evgo_credit_rem, maxRemEvgoSpend[j]) : 0.0;
@@ -75428,11 +75443,11 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
               rate = dynRate;
             }
 
-            const stEaGrossUnit = (!has_ea_preowned && st.ea_pass) ? (st.on * 0.25) : 0.0;
+            const stEaGrossUnit = (!no_memberships && !has_ea_preowned && st.ea_pass) ? (st.on * 0.25) : 0.0;
             let stTeslaGrossUnit = 0.0;
             let stTeslaGrossUnitDest = 0.0;
             const dest_arr_clock_hours = departure_hours + (curr.main_time_hrs || 0.0) + main_leg_hrs;
-            if (!has_tesla_preowned && isTeslaNetwork(st.network)) {
+            if (!no_memberships && !has_tesla_preowned && isTeslaNetwork(st.network)) {
               const nonMemT = resolveStationTariff(st, arr_clock_hours, false);
               const memT = resolveStationTariff(st, arr_clock_hours, true);
               if (nonMemT.rate > memT.rate) {
@@ -75566,8 +75581,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
               const nextTesSav = (curr.tesla_savings || 0.0) + (ch.added_kwh * stTeslaGrossUnit);
               const nextEaSavDest = (curr.ea_savings_dest || 0.0) + (rounded_added_kwh * stEaGrossUnit);
               const nextTesSavDest = (curr.tesla_savings_dest || 0.0) + (rounded_added_kwh * stTeslaGrossUnitDest);
-              const regEaNet = (!has_ea_preowned && nextEaSav >= 3.50) ? (nextEaSav - 3.50) : 0.0;
-              const regTesNet = (!has_tesla_preowned && nextTesSav >= 6.50) ? (nextTesSav - 6.50) : 0.0;
+              const regEaNet = (!no_memberships && !has_ea_preowned && nextEaSav >= 3.50) ? (nextEaSav - 3.50) : 0.0;
+              const regTesNet = (!no_memberships && !has_tesla_preowned && nextTesSav >= 6.50) ? (nextTesSav - 6.50) : 0.0;
               const regOffPike = (curr.offpike_toll || 0.0) + stOffPikeToll[j];
               const regEffCost = Math.max(0.0, leg_total_cost - regEaNet - regTesNet) + regOffPike;
               const usable_evgo_rem = hasEvgoCredit ? Math.min(next_evgo_credit_rem, maxRemEvgoSpend[j]) : 0.0;
@@ -75878,6 +75893,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           departure_hours,
           has_tesla_preowned,
           has_ea_preowned,
+          no_memberships,
           has_ezpass: (typeof document !== 'undefined' && document.getElementById('hasEzPass')?.checked) ?? true,
           tollOptions: {
             departureTime: (typeof document !== 'undefined' && document.getElementById('departureTime')?.value) || '08:00',
@@ -76921,6 +76937,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           min_charge_pct,
           has_ea_preowned,
           has_tesla_preowned,
+          no_memberships = false,
           has_ezpass_checked,
           feeding_interval,
           feeding_duration,
@@ -77302,19 +77319,19 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
 
-        const p_ea_active = has_ea_preowned || (p_ea_gross_savings >= 3.50);
+        const p_ea_active = !no_memberships && (has_ea_preowned || (p_ea_gross_savings >= 3.50));
 
-        const p_ea_fee = has_ea_preowned ? 0.0 : (p_ea_active ? 3.50 : 0.0);
+        const p_ea_fee = (no_memberships || has_ea_preowned) ? 0.0 : (p_ea_active ? 3.50 : 0.0);
 
-        const p_ea_net = p_ea_gross_savings - p_ea_fee;
+        const p_ea_net = no_memberships ? 0.0 : (p_ea_gross_savings - p_ea_fee);
 
 
 
-        const p_tesla_active = has_tesla_preowned || (p_tesla_gross_savings >= 6.50);
+        const p_tesla_active = !no_memberships && (has_tesla_preowned || (p_tesla_gross_savings >= 6.50));
 
-        const p_tesla_fee = has_tesla_preowned ? 0.0 : (p_tesla_active ? 6.50 : 0.0);
+        const p_tesla_fee = (no_memberships || has_tesla_preowned) ? 0.0 : (p_tesla_active ? 6.50 : 0.0);
 
-        const p_tesla_net = p_tesla_gross_savings - p_tesla_fee;
+        const p_tesla_net = no_memberships ? 0.0 : (p_tesla_gross_savings - p_tesla_fee);
 
 
 
@@ -77524,6 +77541,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
               pre_owned: has_ea_preowned,
 
+              disabled: no_memberships,
+
               fee: p_ea_fee,
 
               savings: Math.round(p_ea_gross_savings * 100) / 100,
@@ -77539,6 +77558,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
               active: p_tesla_active,
 
               pre_owned: has_tesla_preowned,
+
+              disabled: no_memberships,
 
               fee: p_tesla_fee,
 
@@ -77584,6 +77605,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         min_charge_pct,
         has_ea_preowned,
         has_tesla_preowned,
+        no_memberships,
         has_ezpass_checked,
         feeding_interval,
         feeding_duration,
@@ -79764,7 +79786,13 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
       const eaText = document.getElementById('eaText');
 
-      if (!ea || ea.kwh === 0) {
+      if (ea?.disabled) {
+
+        eaTitle.innerText = "EA Pass+ Disabled";
+
+        eaText.innerText = "No Memberships mode active — standard non-member rates applied.";
+
+      } else if (!ea || ea.kwh === 0) {
 
         eaTitle.innerText = "EA Pass+ Not Needed";
 
@@ -79796,7 +79824,13 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
       const teslaText = document.getElementById('teslaText');
 
-      if (!tesla || tesla.kwh === 0) {
+      if (tesla?.disabled) {
+
+        teslaTitle.innerText = "Tesla Membership Disabled";
+
+        teslaText.innerText = "No Memberships mode active — standard non-member rates applied.";
+
+      } else if (!tesla || tesla.kwh === 0) {
 
         teslaTitle.innerText = "Tesla Membership Not Needed";
 
@@ -83190,6 +83224,22 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
 
+    function syncNoMembershipsUI() {
+      const noMem = document.getElementById('noMemberships')?.checked || false;
+      ['hasEaPass', 'hasTeslaMember'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (noMem) el.checked = false;
+        el.disabled = noMem;
+        const lbl = el.closest('label');
+        if (lbl) {
+          lbl.classList.toggle('opacity-50', noMem);
+          lbl.classList.toggle('cursor-not-allowed', noMem);
+          lbl.classList.toggle('cursor-pointer', !noMem);
+        }
+      });
+    }
+
     document.addEventListener('DOMContentLoaded', initStopGapsDefault);
 
 
@@ -83300,9 +83350,11 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
         const preheated = document.getElementById('scheduledDeparturePreheat')?.checked ?? true;
 
-        const hasEa = document.getElementById('hasEaPass')?.checked ?? false;
+        const noMemberships = document.getElementById('noMemberships')?.checked ?? false;
 
-        const hasTesla = document.getElementById('hasTeslaMember')?.checked ?? false;
+        const hasEa = !noMemberships && (document.getElementById('hasEaPass')?.checked ?? false);
+
+        const hasTesla = !noMemberships && (document.getElementById('hasTeslaMember')?.checked ?? false);
 
 
 
@@ -83463,6 +83515,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             has_ea_pass: hasEa,
 
             has_tesla_member: hasTesla,
+
+            no_memberships: noMemberships,
 
             evgo_credit: getEvgoCreditBalance(),
 
