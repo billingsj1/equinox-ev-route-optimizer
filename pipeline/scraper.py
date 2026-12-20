@@ -33,7 +33,6 @@ logger = logging.getLogger("pricing_pipeline")
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data")
 PRICES_JSON = os.path.join(DATA_DIR, "prices.json")
-INITIAL_PRICES_JSON = os.path.join(DATA_DIR, "initial_prices.json")
 SCRAPED_PRICES_JSON = os.path.join(DATA_DIR, "scraped_prices.json")
 PRICES_DB = os.path.join(DATA_DIR, "prices.db")
 
@@ -253,29 +252,14 @@ class TeslaBackgroundRefreshManager:
 # Known manually verified station tariffs
 MANUALLY_VERIFIED_OVERRIDES = {
     "cp-hancock-md": {"price": 0.40, "url": "https://driver.chargepoint.com/stations/13210691"},
-    "ag-waterfall-pa": {"price": 0.55, "url": "https://dcfctracker.com/stations/451875"},
-    "ea-belle-vernon-pa": {"price": 0.60, "url": "https://dcfctracker.com/stations/237974"},
+    "ag-blue-mountain-pa": {"price": 0.55, "url": "https://dcfctracker.com/stations/451875"},
     "ionna-cambridge-oh": {"price": 0.39, "url": "https://www.ionna.com/ev-charging-stations/oh/cambridge/61600-southgate-rd-43725/"},
     "ionna-chester-springs-pa": {"price": 0.35, "url": "https://www.ionna.com/ev-charging-stations/pa/chester-springs/1800-ticonderoga-blvd-19425/"},
     "ionna-frederick-md": {"price": 0.39, "url": "https://www.ionna.com/ev-charging-stations/md/frederick/1390-w-patrick-st-21703/"},
     "ionna-elkton-md": {"price": 0.39, "url": "https://www.ionna.com/ev-charging-stations/md/elkton/1657-elkton-rd-21921/"},
     "mb-washington-pa": {"price": 0.44, "url": "https://mercedesbenzhpc.com/charging-station/pa-washington-the-old-mill/"},
-    "tesla-somerset-pa": {"price": 0.56, "mem_price": 0.41, "url": "https://www.tesla.com/findus/location/supercharger/somersetsupercharger"},
-    "tesla-fort-littleton-pa": {"price": 0.56, "mem_price": 0.41, "url": "https://www.tesla.com/findus/location/supercharger/26674"},
-    "tesla-mt-laurel-nj": {"price": 0.51, "price_off_peak": 0.35, "mem_price": 0.38, "mem_price_off_peak": 0.26, "url": "https://www.tesla.com/findus/location/supercharger/406608"},
-    "tesla-woodlyn-pa": {"price": 0.62, "price_off_peak": 0.32, "mem_price": 0.44, "mem_price_off_peak": 0.23, "url": "https://www.tesla.com/findus/location/supercharger/59209"},
-    "tesla-cherry-hill-nj": {"price": 0.72, "mem_price": 0.48, "mem_price_off_peak": 0.34, "url": "https://www.tesla.com/findus/location/supercharger/cherryhillnjhaddonfieldroadsupercharger"},
-    "tesla-maple-shade-nj": {"price": 0.72, "mem_price": 0.48, "mem_price_off_peak": 0.34, "url": "https://www.tesla.com/findus/location/supercharger/26769"},
-    "tesla-blackwood-nj": {"price": 0.73, "price_off_peak": 0.38, "mem_price": 0.52, "mem_price_off_peak": 0.27, "url": "https://www.tesla.com/findus/location/supercharger/59126"},
-    "tesla-pittsburgh-freeport-pa": {"price": 0.59, "price_off_peak": 0.30, "mem_price": 0.44, "mem_price_off_peak": 0.22, "url": "https://www.tesla.com/findus/location/supercharger/20506"},
-    "tesla-summerdale-pa": {"price": 0.55, "price_off_peak": 0.28, "mem_price": 0.40, "mem_price_off_peak": 0.21, "url": "https://www.tesla.com/findus/location/supercharger/33951"},
-    "tesla-lawnside-nj": {"price": 0.49, "price_off_peak": 0.34, "mem_price": 0.36, "mem_price_off_peak": 0.25, "url": "https://www.tesla.com/findus/location/supercharger/402407"},
-    "tesla-aston-pa": {"price": 0.56, "price_off_peak": 0.28, "mem_price": 0.40, "mem_price_off_peak": 0.20, "url": "https://www.tesla.com/findus/location/supercharger/35027"},
-    "tesla-shrewsbury-pa": {"price": 0.68, "price_off_peak": 0.30, "mem_price": 0.49, "mem_price_off_peak": 0.22, "url": "https://www.tesla.com/findus/location/supercharger/36287"},
-    "tesla-timonium-md": {"price": 0.60, "price_off_peak": 0.38, "mem_price": 0.43, "mem_price_off_peak": 0.27, "url": "https://www.tesla.com/findus/location/supercharger/33688"},
-    "tesla-waynesburg-pa": {"price": 0.57, "mem_price": 0.41, "url": "https://www.tesla.com/findus/location/supercharger/401410"},
-    "tesla-medford-nj": {"price": 0.72, "mem_price": 0.48, "mem_price_off_peak": 0.34, "url": "https://www.tesla.com/findus/location/supercharger/19516"},
-    "tesla-hamilton-nj": {"price": 0.72, "mem_price": 0.48, "mem_price_off_peak": 0.34, "url": "https://www.tesla.com/findus/location/supercharger/424861"},
+    "evgo-pilot-belmont-oh": {"price": 0.53, "url": "https://dcfctracker.com/stations/306630", "gm_discount_eligible": False},
+    "ocm-306630": {"price": 0.53, "url": "https://dcfctracker.com/stations/306630", "gm_discount_eligible": False},
     "evgo-pilot-marengo-oh": {"price": 0.69, "url": "https://dcfctracker.com/stations/347668", "gm_discount_eligible": False},
     "ocm-306512": {"price": 0.69, "url": "https://dcfctracker.com/stations/347668", "gm_discount_eligible": False},
     "ocm-351529": {"price": 0.69, "url": "https://dcfctracker.com/stations/347668", "gm_discount_eligible": False},
@@ -287,11 +271,21 @@ MANUALLY_VERIFIED_OVERRIDES = {
     "ocm-282416": {"price": 0.34, "url": "https://dcfctracker.com/stations/300557", "gm_discount_eligible": False}
 }
 
-# Blacklisted stations (fake OCM entries or permanently/temporarily closed locations)
+# Blacklisted stations (fake OCM entries, permanently/temporarily closed locations, or purged legacy duplicates)
 BLOCKED_OCM_IDS = {307653, 285227, 307817} # 307653 = Fake IONNA Huber Heights; 285227 = Menlo Park Mall closed EVgo; 307817 = Myerstown EVgo GM Energy
+BLOCKED_STATION_IDS = {
+    "ag-newburg-pa",
+    "ag-waterfall-pa",
+    "ea-belle-vernon-pa",
+    "ea-hagerstown-md",
+    "ea-carlisle-pa",
+    "tesla-somerset-pa",
+}
 
 def is_station_blocked(st_id: str, title: str = "", city: str = "", network: str = "", ocm_id: Optional[int] = None) -> bool:
     if ocm_id in BLOCKED_OCM_IDS:
+        return True
+    if st_id in BLOCKED_STATION_IDS:
         return True
     t = f"{st_id} {title} {city} {network}".lower()
     if "huber heights" in t and "ionna" in t:
@@ -378,12 +372,6 @@ class PricingScraperPipeline:
         conn.commit()
         conn.close()
 
-    def load_baseline_stations(self) -> List[Dict[str, Any]]:
-        if os.path.exists(INITIAL_PRICES_JSON):
-            with open(INITIAL_PRICES_JSON, "r", encoding="utf-8") as f:
-                return json.load(f)
-        return []
-
     def load_scraped_database(self) -> Dict[str, Any]:
         target = _resolve_json_path(SCRAPED_PRICES_JSON)
         if os.path.exists(target):
@@ -393,11 +381,11 @@ class PricingScraperPipeline:
 
     def load_existing_stations(self) -> Dict[str, Dict[str, Any]]:
         stations = {}
-        for path in [INITIAL_PRICES_JSON, _resolve_json_path(PRICES_JSON)]:
-            if os.path.exists(path):
-                with open(path, "r", encoding="utf-8") as f:
-                    for item in json.load(f):
-                        stations[item["id"]] = item
+        path = _resolve_json_path(PRICES_JSON)
+        if os.path.exists(path):
+            with open(path, "r", encoding="utf-8") as f:
+                for item in json.load(f):
+                    stations[item["id"]] = item
         return stations
 
     async def _commit_tesla_records(self, wave_records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -407,25 +395,6 @@ class PricingScraperPipeline:
             latest_db["tesla"] = _merge_tesla_records(latest_db.get("tesla", []), wave_records)
             self._save_scraped_database(latest_db)
             return self._sync_prices_from_scraped_db(latest_db)
-
-    def reset_to_baseline(self) -> List[Dict[str, Any]]:
-        baseline = self.load_baseline_stations()
-        for s in baseline:
-            s["price_verified"] = True
-
-        with open(PRICES_JSON, "w", encoding="utf-8") as f:
-            json.dump(baseline, f, indent=2)
-
-        self._init_sqlite_db()
-        conn = sqlite3.connect(PRICES_DB)
-        cursor = conn.cursor()
-        cursor.execute("DELETE FROM stations")
-        conn.commit()
-        conn.close()
-
-        self._save_to_sqlite(baseline)
-        logger.info(f"Database reset to baseline ({len(baseline)} stations).")
-        return baseline
 
     def match_station_price(
         self,
@@ -438,7 +407,8 @@ class PricingScraperPipeline:
         lat: Optional[float],
         lon: Optional[float],
         usage_cost: Optional[str],
-        scraped_db: Dict[str, Any]
+        scraped_db: Dict[str, Any],
+        tesla_slug: Optional[str] = None,
     ) -> Tuple[Optional[float], Optional[str], Optional[bool]]:
         """
         Matches station against real scraped sources with NO synthetic guessing.
@@ -452,14 +422,37 @@ class PricingScraperPipeline:
             ov = MANUALLY_VERIFIED_OVERRIDES[st_id]
             return ov["price"], ov["url"], ov.get("gm_discount_eligible")
 
-        # 2. Check Tesla Magic Dock and NACS real scraped stations
+        # 2. Check Tesla Magic Dock and NACS real scraped stations (Two-pass exact-first matcher)
         if network in ("Tesla", "Tesla CCS1", "Tesla NACS"):
-            s_id_lower = (st_id or "").lower()
-            for t in scraped_db.get("tesla", []):
-                t_slug = (t.get("slug") or "").lower()
-                t_id = (t.get("id") or "").lower()
-                if (t_slug and t_slug in s_id_lower) or (t_id and t_id == s_id_lower) or (lat is not None and lon is not None and t.get("lat") and t.get("lon") and haversine_miles(lat, lon, t["lat"], t["lon"]) < 1.5):
+            s_id_lower = (st_id or "").strip().lower()
+            s_slug_lower = (tesla_slug or "").strip().lower()
+            tesla_records = scraped_db.get("tesla", [])
+
+            # Pass 1: Exact ID / slug match across all records
+            for t in tesla_records:
+                t_slug = (t.get("slug") or "").strip().lower()
+                t_id = (t.get("id") or "").strip().lower()
+                id_match = bool(s_id_lower and ((t_id and s_id_lower == t_id) or (t_slug and s_id_lower == f"tesla-{t_slug}")))
+                slug_match = bool(s_slug_lower and ((t_slug and s_slug_lower == t_slug) or (t_id and s_slug_lower == t_id.replace("tesla-", ""))))
+                if id_match or slug_match:
                     return t["rate_on"], t.get("url"), False
+
+            # Pass 2: Tight nearest-neighbor fallback ONLY when station has no tesla_slug
+            if not s_slug_lower and lat is not None and lon is not None:
+                best_t = None
+                best_dist = 0.25
+                for t in tesla_records:
+                    t_lat = t.get("lat")
+                    t_lon = t.get("lon")
+                    if t_lat is None or t_lon is None:
+                        continue
+                    dist = haversine_miles(lat, lon, t_lat, t_lon)
+                    if dist < best_dist:
+                        best_dist = dist
+                        best_t = t
+                if best_t is not None:
+                    return best_t["rate_on"], best_t.get("url"), False
+
             return None, None, False
 
         # 3. Check IONNA real scraped stations
@@ -468,7 +461,7 @@ class PricingScraperPipeline:
                 if haversine_miles(lat, lon, ion["lat"], ion["lon"]) < 1.0:
                     return ion["price"], ion["url"], True
 
-        # 3. Check DCFC Tracker real scraped stations (network + state + address / name match)
+        # 4. Check DCFC Tracker real scraped stations (Distance-first + hardened text fallback)
         line_clean = (address or "").lower()
         town_clean = (city or "").lower()
         title_clean = (title or "").lower()
@@ -476,51 +469,99 @@ class PricingScraperPipeline:
         full_st_text = f"{title_clean} {line_clean} {town_clean}"
         is_pilot = "pilot" in full_st_text or "flying j" in full_st_text
 
-        generic_words = {"station", "stations", "plaza", "center", "centre", "travel", "charger", "chargers", "fast", "charging", "north", "south", "east", "west", "road", "street", "avenue", "drive", "route", "highway", "exit", "lane", "court", "parkway", "evgo", "chargepoint", "electrify", "america", "applegreen", "tesla", "francis", "energy"}
+        generic_words = {
+            "station", "stations", "plaza", "center", "centre", "travel",
+            "charger", "chargers", "fast", "charging", "north", "south",
+            "east", "west", "road", "street", "avenue", "drive", "route",
+            "highway", "exit", "lane", "court", "parkway", "evgo",
+            "chargepoint", "electrify", "america", "applegreen", "tesla",
+            "francis", "energy", "blink",
+            "turnpike", "tpke", "milepost", "service", "pilot", "flying",
+            "stop", "store", "sheetz", "walmart", "wawa", "target", "town",
+            "city", "food", "gas", "mcdonald", "mcdonalds", "supercharger",
+            "electric", "charge", "auto", "ford", "chevy", "honda", "acura",
+            "chrysler", "rechargery",
+        }
         raw_tokens = re.findall(r'[a-zA-Z]{4,}', full_st_text)
-        tokens = [t for t in raw_tokens if t not in generic_words]
+        tokens = list(dict.fromkeys(t for t in raw_tokens if t not in generic_words))
         st_nums = set(re.findall(r'\b\d{2,5}\b', full_st_text))
+        s_net = (network or "").lower()
 
-        best_match = None
-        best_score = 0
-
-        for d in scraped_db.get("dcfc", []):
-            if st_upper and d.get("state") != st_upper:
-                continue
-
-            d_net = (d.get("network") or "").lower()
-            s_net = network.lower()
-
-            net_compat = False
+        def _dcfc_net_compat(d_net: str) -> bool:
             if not s_net or s_net == "other":
-                net_compat = True
-            elif s_net == d_net or s_net in d_net or d_net in s_net:
-                net_compat = True
-            elif ("evgo" in s_net or "evgo" in d_net) and ("pilot" in d_net or "flying j" in d_net or is_pilot):
-                net_compat = True
+                return True
+            if s_net == d_net or s_net in d_net or d_net in s_net:
+                return True
+            if "evgo" in s_net and ("pilot" in d_net or "flying j" in d_net or "evgo" in d_net):
+                return True
+            if "evgo" in d_net and (is_pilot or "evgo" in s_net):
+                return True
+            return False
 
-            if not net_compat:
-                continue
+        dcfc_records = scraped_db.get("dcfc", [])
 
-            d_name = (d.get("name") or "").lower()
-            d_addr = (d.get("address") or "").lower()
-            d_full = f"{d_name} {d_addr}"
+        # Pass 1: GPS distance match (primary)
+        best_dist_match = None
+        best_dist_miles = float("inf")
+        if lat is not None and lon is not None:
+            for d in dcfc_records:
+                if st_upper and d.get("state") and d.get("state") != st_upper:
+                    continue
+                d_net = (d.get("network") or "").lower()
+                if not _dcfc_net_compat(d_net):
+                    continue
+                d_lat = d.get("lat")
+                d_lon = d.get("lon")
+                if d_lat is None or d_lon is None:
+                    continue
+                dist = haversine_miles(lat, lon, d_lat, d_lon)
+                if dist <= 0.35:
+                    if dist < best_dist_miles:
+                        best_dist_miles = dist
+                        best_dist_match = d
+                elif dist <= 0.50:
+                    d_full = f"{(d.get('name') or '').lower()} {(d.get('address') or '').lower()}"
+                    d_nums = set(re.findall(r'\b\d{2,5}\b', d_full))
+                    has_token = any(t in d_full for t in tokens)
+                    has_num = bool(st_nums.intersection(d_nums))
+                    if (has_token or has_num) and dist < best_dist_miles:
+                        best_dist_miles = dist
+                        best_dist_match = d
 
-            score = 0
-            for t in tokens:
-                if t in d_full:
-                    score += 3
+        best_match = best_dist_match
 
-            d_nums = set(re.findall(r'\b\d{2,5}\b', d_full))
-            if st_nums.intersection(d_nums):
-                score += 4
+        # Pass 2: Hardened text fallback ONLY for DCFC records lacking lat/lon (or when station lacks lat/lon)
+        if best_match is None:
+            best_score = 0
+            for d in dcfc_records:
+                if st_upper and d.get("state") and d.get("state") != st_upper:
+                    continue
+                d_net = (d.get("network") or "").lower()
+                if not _dcfc_net_compat(d_net):
+                    continue
+                d_lat = d.get("lat")
+                d_lon = d.get("lon")
+                if lat is not None and lon is not None and d_lat is not None and d_lon is not None:
+                    # Hard rejection: records with coords > 1.0 mi (or already checked in Pass 1) cannot text-match
+                    continue
 
-            if town_clean and len(town_clean) >= 4 and town_clean in d_full:
-                score += 2
+                d_name = (d.get("name") or "").lower()
+                d_addr = (d.get("address") or "").lower()
+                d_full = f"{d_name} {d_addr}"
 
-            if score > best_score and score >= 3:
-                best_score = score
-                best_match = d
+                token_hits = sum(1 for t in tokens if t in d_full)
+                d_nums = set(re.findall(r'\b\d{2,5}\b', d_full))
+                num_hit = bool(st_nums.intersection(d_nums))
+                city_hit = bool(town_clean and len(town_clean) >= 4 and town_clean in d_full)
+
+                qualifies = (num_hit and (token_hits >= 1 or city_hit)) or (token_hits >= 2)
+                if not qualifies:
+                    continue
+
+                score = token_hits * 3 + (4 if num_hit else 0) + (2 if city_hit else 0)
+                if score > best_score and score >= 6:
+                    best_score = score
+                    best_match = d
 
         if best_match:
             d_name_l = (best_match.get("name") or "").lower()
@@ -529,7 +570,7 @@ class PricingScraperPipeline:
             gm_eligible = (network in ("EVgo", "IONNA") or "evgo" in d_net_l or "ionna" in d_net_l) and not is_pilot_site
             return best_match["price"], best_match["url"], gm_eligible
 
-        # 4. Check OCM UsageCost field
+        # 5. Check OCM UsageCost field
         if usage_cost:
             m = re.search(r'\$?(\d+\.\d{2})', usage_cost)
             if m:
@@ -862,6 +903,10 @@ class PricingScraperPipeline:
                 logger.info("Live scraping DCFC Tracker for latest prices across OH, PA, MD, NJ, WV, DE...")
                 dcfc_records = await self.dcfc_adapter.fetch_prices_for_states(["pa", "oh", "md", "nj", "wv", "de"])
                 if dcfc_records:
+                    dcfc_records = await self.dcfc_adapter.enrich_coords(
+                        dcfc_records,
+                        existing_records=scraped_db.get("dcfc", []),
+                    )
                     scraped_db["dcfc"] = dcfc_records
             except Exception as e:
                 logger.warning(f"Error live scraping DCFC Tracker: {e}")

@@ -1336,15 +1336,7 @@
 
             </div>
 
-            <button type="button" id="btnClearStations" onclick="handleClearAddedStations()" class="w-full bg-slate-800/80 hover:bg-rose-950/40 text-slate-300 hover:text-rose-300 border border-slate-700/80 hover:border-rose-800/60 rounded-lg px-2 py-1 text-[11px] font-medium flex items-center justify-center gap-1.5 transition cursor-pointer">
-
-              <i data-lucide="trash-2" class="w-3 h-3 text-rose-400"></i>
-
-              <span>Clear Added Stations (Reset Baseline)</span>
-
-            </button>
-
-            <div id="scraperStatusBox" class="hidden text-xs rounded-lg p-2.5 bg-slate-950 border border-slate-800 space-y-2"></div>
+<div id="scraperStatusBox" class="hidden text-xs rounded-lg p-2.5 bg-slate-950 border border-slate-800 space-y-2"></div>
 
           </div>
 
@@ -3093,91 +3085,7 @@
 
     // --- VERIFIED CHARGING NETWORK DATABASE (CCS1 / >= 100 kW) ---
 
-    let ALL_STATIONS = [
-
-      {"id":"ionna-cambridge-oh","name":"IONNA - IONNA Rechargery (Cambridge, OH)","network":"IONNA","lat":39.9964,"lon":-81.5741,"city":"Cambridge","state":"OH","kw":400,"off":0.39,"on":0.39,"gm":true,"gm_pct":0.10,"ea_pass":false,"price_verified":true,"plug":"https://www.ionna.com/ev-charging-stations/oh/cambridge/61600-southgate-rd-43725/","ocm_id":480313,"stalls":8},
-
-      {"id":"evgo-pilot-belmont-oh","name":"EVgo - Pilot Travel Center - Belmont, OH","network":"EVgo","lat":40.0578,"lon":-81.0507,"city":"Belmont","state":"OH","kw":350,"off":0.53,"on":0.53,"gm":false,"gm_pct":0.0,"ea_pass":false,"price_verified":true,"plug":"https://dcfctracker.com/stations/306630","ocm_id":306630,"stalls":4},
-
-      {"id":"mb-washington-pa","name":"Mercedes-Benz HPC - Washington, PA","network":"Mercedes-Benz","lat":40.1740,"lon":-80.2462,"kw":400,"off":0.44,"on":0.44,"gm":false,"ea_pass":false,"price_verified":true,"plug":"https://mercedesbenzhpc.com/charging-station/pa-washington-the-old-mill/","stalls":4},
-
-      {"id":"ea-belle-vernon-pa","name":"Electrify America - Belle Vernon, PA","network":"Electrify America","lat":40.1265,"lon":-79.8695,"kw":150,"off":0.40,"on":0.60,"gm":false,"ea_pass":true,"price_verified":true,"plug":"https://dcfctracker.com/stations/237974","stalls":4},
-
-      {"id":"ea-new-stanton-pa","name":"Sheetz / EA - New Stanton, PA","network":"Electrify America","lat":40.2187,"lon":-79.6103,"kw":150,"off":0.54,"on":0.54,"gm":false,"ea_pass":false,"price_verified":true,"plug":"https://dcfctracker.com/stations/451444","stalls":6},
-
-      {"id":"ag-somerset-pa","name":"Applegreen - Somerset, PA (PA Turnpike)","network":"Applegreen","lat":40.0150,"lon":-79.0700,"kw":150,"off":0.59,"on":0.59,"gm":false,"ea_pass":false,"price_verified":true,"plug":"https://dcfctracker.com/stations/421314","stalls":4},
-
-      {"id":"tesla-somerset-pa","name":"Tesla Supercharger (+CCS1) - Somerset, PA","network":"Tesla CCS1","lat":40.0084,"lon":-79.0781,"kw":150,"off":0.56,"on":0.56,"gm":false,"ea_pass":false,"mem_off":0.41,"mem_on":0.41,"price_verified":true,"plug":"https://www.tesla.com/findus/location/supercharger/somersetsupercharger","stalls":10},
-
-      {"id":"tesla-mt-laurel-nj","name":"Tesla Supercharger (+CCS1) - Mt Laurel, NJ","network":"Tesla CCS1","lat":39.9337,"lon":-74.9635,"city":"Mt Laurel","state":"NJ","kw":250,"stalls":40,"off":0.35,"on":0.51,"gm":false,"ea_pass":false,"mem_off":0.26,"mem_on":0.38,"price_verified":true,"plug":"https://www.tesla.com/findus/location/supercharger/406608","tou_rates":[{"start":"00:00","end":"10:00","on":0.35,"off":0.35,"mem_on":0.26,"mem_off":0.26,"label":"Off-Peak","stalls":40},{"start":"10:00","end":"22:00","on":0.51,"off":0.51,"mem_on":0.38,"mem_off":0.38,"label":"Peak"},{"start":"22:00","end":"24:00","on":0.35,"off":0.35,"mem_on":0.26,"mem_off":0.26,"label":"Off-Peak"}]},
-
-      {"id":"tesla-woodlyn-pa","name":"Tesla Supercharger (+CCS1) - Woodlyn, PA","network":"Tesla CCS1","lat":39.8699,"lon":-75.3530,"city":"Woodlyn","state":"PA","kw":250,"stalls":12,"off":0.32,"on":0.62,"gm":false,"ea_pass":false,"mem_off":0.23,"mem_on":0.44,"price_verified":true,"plug":"https://www.tesla.com/findus/location/supercharger/59209","tou_rates":[{"start":"00:00","end":"08:00","on":0.32,"off":0.32,"mem_on":0.23,"mem_off":0.23,"label":"Off-Peak","stalls":12},{"start":"08:00","end":"20:00","on":0.62,"off":0.62,"mem_on":0.44,"mem_off":0.44,"label":"Peak"},{"start":"20:00","end":"24:00","on":0.43,"off":0.43,"mem_on":0.31,"mem_off":0.31,"label":"Mid-Peak"}]},
-
-      {"id":"tesla-cherry-hill-nj","name":"Tesla Supercharger (+CCS1) - Cherry Hill, NJ","network":"Tesla CCS1","lat":39.9259,"lon":-75.0324,"city":"Cherry Hill","state":"NJ","kw":250,"stalls":8,"off":0.72,"on":0.72,"gm":false,"ea_pass":false,"mem_off":0.34,"mem_on":0.48,"price_verified":true,"plug":"https://www.tesla.com/findus/location/supercharger/cherryhillnjhaddonfieldroadsupercharger","tou_rates":[{"start":"00:00","end":"08:00","on":0.72,"off":0.72,"mem_on":0.34,"mem_off":0.34,"label":"Low Congestion (<20%)","stalls":8},{"start":"08:00","end":"24:00","on":0.72,"off":0.72,"mem_on":0.48,"mem_off":0.48,"label":"Normal Congestion (20-60%)"}]},
-
-      {"id":"tesla-maple-shade-nj","name":"Tesla Supercharger (+CCS1) - Maple Shade, NJ","network":"Tesla CCS1","lat":39.9434,"lon":-74.9694,"city":"Maple Shade","state":"NJ","kw":250,"stalls":12,"off":0.72,"on":0.72,"gm":false,"ea_pass":false,"mem_off":0.34,"mem_on":0.48,"price_verified":true,"plug":"https://www.tesla.com/findus/location/supercharger/26769","tou_rates":[{"start":"00:00","end":"12:00","on":0.72,"off":0.72,"mem_on":0.34,"mem_off":0.34,"label":"Low Congestion (<20%)","stalls":12},{"start":"12:00","end":"20:00","on":0.72,"off":0.72,"mem_on":0.48,"mem_off":0.48,"label":"Normal Congestion (20-60%)"},{"start":"20:00","end":"24:00","on":0.72,"off":0.72,"mem_on":0.34,"mem_off":0.34,"label":"Low Congestion (<20%)"}]},
-
-            {"id":"tesla-pittsburgh-freeport-pa","name":"Tesla Supercharger (+CCS1) - Pittsburgh (Freeport Rd), PA","network":"Tesla CCS1","lat":40.5374,"lon":-79.8382,"city":"Pittsburgh","state":"PA","kw":250,"stalls":8,"off":0.3,"on":0.59,"gm":false,"ea_pass":false,"mem_off":0.22,"mem_on":0.44,"price_verified":true,"plug":"https://www.tesla.com/findus/location/supercharger/20506","tou_rates":[{"start": "00:00", "end": "09:00", "on": 0.3, "off": 0.3, "mem_on": 0.22, "mem_off": 0.22, "label": "Off-Peak","stalls":16}, {"start": "09:00", "end": "22:00", "on": 0.59, "off": 0.59, "mem_on": 0.44, "mem_off": 0.44, "label": "Peak"}, {"start": "22:00", "end": "24:00", "on": 0.3, "off": 0.3, "mem_on": 0.22, "mem_off": 0.22, "label": "Off-Peak"}]},
-
-      {"id":"tesla-summerdale-pa","name":"Tesla Supercharger (+CCS1) - Summerdale / Enola, PA","network":"Tesla CCS1","lat":40.3099,"lon":-76.9246,"city":"Summerdale","state":"PA","kw":325,"stalls":8,"off":0.28,"on":0.55,"gm":false,"ea_pass":false,"mem_off":0.21,"mem_on":0.4,"price_verified":true,"plug":"https://www.tesla.com/findus/location/supercharger/33951","tou_rates":[{"start": "00:00", "end": "04:00", "on": 0.28, "off": 0.28, "mem_on": 0.21, "mem_off": 0.21, "label": "Night Off-Peak","stalls":8}, {"start": "04:00", "end": "09:00", "on": 0.34, "off": 0.34, "mem_on": 0.25, "mem_off": 0.25, "label": "Morning Off-Peak"}, {"start": "09:00", "end": "20:00", "on": 0.55, "off": 0.55, "mem_on": 0.4, "mem_off": 0.4, "label": "Peak"}, {"start": "20:00", "end": "24:00", "on": 0.46, "off": 0.46, "mem_on": 0.34, "mem_off": 0.34, "label": "Evening Mid-Peak"}]},
-
-      {"id":"tesla-lawnside-nj","name":"Tesla Supercharger (+CCS1) - Lawnside, NJ","network":"Tesla CCS1","lat":39.8704,"lon":-75.0184,"city":"Lawnside","state":"NJ","kw":325,"stalls":8,"off":0.34,"on":0.49,"gm":false,"ea_pass":false,"mem_off":0.25,"mem_on":0.36,"price_verified":true,"plug":"https://www.tesla.com/findus/location/supercharger/402407","tou_rates":[{"start": "00:00", "end": "09:00", "on": 0.34, "off": 0.34, "mem_on": 0.25, "mem_off": 0.25, "label": "Off-Peak","stalls":32}, {"start": "09:00", "end": "22:00", "on": 0.49, "off": 0.49, "mem_on": 0.36, "mem_off": 0.36, "label": "Peak"}, {"start": "22:00", "end": "24:00", "on": 0.34, "off": 0.34, "mem_on": 0.25, "mem_off": 0.25, "label": "Off-Peak"}]},
-
-      {"id":"tesla-aston-pa","name":"Tesla Supercharger (+CCS1) - Aston, PA","network":"Tesla CCS1","lat":39.8435,"lon":-75.4261,"city":"Aston","state":"PA","kw":250,"stalls":8,"off":0.28,"on":0.56,"gm":false,"ea_pass":false,"mem_off":0.2,"mem_on":0.4,"price_verified":true,"plug":"https://www.tesla.com/findus/location/supercharger/35027","tou_rates":[{"start": "00:00", "end": "04:00", "on": 0.28, "off": 0.28, "mem_on": 0.2, "mem_off": 0.2, "label": "Night Off-Peak","stalls":8}, {"start": "04:00", "end": "08:00", "on": 0.4, "off": 0.4, "mem_on": 0.28, "mem_off": 0.28, "label": "Morning Off-Peak"}, {"start": "08:00", "end": "20:00", "on": 0.56, "off": 0.56, "mem_on": 0.4, "mem_off": 0.4, "label": "Peak"}, {"start": "20:00", "end": "24:00", "on": 0.4, "off": 0.4, "mem_on": 0.28, "mem_off": 0.28, "label": "Evening Off-Peak"}]},
-
-      {"id":"tesla-shrewsbury-pa","name":"Tesla Supercharger (+CCS1) - Shrewsbury, PA","network":"Tesla CCS1","lat":39.7688,"lon":-76.6698,"city":"Shrewsbury","state":"PA","kw":325,"stalls":8,"off":0.3,"on":0.68,"gm":false,"ea_pass":false,"mem_off":0.22,"mem_on":0.49,"price_verified":true,"plug":"https://www.tesla.com/findus/location/supercharger/36287","tou_rates":[{"start": "00:00", "end": "08:00", "on": 0.3, "off": 0.3, "mem_on": 0.22, "mem_off": 0.22, "label": "Off-Peak","stalls":12}, {"start": "08:00", "end": "22:00", "on": 0.68, "off": 0.68, "mem_on": 0.49, "mem_off": 0.49, "label": "Peak"}, {"start": "22:00", "end": "24:00", "on": 0.3, "off": 0.3, "mem_on": 0.22, "mem_off": 0.22, "label": "Off-Peak"}]},
-
-      {"id":"tesla-timonium-md","name":"Tesla Supercharger (+CCS1) - Timonium, MD","network":"Tesla CCS1","lat":39.4559,"lon":-76.6365,"city":"Timonium","state":"MD","kw":325,"stalls":8,"off":0.38,"on":0.6,"gm":false,"ea_pass":false,"mem_off":0.27,"mem_on":0.43,"price_verified":true,"plug":"https://www.tesla.com/findus/location/supercharger/33688","tou_rates":[{"start": "00:00", "end": "08:00", "on": 0.38, "off": 0.38, "mem_on": 0.27, "mem_off": 0.27, "label": "Off-Peak","stalls":12}, {"start": "08:00", "end": "19:00", "on": 0.6, "off": 0.6, "mem_on": 0.43, "mem_off": 0.43, "label": "Day Peak"}, {"start": "19:00", "end": "23:00", "on": 0.53, "off": 0.53, "mem_on": 0.38, "mem_off": 0.38, "label": "Evening Mid-Peak"}, {"start": "23:00", "end": "24:00", "on": 0.38, "off": 0.38, "mem_on": 0.27, "mem_off": 0.27, "label": "Off-Peak"}]},
-
-      {"id":"tesla-waynesburg-pa","name":"Tesla Supercharger (+CCS1) - Waynesburg, PA","network":"Tesla CCS1","lat":39.8978,"lon":-80.1345,"city":"Waynesburg","state":"PA","kw":325,"off":0.57,"on":0.57,"gm":false,"ea_pass":false,"mem_off":0.41,"mem_on":0.41,"price_verified":true,"plug":"https://www.tesla.com/findus/location/supercharger/401410","stalls":12},
-
-      {"id":"tesla-medford-nj","name":"Tesla Supercharger (+CCS1) - Medford, NJ","network":"Tesla CCS1","lat":39.9046,"lon":-74.8051,"city":"Medford","state":"NJ","kw":250,"stalls":8,"off":0.72,"on":0.72,"gm":false,"ea_pass":false,"mem_off":0.34,"mem_on":0.48,"price_verified":true,"plug":"https://www.tesla.com/findus/location/supercharger/19516","tou_rates":[{"start":"00:00","end":"17:00","on":0.72,"off":0.72,"mem_on":0.34,"mem_off":0.34,"label":"Low Congestion (<20%)","stalls":12},{"start":"17:00","end":"19:00","on":0.72,"off":0.72,"mem_on":0.48,"mem_off":0.48,"label":"Normal Congestion (20-60%)"},{"start":"19:00","end":"24:00","on":0.72,"off":0.72,"mem_on":0.34,"mem_off":0.34,"label":"Low Congestion (<20%)"}]},
-
-      {"id":"tesla-hamilton-nj","name":"Tesla Supercharger (+CCS1) - Hamilton Township, NJ","network":"Tesla CCS1","lat":40.1923,"lon":-74.6467,"city":"Hamilton Township","state":"NJ","kw":325,"stalls":12,"off":0.72,"on":0.72,"gm":false,"ea_pass":false,"mem_off":0.34,"mem_on":0.48,"price_verified":true,"plug":"https://www.tesla.com/findus/location/supercharger/424861","tou_rates":[{"start":"00:00","end":"08:00","on":0.72,"off":0.72,"mem_on":0.34,"mem_off":0.34,"label":"Low Congestion (<20%)","stalls":12},{"start":"08:00","end":"23:00","on":0.72,"off":0.72,"mem_on":0.48,"mem_off":0.48,"label":"Normal Congestion (20-60%)"},{"start":"23:00","end":"24:00","on":0.72,"off":0.72,"mem_on":0.34,"mem_off":0.34,"label":"Low Congestion (<20%)"}]},
-
-      {"id":"tesla-blackwood-nj","name":"Tesla Supercharger (+CCS1) - Blackwood, NJ","network":"Tesla CCS1","lat":39.7866,"lon":-75.0546,"city":"Blackwood","state":"NJ","kw":250,"stalls":8,"off":0.38,"on":0.73,"gm":false,"ea_pass":false,"mem_off":0.27,"mem_on":0.52,"price_verified":true,"plug":"https://www.tesla.com/findus/location/supercharger/59126","tou_rates":[{"start":"00:00","end":"08:00","on":0.38,"off":0.38,"mem_on":0.27,"mem_off":0.27,"label":"Off-Peak","stalls":16},{"start":"08:00","end":"23:00","on":0.73,"off":0.73,"mem_on":0.52,"mem_off":0.52,"label":"Peak"},{"start":"23:00","end":"24:00","on":0.38,"off":0.38,"mem_on":0.27,"mem_off":0.27,"label":"Off-Peak"}]},
-
-      {"id":"cp-frostburg-md","name":"ChargePoint - Frostburg, MD (I-68)","network":"ChargePoint","lat":39.6582,"lon":-78.9284,"kw":125,"off":0.34,"on":0.34,"gm":false,"ea_pass":false,"price_verified":true,"plug":"https://www.plugshare.com/location/338694","stalls":2},
-
-      {"id":"ea-bedford-pa","name":"Electrify America - Sheetz 352 - Bedford, PA","network":"Electrify America","lat":40.0535,"lon":-78.5105,"kw":150,"off":0.60,"on":0.60,"gm":false,"ea_pass":true,"price_verified":true,"ocm_id":142118,"plug":"https://dcfctracker.com/stations/167187","stalls":6},
-
-      {"id":"ag-bedford-pa","name":"Applegreen - Bedford, PA (PA Turnpike)","network":"Applegreen","lat":40.0210,"lon":-78.4980,"kw":150,"off":0.59,"on":0.59,"gm":false,"ea_pass":false,"price_verified":true,"plug":"https://www.plugshare.com/location/1820129","stalls":4},
-
-{"id":"ag-sideling-hill-pa","name":"Applegreen - Sideling Hill, PA (PA Turnpike)","network":"Applegreen","lat":40.0590,"lon":-78.0817,"kw":350,"off":0.59,"on":0.59,"gm":false,"ea_pass":false,"price_verified":true,"plug":"https://www.plugshare.com/location/562309","stalls":4},
-
-      {"id":"cp-hancock-md","name":"ChargePoint - Hancock, MD (I-68)","network":"ChargePoint","lat":39.6998,"lon":-78.1797,"kw":125,"off":0.40,"on":0.40,"gm":false,"ea_pass":false,"price_verified":true,"plug":"https://driver.chargepoint.com/stations/13210691","stalls":2},
-
-      {"id":"ag-waterfall-pa","name":"Applegreen - Blue Mountain / Waterfall, PA (PA Turnpike)","network":"Applegreen","lat":40.1550,"lon":-78.1400,"kw":150,"off":0.55,"on":0.55,"gm":false,"ea_pass":false,"price_verified":true,"plug":"https://dcfctracker.com/stations/451875","stalls":4},
-
-      {"id":"tesla-fort-littleton-pa","name":"Tesla Supercharger (+CCS1) - Fort Littleton, PA","network":"Tesla CCS1","lat":40.0495,"lon":-77.9620,"kw":150,"off":0.56,"on":0.56,"gm":false,"ea_pass":false,"mem_off":0.41,"mem_on":0.41,"price_verified":true,"plug":"https://www.tesla.com/findus/location/supercharger/26674","stalls":8},
-
-      {"id":"ea-hagerstown-md","name":"Electrify America - Hagerstown, MD (I-68/I-70)","network":"Electrify America","lat":39.6418,"lon":-77.7200,"kw":150,"off":0.56,"on":0.56,"gm":false,"ea_pass":true,"price_verified":true,"plug":"https://dcfctracker.com/stations/170350","stalls":4},
-
-      {"id":"fe-newburg-pa","name":"Francis Energy - Newburg, PA","network":"Francis Energy","lat":40.1340,"lon":-77.5560,"kw":150,"off":0.54,"on":0.54,"gm":false,"ea_pass":false,"price_verified":true,"plug":"https://dcfctracker.com/stations/446568","stalls":4},
-
-      {"id":"ag-newburg-pa","name":"Applegreen - Newburg, PA (PA Turnpike)","network":"Applegreen","lat":40.1350,"lon":-77.5500,"kw":150,"off":0.59,"on":0.59,"gm":false,"ea_pass":false,"price_verified":true,"plug":"https://www.plugshare.com/location/743932","stalls":4},
-
-      {"id":"ionna-frederick-md","name":"IONNA - IONNA Rechargery (Frederick, MD)","network":"IONNA","lat":39.4186,"lon":-77.4596,"city":"Frederick","state":"MD","kw":400,"off":0.39,"on":0.39,"gm":true,"gm_pct":0.10,"ea_pass":false,"price_verified":true,"plug":"https://www.ionna.com/ev-charging-stations/md/frederick/1390-w-patrick-st-21703/","stalls":8},
-
-      {"id":"ea-carlisle-pa","name":"Electrify America - Carlisle, PA","network":"Electrify America","lat":40.2014,"lon":-77.1889,"kw":150,"off":0.44,"on":0.64,"gm":false,"ea_pass":true,"price_verified":true,"plug":"https://dcfctracker.com/stations/121756","stalls":4},
-
-      {"id":"ag-middletown-pa","name":"Applegreen - Middletown, PA (PA Turnpike)","network":"Applegreen","lat":40.1989,"lon":-76.7314,"kw":150,"off":0.59,"on":0.59,"gm":false,"ea_pass":false,"price_verified":true,"plug":"https://www.plugshare.com/location/631745","stalls":4},
-
-      {"id":"ionna-elkton-md","name":"IONNA - IONNA Rechargery (Elkton, MD)","network":"IONNA","lat":39.6529,"lon":-75.7913,"city":"Elkton","state":"MD","kw":400,"off":0.39,"on":0.39,"gm":true,"gm_pct":0.10,"ea_pass":false,"price_verified":true,"plug":"https://www.ionna.com/ev-charging-stations/md/elkton/1657-elkton-rd-21921/","ocm_id":478547,"stalls":8},
-
-      {"id":"ionna-chester-springs-pa","name":"IONNA - IONNA Rechargery (Chester Springs, PA)","network":"IONNA","lat":40.0748,"lon":-75.6859,"city":"Chester Springs","state":"PA","kw":400,"off":0.35,"on":0.35,"gm":true,"gm_pct":0.10,"ea_pass":false,"price_verified":true,"plug":"https://www.ionna.com/ev-charging-stations/pa/chester-springs/1800-ticonderoga-blvd-19425/","ocm_id":471938,"stalls":8},
-
-      {"id":"evgo-pilot-marengo-oh","name":"EVgo - Pilot Travel Center - Marengo, OH","network":"EVgo","lat":40.3713,"lon":-82.8309,"city":"Marengo","state":"OH","kw":350,"off":0.69,"on":0.69,"gm":false,"gm_pct":0.0,"ea_pass":false,"price_verified":true,"plug":"https://dcfctracker.com/stations/347668","ocm_id":306512,"stalls":6},
-
-      {"id":"evgo-farley-nj","name":"EVgo - Farley Travel Plaza, NJ","network":"EVgo","lat":39.5507,"lon":-74.7349,"city":"Hammonton","state":"NJ","kw":350,"off":0.66,"on":0.66,"gm":true,"gm_pct":0.10,"ea_pass":false,"price_verified":true,"plug":"https://dcfctracker.com/stations/228536","ocm_id":225139,"stalls":4},
-
-      {"id":"evgo-hollinswood-md","name":"EVgo - Hollinswood Shopping Center, MD","network":"EVgo","lat":39.2503,"lon":-76.6434,"city":"Baltimore","state":"MD","kw":350,"off":0.61,"on":0.61,"gm":true,"gm_pct":0.10,"ea_pass":false,"price_verified":true,"plug":"https://dcfctracker.com/stations/322293","ocm_id":294317,"stalls":6},
-
-      {"id":"cp-potomac-edison-canal-md","name":"ChargePoint - POTOMAC EDISON CANAL PLACE DC2, MD","network":"ChargePoint","lat":39.6496,"lon":-78.7636,"city":"Cumberland","state":"MD","kw":125,"off":0.34,"on":0.34,"gm":false,"gm_pct":0.0,"ea_pass":false,"price_verified":true,"plug":"https://dcfctracker.com/stations/300557","ocm_id":282416,"stalls":1}
-
-    ];
-
-    const BASELINE_STATIONS = JSON.parse(JSON.stringify(ALL_STATIONS));
+    let ALL_STATIONS = [];
 
 
 
@@ -70661,7 +70569,7 @@
 
       // On-pike travel plazas (Applegreen) do not exit the turnpike and incur $0 extra.
 
-      const onPikePlazaIds = new Set(['ag-somerset-pa', 'ag-bedford-pa', 'ag-sideling-hill-pa', 'ag-waterfall-pa', 'ag-newburg-pa', 'ag-middletown-pa']);
+      const onPikePlazaIds = new Set(['ag-somerset-pa', 'ag-south-somerset-pa', 'ag-bedford-pa', 'ag-sideling-hill-pa', 'ag-sideling-hill-wb-pa', 'ag-blue-mountain-pa', 'ag-middletown-pa', 'ag-lawn-pa', 'ag-bowmansville-pa', 'ag-new-stanton-pa']);
 
       let offPikeTurnpikeStops = 0;
 
@@ -70677,7 +70585,7 @@
 
           if (sLon >= -79.65 && sLon <= -75.40) {
 
-            const isOnPike = onPikePlazaIds.has(sId) || sName.includes('travel plaza') || sName.includes('service plaza') || sName.includes('(pa turnpike)');
+            const isOnPike = onPikePlazaIds.has(sId) || sName.includes('travel plaza') || sName.includes('service plaza') || sName.includes('(pa turnpike)') || (st.network === 'Applegreen' && (st.detour_mi || 0) < 0.45);
 
             const isChester = sId === 'ionna-chester-springs-pa' || sName.includes('chester springs');
 
@@ -74866,7 +74774,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             ? Math.max(0.0, Math.round((tOffProbe.total - tEmpty) * 100) / 100)
             : 0.0;
           if (offPikeUnitFee > 0.001 || chesterDiscount > 0.001) {
-            const onPikeIds = new Set(['ag-somerset-pa', 'ag-bedford-pa', 'ag-sideling-hill-pa', 'ag-waterfall-pa', 'ag-newburg-pa', 'ag-middletown-pa']);
+            const onPikeIds = new Set(['ag-somerset-pa', 'ag-south-somerset-pa', 'ag-bedford-pa', 'ag-sideling-hill-pa', 'ag-sideling-hill-wb-pa', 'ag-blue-mountain-pa', 'ag-middletown-pa', 'ag-lawn-pa', 'ag-bowmansville-pa', 'ag-new-stanton-pa']);
             for (let j = 0; j < routeStations.length; j++) {
               const st = routeStations[j];
               const sId = st.id || '';
@@ -74876,7 +74784,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 stTriggersChester[j] = 1;
               }
               if (offPikeUnitFee > 0.001 && sLon >= -79.65 && sLon <= -75.40) {
-                const isOnPike = onPikeIds.has(sId) || sName.includes('travel plaza') || sName.includes('service plaza') || sName.includes('(pa turnpike)');
+                const isOnPike = onPikeIds.has(sId) || sName.includes('travel plaza') || sName.includes('service plaza') || sName.includes('(pa turnpike)') || (st.network === 'Applegreen' && (st.detour_mi || 0) < 0.45);
                 const isChester = sId === 'ionna-chester-springs-pa' || sName.includes('chester springs');
                 if (!isOnPike && !isChester) stOffPikeToll[j] = offPikeUnitFee;
               }
@@ -80052,7 +79960,49 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
 
-        // Blacklisted stations (e.g. non-existent fake OCM stations, closed sites, or excluded locations)
+        let ACTIVE_STATIONS_CACHE = null;
+
+    async function loadActiveStationsCache() {
+      if (ACTIVE_STATIONS_CACHE) return ACTIVE_STATIONS_CACHE;
+      const ts = Date.now();
+      try {
+        const resp = await fetch(`data/active_stations_cache.json?t=${ts}`);
+        if (resp.ok) {
+          const data = await resp.json();
+          if (Array.isArray(data) && data.length > 0) {
+            ACTIVE_STATIONS_CACHE = data;
+            return ACTIVE_STATIONS_CACHE;
+          }
+        }
+      } catch (e) {
+        console.warn("Could not load local data/active_stations_cache.json, trying GitHub raw:", e);
+      }
+      try {
+        const rawUrl = `https://raw.githubusercontent.com/billingsj1/equinox-ev-route-optimizer/main/data/active_stations_cache.json?t=${ts}`;
+        const resp2 = await fetch(rawUrl);
+        if (resp2.ok) {
+          const data2 = await resp2.json();
+          if (Array.isArray(data2) && data2.length > 0) {
+            ACTIVE_STATIONS_CACHE = data2;
+            return ACTIVE_STATIONS_CACHE;
+          }
+        }
+      } catch (e2) {
+        console.warn("Could not load active_stations_cache.json from GitHub:", e2);
+      }
+      return null;
+    }
+
+    const DEPRECATED_STATION_IDS = new Set([
+      'ag-newburg-pa',
+      'ag-waterfall-pa',
+      'ea-belle-vernon-pa',
+      'ea-hagerstown-md',
+      'ea-carlisle-pa',
+      'tesla-somerset-pa'
+    ]);
+
+    // Blacklisted stations (e.g. non-existent fake OCM stations, closed sites, or excluded locations)
 
     const BLOCKED_OCM_IDS = [307653, 285227, 307817];
 
@@ -80069,6 +80019,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
     function isStationBlocked(st) {
+      if (st && st.id && DEPRECATED_STATION_IDS.has(st.id)) return true;
 
       if (!st) return false;
 
@@ -80429,81 +80380,25 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
     const MANUALLY_VERIFIED_OVERRIDES = {
-
       'cp-hancock-md': { on: 0.40, off: 0.40, stalls: 2, url: 'https://driver.chargepoint.com/stations/13210691', verified: true },
-
-      'ag-waterfall-pa': { on: 0.55, off: 0.55, stalls: 4, url: 'https://dcfctracker.com/stations/451875', verified: true },
-
-      'ea-belle-vernon-pa': { on: 0.60, off: 0.40, stalls: 4, url: 'https://dcfctracker.com/stations/237974', verified: true },
-
+      'ag-blue-mountain-pa': { on: 0.55, off: 0.55, stalls: 4, url: 'https://dcfctracker.com/stations/451875', verified: true },
       'ionna-cambridge-oh': { on: 0.39, off: 0.39, stalls: 8, url: 'https://www.ionna.com/ev-charging-stations/oh/cambridge/61600-southgate-rd-43725/', verified: true },
-
       'ionna-chester-springs-pa': { on: 0.35, off: 0.35, stalls: 8, url: 'https://www.ionna.com/ev-charging-stations/pa/chester-springs/1800-ticonderoga-blvd-19425/', verified: true },
-
       'ionna-frederick-md': { on: 0.39, off: 0.39, stalls: 8, url: 'https://www.ionna.com/ev-charging-stations/md/frederick/1390-w-patrick-st-21703/', verified: true },
-
       'ionna-elkton-md': { on: 0.39, off: 0.39, stalls: 8, url: 'https://www.ionna.com/ev-charging-stations/md/elkton/1657-elkton-rd-21921/', verified: true },
-
       'evgo-pilot-belmont-oh': { on: 0.53, off: 0.53, stalls: 4, gm: false, gm_pct: 0.0, url: 'https://dcfctracker.com/stations/306630', verified: true },
-
       'ocm-306630': { on: 0.53, off: 0.53, stalls: 4, gm: false, gm_pct: 0.0, url: 'https://dcfctracker.com/stations/306630', verified: true },
-
       'mb-washington-pa': { on: 0.44, off: 0.44, stalls: 4, url: 'https://mercedesbenzhpc.com/charging-station/pa-washington-the-old-mill/', verified: true },
-
-      'tesla-somerset-pa': { on: 0.56, off: 0.56, mem_on: 0.41, mem_off: 0.41, stalls: 10, gm: false, gm_pct: 0.0, url: 'https://www.tesla.com/findus/location/supercharger/somersetsupercharger', verified: true },
-
-      'tesla-fort-littleton-pa': { on: 0.56, off: 0.56, mem_on: 0.41, mem_off: 0.41, stalls: 8, gm: false, gm_pct: 0.0, url: 'https://www.tesla.com/findus/location/supercharger/26674', verified: true },
-
-      'tesla-mt-laurel-nj': { on: 0.51, off: 0.35, mem_on: 0.38, mem_off: 0.26, stalls: 40, gm: false, gm_pct: 0.0, url: 'https://www.tesla.com/findus/location/supercharger/406608', verified: true },
-
-      'tesla-woodlyn-pa': { on: 0.62, off: 0.32, mem_on: 0.44, mem_off: 0.23, stalls: 12, gm: false, gm_pct: 0.0, url: 'https://www.tesla.com/findus/location/supercharger/59209', verified: true },
-
-      'tesla-cherry-hill-nj': { on: 0.72, off: 0.72, mem_on: 0.48, mem_off: 0.34, stalls: 8, gm: false, gm_pct: 0.0, url: 'https://www.tesla.com/findus/location/supercharger/cherryhillnjhaddonfieldroadsupercharger', verified: true },
-
-      'tesla-maple-shade-nj': { on: 0.72, off: 0.72, mem_on: 0.48, mem_off: 0.34, stalls: 12, gm: false, gm_pct: 0.0, url: 'https://www.tesla.com/findus/location/supercharger/26769', verified: true },
-
-      'tesla-pittsburgh-freeport-pa': { on: 0.59, off: 0.3, mem_on: 0.44, mem_off: 0.22, stalls: 16, gm: false, gm_pct: 0.0, url: 'https://www.tesla.com/findus/location/supercharger/20506', verified: true },
-
-      'tesla-summerdale-pa': { on: 0.55, off: 0.28, mem_on: 0.4, mem_off: 0.21, stalls: 8, gm: false, gm_pct: 0.0, url: 'https://www.tesla.com/findus/location/supercharger/33951', verified: true },
-
-      'tesla-lawnside-nj': { on: 0.49, off: 0.34, mem_on: 0.36, mem_off: 0.25, stalls: 32, gm: false, gm_pct: 0.0, url: 'https://www.tesla.com/findus/location/supercharger/402407', verified: true },
-
-      'tesla-aston-pa': { on: 0.56, off: 0.28, mem_on: 0.4, mem_off: 0.2, stalls: 8, gm: false, gm_pct: 0.0, url: 'https://www.tesla.com/findus/location/supercharger/35027', verified: true },
-
-      'tesla-shrewsbury-pa': { on: 0.68, off: 0.3, mem_on: 0.49, mem_off: 0.22, stalls: 12, gm: false, gm_pct: 0.0, url: 'https://www.tesla.com/findus/location/supercharger/36287', verified: true },
-
-      'tesla-timonium-md': { on: 0.6, off: 0.38, mem_on: 0.43, mem_off: 0.27, stalls: 12, gm: false, gm_pct: 0.0, url: 'https://www.tesla.com/findus/location/supercharger/33688', verified: true },
-
-      'tesla-waynesburg-pa': { on: 0.57, off: 0.57, mem_on: 0.41, mem_off: 0.41, stalls: 12, gm: false, gm_pct: 0.0, url: 'https://www.tesla.com/findus/location/supercharger/401410', verified: true },
-
-      'tesla-medford-nj': { on: 0.72, off: 0.72, mem_on: 0.48, mem_off: 0.34, stalls: 12, gm: false, gm_pct: 0.0, url: 'https://www.tesla.com/findus/location/supercharger/19516', verified: true },
-
-      'tesla-hamilton-nj': { on: 0.72, off: 0.72, mem_on: 0.48, mem_off: 0.34, stalls: 12, gm: false, gm_pct: 0.0, url: 'https://www.tesla.com/findus/location/supercharger/424861', verified: true },
-
-      'tesla-blackwood-nj': { on: 0.73, off: 0.38, mem_on: 0.52, mem_off: 0.27, stalls: 16, gm: false, gm_pct: 0.0, url: 'https://www.tesla.com/findus/location/supercharger/59126', verified: true },
-
-      'tesla-34183': { on: 0.56, off: 0.56, mem_on: 0.41, mem_off: 0.41, stalls: 8, gm: false, gm_pct: 0.0, url: 'https://www.tesla.com/findus/location/supercharger/34183', verified: true, tou_rates: [] },
-
       'evgo-pilot-marengo-oh': { on: 0.69, off: 0.69, stalls: 6, gm: false, gm_pct: 0.0, url: 'https://dcfctracker.com/stations/347668', verified: true },
-
       'ocm-306512': { on: 0.69, off: 0.69, stalls: 6, gm: false, gm_pct: 0.0, url: 'https://dcfctracker.com/stations/347668', verified: true },
-
       'ocm-351529': { on: 0.69, off: 0.69, stalls: 6, gm: false, gm_pct: 0.0, url: 'https://dcfctracker.com/stations/347668', verified: true },
-
       'ocm-306563': { on: 0.58, off: 0.58, stalls: 4, gm: false, gm_pct: 0.0, url: 'https://dcfctracker.com/stations/349766', verified: true },
-
       'evgo-farley-nj': { on: 0.66, off: 0.66, stalls: 4, gm: true, gm_pct: 0.10, url: 'https://dcfctracker.com/stations/228536', verified: true },
-
       'ocm-225139': { on: 0.66, off: 0.66, stalls: 4, gm: true, gm_pct: 0.10, url: 'https://dcfctracker.com/stations/228536', verified: true },
-
       'evgo-hollinswood-md': { on: 0.61, off: 0.61, stalls: 6, gm: true, gm_pct: 0.10, url: 'https://dcfctracker.com/stations/322293', verified: true },
-
       'ocm-294317': { on: 0.61, off: 0.61, stalls: 6, gm: true, gm_pct: 0.10, url: 'https://dcfctracker.com/stations/322293', verified: true },
-
       'cp-potomac-edison-canal-md': { on: 0.34, off: 0.34, stalls: 1, gm: false, gm_pct: 0.0, url: 'https://dcfctracker.com/stations/300557', verified: true },
-
       'ocm-282416': { on: 0.34, off: 0.34, stalls: 1, gm: false, gm_pct: 0.0, url: 'https://dcfctracker.com/stations/300557', verified: true }
-
     };
 
 
@@ -80568,53 +80463,46 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
 
-        // 2a. Match in db.tesla (by ID, slug, or distance <= 1.5 miles)
-
+        // 2a. Two-pass exact-first match in db.tesla (never first-in-array proximity hijack)
         if (db && db.tesla) {
-
+          let exactMatch = null;
           for (const t of db.tesla) {
-
             const tId = (t.id || '').toLowerCase();
-
             const tSlug = (t.slug || '').toLowerCase();
-
             const idMatch = sId && (sId === tId || sId === `tesla-${tSlug}`);
-
             const slugMatch = sSlug && (sSlug === tSlug || sSlug === tId.replace('tesla-', ''));
-
-            const distMatch = station.lat && station.lon && t.lat && t.lon && (haversineMiles(station.lat, station.lon, t.lat, t.lon) < 1.5);
-
-            if (idMatch || slugMatch || distMatch) {
-
-              const hasValidRate = t.rate_on != null && t.rate_on > 0;
-
-              return {
-
-                on: hasValidRate ? t.rate_on : null,
-
-                off: hasValidRate ? (t.rate_off != null ? t.rate_off : t.rate_on) : null,
-
-                mem_on: hasValidRate ? t.mem_on : null,
-
-                mem_off: hasValidRate ? t.mem_off : null,
-
-                tou_rates: hasValidRate ? (t.tou_rates || []) : [],
-
-                stalls: t.stalls || 8,
-
-                url: t.url || `https://www.tesla.com/findus/location/supercharger/${t.slug}`,
-
-                verified: hasValidRate
-
-              };
-
+            if (idMatch || slugMatch) {
+              exactMatch = t;
+              break;
             }
-
           }
-
+          let matchedTesla = exactMatch;
+          // Pass 2: Tight nearest-neighbor fallback ONLY when station has no tesla_slug
+          if (!matchedTesla && !sSlug && station.lat != null && station.lon != null) {
+            let bestDist = 0.25;
+            for (const t of db.tesla) {
+              if (t.lat == null || t.lon == null) continue;
+              const d = haversineMiles(station.lat, station.lon, t.lat, t.lon);
+              if (d < bestDist) {
+                bestDist = d;
+                matchedTesla = t;
+              }
+            }
+          }
+          if (matchedTesla) {
+            const hasValidRate = matchedTesla.rate_on != null && matchedTesla.rate_on > 0;
+            return {
+              on: hasValidRate ? matchedTesla.rate_on : null,
+              off: hasValidRate ? (matchedTesla.rate_off != null ? matchedTesla.rate_off : matchedTesla.rate_on) : null,
+              mem_on: hasValidRate ? matchedTesla.mem_on : null,
+              mem_off: hasValidRate ? matchedTesla.mem_off : null,
+              tou_rates: hasValidRate ? (matchedTesla.tou_rates || []) : [],
+              stalls: matchedTesla.stalls || 8,
+              url: matchedTesla.url || `https://www.tesla.com/findus/location/supercharger/${matchedTesla.slug}`,
+              verified: hasValidRate
+            };
+          }
         }
-
-
 
         // 2b. If not matched in db.tesla or overrides, flag as unverified (never guess synthetic flat rates or scrape Tesla from DCFC)
 
@@ -80704,93 +80592,89 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
 
-        const GENERIC = ['station', 'stations', 'plaza', 'center', 'centre', 'travel', 'charger', 'chargers', 'fast', 'charging', 'north', 'south', 'east', 'west', 'road', 'street', 'avenue', 'drive', 'route', 'highway', 'exit', 'lane', 'court', 'parkway', 'evgo', 'chargepoint', 'electrify', 'america', 'applegreen', 'tesla', 'francis', 'energy', 'blink'];
-
+        const GENERIC = [
+          'station', 'stations', 'plaza', 'center', 'centre', 'travel', 'charger', 'chargers',
+          'fast', 'charging', 'north', 'south', 'east', 'west', 'road', 'street', 'avenue',
+          'drive', 'route', 'highway', 'exit', 'lane', 'court', 'parkway', 'evgo', 'chargepoint',
+          'electrify', 'america', 'applegreen', 'tesla', 'francis', 'energy', 'blink',
+          'turnpike', 'tpke', 'milepost', 'service', 'pilot', 'flying', 'stop', 'store',
+          'sheetz', 'walmart', 'wawa', 'target', 'town', 'city', 'food', 'gas', 'mcdonald',
+          'mcdonalds', 'supercharger', 'electric', 'charge', 'auto', 'ford', 'chevy', 'honda',
+          'acura', 'chrysler', 'rechargery'
+        ];
         const wordMatches = fullStText.match(/[a-zA-Z]{4,}/g) || [];
+        const tokens = [...new Set(wordMatches.filter(w => !GENERIC.includes(w)))];
+        const nums = [...new Set(fullStText.match(/\b\d{2,5}\b/g) || [])];
 
-        const tokens = wordMatches.filter(w => !GENERIC.includes(w));
-
-        const nums = fullStText.match(/\b\d{2,5}\b/g) || [];
-
-
+        const dcfcNetCompat = (dNet) => {
+          if (!netLower || netLower === 'other') return true;
+          if (netLower === dNet || netLower.includes(dNet) || dNet.includes(netLower)) return true;
+          if (netLower.includes('evgo') && (dNet.includes('pilot') || dNet.includes('flying') || dNet.includes('evgo'))) return true;
+          if (dNet.includes('evgo') && (isPilot || netLower.includes('evgo'))) return true;
+          return false;
+        };
 
         let bestMatch = null;
 
-        let bestScore = 0;
-
-
-
-        for (const d of db.dcfc) {
-
-          if (stUpper && d.state && d.state !== stUpper) continue;
-
-
-
-          const dNet = (d.network || '').toLowerCase();
-
-          let netCompat = false;
-
-          if (!netLower || netLower === 'other') {
-
-            netCompat = true; // generic fallback
-
-          } else if (netLower === dNet || netLower.includes(dNet) || dNet.includes(netLower)) {
-
-            netCompat = true;
-
-          } else if ((netLower.includes('evgo') || dNet.includes('evgo')) && (dNet.includes('pilot') || dNet.includes('flying') || isPilot)) {
-
-            netCompat = true;
-
+        // Pass 1: GPS distance match (primary)
+        const hasStCoords = station.lat != null && station.lon != null;
+        if (hasStCoords) {
+          let bestDist = Infinity;
+          for (const d of db.dcfc) {
+            if (stUpper && d.state && d.state !== stUpper) continue;
+            const dNet = (d.network || '').toLowerCase();
+            if (!dcfcNetCompat(dNet)) continue;
+            if (d.lat == null || d.lon == null) continue;
+            const dist = haversineMiles(station.lat, station.lon, d.lat, d.lon);
+            if (dist <= 0.35) {
+              if (dist < bestDist) {
+                bestDist = dist;
+                bestMatch = d;
+              }
+            } else if (dist <= 0.50) {
+              const dFull = `${(d.name || '').toLowerCase()} ${(d.address || '').toLowerCase()}`;
+              const dNums = new Set(dFull.match(/\b\d{2,5}\b/g) || []);
+              const hasToken = tokens.some(t => dFull.includes(t));
+              const hasNum = nums.some(n => dNums.has(n));
+              if ((hasToken || hasNum) && dist < bestDist) {
+                bestDist = dist;
+                bestMatch = d;
+              }
+            }
           }
-
-
-
-          if (!netCompat) continue;
-
-
-
-          const dName = (d.name || '').toLowerCase();
-
-          const dAddr = (d.address || '').toLowerCase();
-
-          const dFull = `${dName} ${dAddr}`;
-
-
-
-          let score = 0;
-
-          for (const t of tokens) {
-
-            if (dFull.includes(t)) score += 3;
-
-          }
-
-          for (const n of nums) {
-
-            if (dFull.includes(n)) score += 4;
-
-          }
-
-          if (stCity && stCity.length >= 4 && dFull.includes(stCity)) {
-
-            score += 2;
-
-          }
-
-
-
-          if (score > bestScore && score >= 3) {
-
-            bestScore = score;
-
-            bestMatch = d;
-
-          }
-
         }
 
+        // Pass 2: Hardened text fallback ONLY for DCFC records lacking lat/lon (or when station lacks coords)
+        if (!bestMatch) {
+          let bestScore = 0;
+          for (const d of db.dcfc) {
+            if (stUpper && d.state && d.state !== stUpper) continue;
+            const dNet = (d.network || '').toLowerCase();
+            if (!dcfcNetCompat(dNet)) continue;
+            if (hasStCoords && d.lat != null && d.lon != null) continue;
 
+            const dName = (d.name || '').toLowerCase();
+            const dAddr = (d.address || '').toLowerCase();
+            const dFull = `${dName} ${dAddr}`;
+
+            let tokenHits = 0;
+            for (const t of tokens) {
+              if (dFull.includes(t)) tokenHits++;
+            }
+            const dNums = new Set(dFull.match(/\b\d{2,5}\b/g) || []);
+            const numHit = nums.some(n => dNums.has(n));
+            const cityHit = !!(stCity && stCity.length >= 4 && dFull.includes(stCity));
+
+            const qualifies = (numHit && (tokenHits >= 1 || cityHit)) || (tokenHits >= 2);
+            if (!qualifies) continue;
+
+            const score = tokenHits * 3 + (numHit ? 4 : 0) + (cityHit ? 2 : 0);
+            if (score > bestScore && score >= 6) {
+              bestScore = score;
+              bestMatch = d;
+            }
+          }
+        }
 
         if (bestMatch) {
 
@@ -80919,6 +80803,21 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
     async function initStationData() {
+
+      // Hydrate base catalog from active_stations_cache.json (replaces legacy hardcoded BASELINE_STATIONS)
+      const cachedCatalog = await loadActiveStationsCache();
+      if (Array.isArray(cachedCatalog) && cachedCatalog.length > 0) {
+        cachedCatalog.forEach(catSt => {
+          if (!catSt || !catSt.id || isStationBlocked(catSt)) return;
+          if (!catSt.is_decamilla && catSt.network !== 'Private' && (catSt.kw || 0) < 100) return;
+          const existingIdx = ALL_STATIONS.findIndex(s => s.id === catSt.id);
+          if (existingIdx >= 0) {
+            ALL_STATIONS[existingIdx] = { ...catSt, ...ALL_STATIONS[existingIdx] };
+          } else {
+            ALL_STATIONS.push(catSt);
+          }
+        });
+      }
 
       purgeBlockedStations();
 
@@ -82883,104 +82782,6 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           btn.innerHTML = `<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Refresh Prices</span>`;
 
           if (window.lucide) lucide.createIcons();
-
-        }
-
-      }
-
-    }
-
-
-
-    // BUTTON 3: Clear Added Stations (Reset to Baseline)
-
-    async function handleClearAddedStations() {
-
-      const btn = document.getElementById('btnClearStations');
-
-      const statusBox = document.getElementById('scraperStatusBox');
-
-      if (btn) {
-
-        btn.disabled = true;
-
-        btn.innerHTML = `<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i><span>Clearing...</span>`;
-
-        lucide.createIcons();
-
-      }
-
-
-
-      try {
-
-        localStorage.removeItem('equinox_custom_stations');
-
-
-
-        ALL_STATIONS.length = 0;
-
-        BASELINE_STATIONS.forEach(st => ALL_STATIONS.push(JSON.parse(JSON.stringify(st))));
-
-
-
-        updateStationManagerBadge();
-
-
-
-        if (statusBox) {
-
-          statusBox.classList.remove('hidden');
-
-          statusBox.innerHTML = `
-
-            <div class="text-emerald-400 font-semibold flex items-center gap-1.5 text-xs">
-
-              <i data-lucide="check-circle" class="w-4 h-4"></i>
-
-              <span>Stations reset to initial 20 baseline chargers.</span>
-
-            </div>
-
-            <div class="text-[11px] text-slate-300">
-
-              All added stations cleared. Only verified baseline stations are active in routing.
-
-            </div>
-
-          `;
-
-          lucide.createIcons();
-
-          setTimeout(() => {
-
-            const unv = ALL_STATIONS.filter(s => s.price_verified === false);
-
-            if (unv.length === 0) statusBox.classList.add('hidden');
-
-          }, 3500);
-
-        }
-
-
-
-        renderUnverifiedStations();
-
-        recomputeCurrentRoute();
-
-      } catch (err) {
-
-        console.error("Error clearing stations:", err);
-
-      } finally {
-
-        if (btn) {
-
-          btn.disabled = false;
-
-          btn.innerHTML = `<i data-lucide="trash-2" class="w-3.5 h-3.5 text-rose-400"></i><span>Clear Added Stations (Reset Baseline)</span>`;
-
-          lucide.createIcons();
 
         }
 

@@ -41,8 +41,7 @@ class ChargingStation:
 class StationManager:
     def __init__(self, data_file_path: Optional[str] = None):
         prices_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "prices.json")
-        initial_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "initial_prices.json")
-        self.data_file_path = data_file_path or (prices_path if os.path.exists(prices_path) else initial_path)
+        self.data_file_path = data_file_path or prices_path
         self.stations: List[ChargingStation] = []
         self.load_stations()
 

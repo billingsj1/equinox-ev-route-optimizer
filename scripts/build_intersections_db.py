@@ -110,14 +110,14 @@ def main():
         nearby_stops = [s for s in res['stop_signs'] if haversine(lat, lon, s['lat'], s['lon']) <= 0.6]
         nearby_yields = [s for s in res['yield_signs'] if haversine(lat, lon, s['lat'], s['lon']) <= 0.6]
 
-        is_plz = (sid in ["ag-somerset-pa", "ag-bedford-pa", "ag-sideling-hill-pa", "ag-waterfall-pa", "ag-newburg-pa", "ag-middletown-pa", "evgo-farley-nj"]) or ("service plaza" in name.lower())
+        is_plz = (sid in ["ag-somerset-pa", "ag-south-somerset-pa", "ag-bedford-pa", "ag-sideling-hill-pa", "ag-sideling-hill-wb-pa", "ag-blue-mountain-pa", "ag-middletown-pa", "ag-lawn-pa", "ag-bowmansville-pa", "ag-new-stanton-pa", "evgo-farley-nj"]) or ("service plaza" in name.lower())
         
         # Determine physical access characteristics:
         if is_plz:
             if sid in ["ag-sideling-hill-pa", "evgo-farley-nj"]:
                 access_type = "plaza_median_bidirectional"
-            elif sid in ["ag-waterfall-pa", "ag-newburg-pa"]:
-                access_type = "plaza_eastbound_only"
+            elif sid in ["ag-blue-mountain-pa", "ag-sideling-hill-wb-pa"]:
+                access_type = "plaza_westbound_only"
             elif sid == "ag-somerset-pa":
                 access_type = "plaza_westbound_only"
             else:
@@ -136,7 +136,7 @@ def main():
             if sid == "ea-new-stanton-pa":
                 access_type = "off_pike_roundabout_corridor"
                 roundabout_count = max(2, roundabout_count)
-            elif sid == "ea-carlisle-pa":
+            elif sid == "ocm-142204":
                 access_type = "off_pike_arterial_strip"
                 sig_count = max(3, sig_count)
 
