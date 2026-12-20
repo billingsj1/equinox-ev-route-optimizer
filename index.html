@@ -70785,13 +70785,13 @@
 
           // Eastbound: PA Turnpike Exit 75 to Exit 43 ($45.46 E-ZPass) + NJ Turnpike Exit 6 to Exit 4
 
-          const depVal = (typeof document !== 'undefined' && document.getElementById('departureTime')?.value) || "08:00";
+          const depVal = (tollOptions && tollOptions.departureTime) || ((typeof document !== 'undefined' && document.getElementById('departureTime')?.value) || "08:00");
 
           const depParts = depVal.split(':');
 
           const depHour = parseFloat(depParts[0]) + (parseFloat(depParts[1] || 0) / 60.0);
 
-          const depDateVal = (typeof document !== 'undefined' && document.getElementById('departureDate')?.value) || "";
+          const depDateVal = (tollOptions && tollOptions.departureDate) || ((typeof document !== 'undefined' && document.getElementById('departureDate')?.value) || "");
 
           let dow = 1;
 
@@ -70809,7 +70809,7 @@
 
           const isNjPeak = isWeekend || (njArrHour >= 7.0 && njArrHour < 9.0) || (njArrHour >= 16.5 && njArrHour < 18.5);
 
-          const has_green_pass = (typeof document !== 'undefined' && document.getElementById('hasNjGreenPass')?.checked) ?? true;
+          const has_green_pass = (tollOptions && tollOptions.hasNjGreenPass != null) ? tollOptions.hasNjGreenPass : ((typeof document !== 'undefined' && document.getElementById('hasNjGreenPass')?.checked) ?? true);
 
 
 
@@ -74835,7 +74835,335 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           };
         }
 
-        const queue = [{
+        // Phase 1.2: Strictly admissible corridor toll lower bound (safe for HERE DB corridors; 0.0 otherwise)
+        const tEmptyObj = resolveCandidateToll(route.origin, route.destination, route, [], has_ezpass, tollOptions);
+        const tChesterObj = resolveCandidateToll(
+          route.origin,
+          route.destination,
+          route,
+          [{ id: 'ionna-chester-springs-pa', name: 'chester springs', lon: -75.63 }],
+          has_ezpass,
+          tollOptions
+        );
+        let minCorridorToll = 0.0;
+        const stOffPikeToll = new Float64Array(routeStations.length);
+        if (tEmptyObj && tEmptyObj.total != null && tEmptyObj.source && tEmptyObj.source.startsWith('HERE DB')) {
+          const tEmpty = tEmptyObj.total;
+          const tChester = (tChesterObj && tChesterObj.total != null) ? tChesterObj.total : tEmpty;
+          minCorridorToll = Math.max(0.0, Math.min(tEmpty, tChester));
+          const tOffProbe = resolveCandidateToll(
+            route.origin,
+            route.destination,
+            route,
+            [{ id: 'probe-offpike', name: 'probe offpike', lon: -77.5 }],
+            has_ezpass,
+            tollOptions
+          );
+          const offPikeUnitFee = (tOffProbe && tOffProbe.total != null)
+            ? Math.max(0.0, Math.round((tOffProbe.total - tEmpty) * 100) / 100)
+            : 0.0;
+          if (offPikeUnitFee > 0.001) {
+            const onPikeIds = new Set(['ag-somerset-pa', 'ag-bedford-pa', 'ag-sideling-hill-pa', 'ag-waterfall-pa', 'ag-newburg-pa', 'ag-middletown-pa']);
+            for (let j = 0; j < routeStations.length; j++) {
+              const st = routeStations[j];
+              const sId = st.id || '';
+              const sName = (st.name || '').toLowerCase();
+              const sLon = (st.lon != null) ? st.lon : 0;
+              if (sLon >= -79.65 && sLon <= -75.40) {
+                const isOnPike = onPikeIds.has(sId) || sName.includes('travel plaza') || sName.includes('service plaza') || sName.includes('(pa turnpike)');
+                const isChester = sId === 'ionna-chester-springs-pa' || sName.includes('chester springs');
+                if (!isOnPike && !isChester) stOffPikeToll[j] = offPikeUnitFee;
+              }
+            }
+          }
+        }
+
+        // Phase 2: Exact upper bound on remaining usable EVgo credit strictly downstream of station j
+        function getStationMaxPossibleRate(st) {
+          if (!st) return 0.50;
+          let maxRate = -1.0;
+          const consider = (v) => {
+            if (typeof v === 'number' && isFinite(v) && v >= 0 && v > maxRate) maxRate = v;
+          };
+          consider(st.on);
+          consider(st.off);
+          if (st.tou_rates && Array.isArray(st.tou_rates)) {
+            for (let i = 0; i < st.tou_rates.length; i++) {
+              const tier = st.tou_rates[i];
+              if (tier) {
+                consider(tier.on);
+                consider(tier.off);
+              }
+            }
+          }
+          if (st.tou && Array.isArray(st.tou.tiers)) {
+            for (let i = 0; i < st.tou.tiers.length; i++) {
+              const tier = st.tou.tiers[i];
+              if (tier) {
+                consider(tier.on);
+                consider(tier.off);
+              }
+            }
+          }
+          return maxRate >= 0.0 ? maxRate : 0.50;
+        }
+
+        // Backward DAG reachability: prune dead-end stations that cannot reach destination (or mandatory DeCamilla)
+        const mandatoryDecamillaHrs = (decamillaIdx >= 0)
+          ? (Math.round(((routeStations[decamillaIdx] && routeStations[decamillaIdx].decamilla_hours) || 2.0) * 60.0) / 60.0)
+          : 0.0;
+        const canReachDest = new Uint8Array(routeStations.length);
+        const canReachDecamilla = (decamillaIdx >= 0) ? new Uint8Array(routeStations.length) : null;
+        for (let j = routeStations.length - 1; j >= 0; j--) {
+          const destLegSim = destLegPerStation[j];
+          if (destLegSim) {
+            const destLegMins = destLegSim.hours * 60.0;
+            const okMin = (j === decamillaIdx) || (destLegMins >= min_mins);
+            if (okMin && destLegMins <= max_mins) canReachDest[j] = 1;
+          }
+          if (!canReachDest[j]) {
+            const succs = validSuccessors[j + 1] || [];
+            for (let si = 0; si < succs.length; si++) {
+              if (canReachDest[succs[si]]) {
+                canReachDest[j] = 1;
+                break;
+              }
+            }
+          }
+          if (canReachDecamilla) {
+            if (j === decamillaIdx) {
+              canReachDecamilla[j] = canReachDest[j];
+            } else if (j < decamillaIdx) {
+              const succs = validSuccessors[j + 1] || [];
+              for (let si = 0; si < succs.length; si++) {
+                const k = succs[si];
+                if (k > decamillaIdx) break;
+                if (canReachDecamilla[k]) {
+                  canReachDecamilla[j] = 1;
+                  break;
+                }
+              }
+            }
+          }
+        }
+
+        const maxRemEvgoSpend = hasEvgoCredit ? new Float64Array(routeStations.length) : null;
+        if (hasEvgoCredit) {
+          const maxEvgoStopKwh = Math.max(0.0, 0.90 - min_buffer_soc) * 85.0;
+          const stEvgoCap = new Float64Array(routeStations.length);
+          for (let j = 0; j < routeStations.length; j++) {
+            if (isEvgoStation(routeStations[j])) {
+              stEvgoCap[j] = maxEvgoStopKwh * getStationMaxPossibleRate(routeStations[j]);
+            }
+          }
+          const downstreamEvgoCaps = [];
+          for (let j = routeStations.length - 1; j >= 0; j--) {
+            let byStops = 0.0;
+            if (downstreamEvgoCaps.length > 0) {
+              const maxRemStops = Math.min(7, downstreamEvgoCaps.length);
+              for (let k = 0; k < maxRemStops; k++) byStops += downstreamEvgoCaps[k];
+            }
+            let bestPath = 0.0;
+            const succs = validSuccessors[j + 1] || [];
+            for (let si = 0; si < succs.length; si++) {
+              const k = succs[si];
+              if (!canReachDest[k]) continue;
+              const candSpend = stEvgoCap[k] + maxRemEvgoSpend[k];
+              if (candSpend > bestPath) bestPath = candSpend;
+            }
+            maxRemEvgoSpend[j] = Math.min(evgoCredit, byStops, bestPath);
+            if (canReachDest[j] && stEvgoCap[j] > 0.0) {
+              const stopCapJ = stEvgoCap[j];
+              let ins = downstreamEvgoCaps.length;
+              while (ins > 0 && downstreamEvgoCaps[ins - 1] < stopCapJ) ins--;
+              downstreamEvgoCaps.splice(ins, 0, stopCapJ);
+            }
+          }
+        }
+
+        // Phase 4: SoC-bucketed, time-sorted indexed StationFrontier (self-contained for Web Worker serialization)
+        const EPS_T = 1e-9;
+        const EPS_C = 1e-9;
+        const EPS_F = 1e-4;
+        const is2DFrontier = !hasEvgoCredit && !isFeedingActive;
+
+        function createStationFrontier() {
+          return { bySoc: new Array(101), activeSocs: [] };
+        }
+
+        function recomputeBucketBounds(bucket) {
+          const entries = bucket.entries;
+          const len = entries.length;
+          bucket.minT = entries[0].t;
+          bucket.maxT = entries[len - 1].t;
+          let minC = entries[0].c, maxC = entries[0].c;
+          let minNc = entries[0].nc, maxNc = entries[0].nc;
+          let minS = entries[0].slack, maxS = entries[0].slack;
+          for (let i = 1; i < len; i++) {
+            const e = entries[i];
+            if (e.c < minC) minC = e.c;
+            if (e.c > maxC) maxC = e.c;
+            if (e.nc < minNc) minNc = e.nc;
+            if (e.nc > maxNc) maxNc = e.nc;
+            if (e.slack < minS) minS = e.slack;
+            if (e.slack > maxS) maxS = e.slack;
+          }
+          bucket.minC = minC;
+          bucket.maxC = maxC;
+          bucket.minNc = minNc;
+          bucket.maxNc = maxNc;
+          bucket.minSlack = minS;
+          bucket.maxSlack = maxS;
+        }
+
+        function isDominatedInFrontier(frontier, socPct, t, c, nc, slack) {
+          const activeSocs = frontier.activeSocs;
+          const tLim = t + EPS_T;
+          const cLim = c + EPS_C;
+          const ncLim = nc + EPS_C;
+          const sLim = slack - EPS_F;
+          for (let ai = activeSocs.length - 1; ai >= 0; ai--) {
+            const s = activeSocs[ai];
+            if (s < socPct) break;
+            const b = frontier.bySoc[s];
+            if (b.minT > tLim || b.minC > cLim) continue;
+            if (hasEvgoCredit && b.minNc > ncLim) continue;
+            if (isFeedingActive && b.maxSlack < sLim) continue;
+
+            const entries = b.entries;
+            if (is2DFrontier) {
+              // Fast Path A: Binary search for rightmost entry with entry.t <= t + EPS_T
+              let lo = 0, hi = entries.length - 1, best = -1;
+              while (lo <= hi) {
+                const mid = (lo + hi) >> 1;
+                if (entries[mid].t <= tLim) {
+                  best = mid;
+                  lo = mid + 1;
+                } else {
+                  hi = mid - 1;
+                }
+              }
+              if (best >= 0 && entries[best].c <= cLim) return true;
+            } else {
+              // Fast Path B: Binary search rightmost entry.t <= t + EPS_T, then scan backwards (cheapest first)
+              let lo = 0, hi = entries.length - 1, best = -1;
+              while (lo <= hi) {
+                const mid = (lo + hi) >> 1;
+                if (entries[mid].t <= tLim) {
+                  best = mid;
+                  lo = mid + 1;
+                } else {
+                  hi = mid - 1;
+                }
+              }
+              for (let i = best; i >= 0; i--) {
+                const prev = entries[i];
+                if (prev.c <= cLim && (!hasEvgoCredit || prev.nc <= ncLim) && (!isFeedingActive || prev.slack >= sLim)) {
+                  return true;
+                }
+              }
+            }
+          }
+          return false;
+        }
+
+        function insertAndEvictInFrontier(frontier, socPct, entry) {
+          const activeSocs = frontier.activeSocs;
+          const tLow = entry.t - EPS_T;
+          const cLow = entry.c - EPS_C;
+          const ncLow = entry.nc - EPS_C;
+          const sHigh = entry.slack + EPS_F;
+          const tStartLim = entry.t - (EPS_T * 2.0);
+          const tLim = entry.t + EPS_T;
+          const cLim = entry.c + EPS_C;
+          const ncLim = entry.nc + EPS_C;
+          const sLim = entry.slack - EPS_F;
+
+          // Eviction pass: iterate backwards so splicing emptied buckets is safe
+          for (let ai = activeSocs.length - 1; ai >= 0; ai--) {
+            const s = activeSocs[ai];
+            if (s > socPct) continue;
+            const b = frontier.bySoc[s];
+            if (b.maxT < tLow || b.maxC < cLow) continue;
+            if (hasEvgoCredit && b.maxNc < ncLow) continue;
+            if (isFeedingActive && b.minSlack > sHigh) continue;
+
+            const entries = b.entries;
+            let lo = 0, hi = entries.length;
+            while (lo < hi) {
+              const mid = (lo + hi) >> 1;
+              if (entries[mid].t < tStartLim) lo = mid + 1;
+              else hi = mid;
+            }
+            const startIdx = lo;
+            let writeIdx = startIdx;
+            let evictedAny = false;
+            for (let i = startIdx; i < entries.length; i++) {
+              const p = entries[i];
+              const isDom = (entry.t <= p.t + EPS_T) &&
+                            (entry.c <= p.c + EPS_C) &&
+                            (!hasEvgoCredit || entry.nc <= p.nc + EPS_C) &&
+                            (!isFeedingActive || entry.slack >= p.slack - EPS_F);
+              if (isDom) {
+                if (p.node && !p.node._pruned) {
+                  p.node._pruned = true;
+                  liveQueueCount--;
+                }
+                evictedAny = true;
+              } else {
+                entries[writeIdx++] = p;
+              }
+            }
+            if (evictedAny) {
+              entries.length = writeIdx;
+              if (writeIdx === 0) {
+                frontier.bySoc[s] = undefined;
+                activeSocs.splice(ai, 1);
+              } else {
+                recomputeBucketBounds(b);
+              }
+            }
+          }
+
+          // Sorted insertion into frontier.bySoc[socPct]
+          let b = frontier.bySoc[socPct];
+          if (!b) {
+            frontier.bySoc[socPct] = {
+              entries: [entry],
+              minT: entry.t, maxT: entry.t,
+              minC: entry.c, maxC: entry.c,
+              minNc: entry.nc, maxNc: entry.nc,
+              minSlack: entry.slack, maxSlack: entry.slack
+            };
+            let lo = 0, hi = activeSocs.length;
+            while (lo < hi) {
+              const mid = (lo + hi) >> 1;
+              if (activeSocs[mid] < socPct) lo = mid + 1;
+              else hi = mid;
+            }
+            activeSocs.splice(lo, 0, socPct);
+          } else {
+            const entries = b.entries;
+            let lo = 0, hi = entries.length;
+            while (lo < hi) {
+              const mid = (lo + hi) >> 1;
+              if (entries[mid].t <= entry.t) lo = mid + 1;
+              else hi = mid;
+            }
+            entries.splice(lo, 0, entry);
+            if (entry.t < b.minT) b.minT = entry.t;
+            if (entry.t > b.maxT) b.maxT = entry.t;
+            if (entry.c < b.minC) b.minC = entry.c;
+            if (entry.c > b.maxC) b.maxC = entry.c;
+            if (entry.nc < b.minNc) b.minNc = entry.nc;
+            if (entry.nc > b.maxNc) b.maxNc = entry.nc;
+            if (entry.slack < b.minSlack) b.minSlack = entry.slack;
+            if (entry.slack > b.maxSlack) b.maxSlack = entry.slack;
+          }
+        }
+
+        // Phase 3: Topological station-indexed buckets (strict forward DAG)
+        const rootNode = {
           stationIdx: -1,
           mile: 0.0,
           soc: start_soc,
@@ -74860,10 +75188,15 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           ea_savings: 0.0,
           tesla_savings: 0.0,
           ea_savings_dest: 0.0,
-          tesla_savings_dest: 0.0
-        }];
+          tesla_savings_dest: 0.0,
+          offpike_toll: 0.0
+        };
+        const buckets = new Array(routeStations.length + 1);
+        buckets[0] = [rootNode];
+        let liveQueueCount = 1;
+        let maxQueueLen = 1;
 
-        const paretoFrontier = {};
+        const paretoFrontier = new Array((routeStations.length + 1) * 2);
         const destFrontier = [];
 
         const safeTotalRoutes = Math.max(1, totalRoutes || 1);
@@ -74878,52 +75211,69 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         const corridorSpan = corridorEndPct - corridorStartPct;
         let lastReportedPct = Math.floor(corridorStartPct);
         let lastReportedProgressStep = 0;
-        let maxExploredMile = 0.0;
         let iters = 0;
-        let maxQueueLen = queue.length;
         const taskLocalStartTs = performance.now();
+        const totalBuckets = Math.max(1, routeStations.length);
 
-        while (queue.length > 0) {
-          if (queue.length > maxQueueLen) maxQueueLen = queue.length;
-          const curr = queue.pop();
-
-          iters++;
-          if ((iters & 2047) === 0) {
-            if (curr.mile > maxExploredMile) maxExploredMile = curr.mile;
-            const mileProgress = Math.min(1.0, maxExploredMile / Math.max(1.0, total_miles));
-            const currentPct = Math.floor(corridorStartPct + mileProgress * corridorSpan);
-            const progressStep = Math.floor(mileProgress * 20);
+        for (let b = 0; b <= routeStations.length; b++) {
+          const bucketNodes = buckets[b];
+          if (b > 0) {
+            const stationProgress = Math.min(1.0, b / totalBuckets);
+            const currentPct = Math.floor(corridorStartPct + stationProgress * corridorSpan);
+            const progressStep = Math.floor(stationProgress * 20);
             if (currentPct > lastReportedPct || progressStep > lastReportedProgressStep) {
               lastReportedPct = Math.max(lastReportedPct, currentPct);
               lastReportedProgressStep = Math.max(lastReportedProgressStep, progressStep);
               if (onProgress) {
                 const rName = route.name || route.id || ('Route ' + (safeRouteIndex + 1));
-                onProgress(currentPct, `Exploring State Tree: Route ${safeRouteIndex + 1}/${safeTotalRoutes} (${rName})...`, mileProgress);
+                onProgress(currentPct, `Exploring State Tree: Route ${safeRouteIndex + 1}/${safeTotalRoutes} (${rName})...`, stationProgress);
               }
             }
           }
 
-          // Physical Lower-Bound Pruning against completed destination routes
-          if (curr.stationIdx >= 0 && destFrontier.length > 0) {
-            const minRemainingDriveHrs = destLegPerStation[curr.stationIdx] ? destLegPerStation[curr.stationIdx].hours : 0.0;
-            const lbTotalTime = curr.drive_hrs + curr.ch_hrs + minRemainingDriveHrs;
-            // Admissible lower bound on emitted total_cost: subtract max possible Auto-ROI EA/Tesla savings
-            // accrued so far (without adding membership fees) since future stops can only add >= 0 net cost and tolls >= 0.
-            const potentialAutoRoiSavings = (curr.ea_savings || 0.0) + (curr.tesla_savings || 0.0);
-            const lbTotalCost = Math.max(0.0, (curr.ch_cost || 0.0) - potentialAutoRoiSavings);
+          if (bucketNodes && bucketNodes.length > 0) {
+            for (let nIdx = bucketNodes.length - 1; nIdx >= 0; nIdx--) {
+              const curr = bucketNodes[nIdx];
+              if (curr._pruned) continue;
+              liveQueueCount--;
 
-            let dominatedByDest = false;
-            const EPS = 1e-9;
-            for (let dIdx = 0; dIdx < destFrontier.length; dIdx++) {
-              const df = destFrontier[dIdx];
-              // Every route in destFrontier already passed destination feasibility (arrival SoC, DeCamilla, feeding)
-              if (df.total_hours <= (lbTotalTime + EPS) && df.total_cost <= (lbTotalCost + EPS)) {
-                dominatedByDest = true;
-                break;
+              iters++;
+              if ((iters & 2047) === 0) {
+                const interpProgress = Math.min(1.0, (b + ((bucketNodes.length - 1 - nIdx) / bucketNodes.length)) / totalBuckets);
+                const currentPct = Math.floor(corridorStartPct + interpProgress * corridorSpan);
+                const progressStep = Math.floor(interpProgress * 20);
+                if (currentPct > lastReportedPct || progressStep > lastReportedProgressStep) {
+                  lastReportedPct = Math.max(lastReportedPct, currentPct);
+                  lastReportedProgressStep = Math.max(lastReportedProgressStep, progressStep);
+                  if (onProgress) {
+                    const rName = route.name || route.id || ('Route ' + (safeRouteIndex + 1));
+                    onProgress(currentPct, `Exploring State Tree: Route ${safeRouteIndex + 1}/${safeTotalRoutes} (${rName})...`, interpProgress);
+                  }
+                }
               }
-            }
-            if (dominatedByDest) continue;
-          }
+
+              // Physical Lower-Bound Pruning against completed destination routes
+              if (curr.stationIdx >= 0 && destFrontier.length > 0) {
+                const minRemainingDriveHrs = destLegPerStation[curr.stationIdx] ? destLegPerStation[curr.stationIdx].hours : 0.0;
+                const remDecHrs = (decamillaIdx >= 0 && !curr.has_decamilla) ? mandatoryDecamillaHrs : 0.0;
+                const lbTotalTime = curr.drive_hrs + curr.ch_hrs + minRemainingDriveHrs + remDecHrs;
+                // Admissible lower bound on emitted total_cost: subtract max possible Auto-ROI EA/Tesla savings
+                // accrued so far (without adding membership fees) and add strictly admissible minCorridorToll.
+                const potentialAutoRoiSavings = (curr.ea_savings || 0.0) + (curr.tesla_savings || 0.0);
+                const lbTotalCost = Math.max(0.0, (curr.ch_cost || 0.0) - potentialAutoRoiSavings) + minCorridorToll + (curr.offpike_toll || 0.0);
+
+                let dominatedByDest = false;
+                const EPS = 1e-9;
+                for (let dIdx = 0; dIdx < destFrontier.length; dIdx++) {
+                  const df = destFrontier[dIdx];
+                  // Every route in destFrontier already passed destination feasibility (arrival SoC, DeCamilla, feeding)
+                  if (df.total_hours <= (lbTotalTime + EPS) && df.total_cost <= (lbTotalCost + EPS)) {
+                    dominatedByDest = true;
+                    break;
+                  }
+                }
+                if (dominatedByDest) continue;
+              }
 
           // Branch 1: Try reaching the destination
           if (curr.stationIdx >= 0 && curr.stopsCount > 0) {
@@ -75004,6 +75354,12 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             const isDecamillaStop = (j === decamillaIdx);
 
             if (isDecamillaStop && curr.has_decamilla) continue;
+            if (decamillaIdx >= 0 && !curr.has_decamilla) {
+              if (j > decamillaIdx) break;
+              if (!canReachDecamilla[j]) continue;
+            } else if (!canReachDest[j]) {
+              continue;
+            }
 
             const isToOrFromDecamilla = curr.is_decamilla || isDecamillaStop;
             const prevDetour = curr.stationIdx >= 0 ? stationDetours[curr.stationIdx] : { detour_miles: 0, detour_mins: 0, kwh: 0, last_exit_detour: 0, last_exit_kwh: 0 };
@@ -75073,8 +75429,24 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
               const leg_total_hrs = leg_drive_hrs + leg_ch_hrs;
               const leg_total_cost = (curr.ch_cost || 0.0);
               const next_feed_time_hrs = isFeedingActive ? ((arr_elapsed_hrs + ch_hrs) - (feedingDuration / 60.0)) : curr.last_feed_time_hrs;
+              const socPctDec = Math.max(0, Math.min(100, Math.round(target_soc * 100)));
+              const decEaNet = (!has_ea_preowned && (curr.ea_savings || 0.0) >= 3.50) ? ((curr.ea_savings || 0.0) - 3.50) : 0.0;
+              const decTesNet = (!has_tesla_preowned && (curr.tesla_savings || 0.0) >= 6.50) ? ((curr.tesla_savings || 0.0) - 6.50) : 0.0;
+              const decOffPike = (curr.offpike_toll || 0.0) + stOffPikeToll[j];
+              const decEffCost = Math.max(0.0, leg_total_cost - decEaNet - decTesNet) + decOffPike;
+              const usableRemDec = hasEvgoCredit ? Math.min(curr.evgo_credit_rem, maxRemEvgoSpend[j]) : 0.0;
+              const netCreditDec = decEffCost - usableRemDec;
+              const feedSlackDec = isFeedingActive ? (next_feed_time_hrs - leg_total_hrs) : 0.0;
+              const decStateKey = (j << 1) | 1;
+              let decFrontier = paretoFrontier[decStateKey];
+              if (!decFrontier) {
+                paretoFrontier[decStateKey] = decFrontier = createStationFrontier();
+              }
+              if (isDominatedInFrontier(decFrontier, socPctDec, leg_total_hrs, decEffCost, netCreditDec, feedSlackDec)) {
+                continue;
+              }
 
-              queue.push({
+              const decNode = {
                 stationIdx: j,
                 mile: st.mile,
                 soc: target_soc,
@@ -75099,8 +75471,15 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 ea_savings: curr.ea_savings || 0.0,
                 tesla_savings: curr.tesla_savings || 0.0,
                 ea_savings_dest: curr.ea_savings_dest || 0.0,
-                tesla_savings_dest: curr.tesla_savings_dest || 0.0
-              });
+                tesla_savings_dest: curr.tesla_savings_dest || 0.0,
+                offpike_toll: decOffPike
+              };
+              insertAndEvictInFrontier(decFrontier, socPctDec, { t: leg_total_hrs, c: decEffCost, nc: netCreditDec, slack: feedSlackDec, node: decNode });
+              let decBucket = buckets[j + 1];
+              if (!decBucket) buckets[j + 1] = decBucket = [];
+              decBucket.push(decNode);
+              liveQueueCount++;
+              if (liveQueueCount > maxQueueLen) maxQueueLen = liveQueueCount;
               continue;
             }
 
@@ -75255,7 +75634,17 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
               const leg_ch_hrs = curr.ch_hrs + (total_stop_mins / 60.0);
               const leg_total_hrs = leg_drive_hrs + leg_ch_hrs;
               const leg_total_cost = (curr.ch_cost || 0.0) + ch.cost;
-              const net_credit_cost = leg_total_cost - next_evgo_credit_rem;
+              const rounded_added_kwh = Math.round(ch.added_kwh * 10) / 10;
+              const nextEaSav = (curr.ea_savings || 0.0) + (ch.added_kwh * stEaGrossUnit);
+              const nextTesSav = (curr.tesla_savings || 0.0) + (ch.added_kwh * stTeslaGrossUnit);
+              const nextEaSavDest = (curr.ea_savings_dest || 0.0) + (rounded_added_kwh * stEaGrossUnit);
+              const nextTesSavDest = (curr.tesla_savings_dest || 0.0) + (rounded_added_kwh * stTeslaGrossUnitDest);
+              const regEaNet = (!has_ea_preowned && nextEaSav >= 3.50) ? (nextEaSav - 3.50) : 0.0;
+              const regTesNet = (!has_tesla_preowned && nextTesSav >= 6.50) ? (nextTesSav - 6.50) : 0.0;
+              const regOffPike = (curr.offpike_toll || 0.0) + stOffPikeToll[j];
+              const regEffCost = Math.max(0.0, leg_total_cost - regEaNet - regTesNet) + regOffPike;
+              const usable_evgo_rem = hasEvgoCredit ? Math.min(next_evgo_credit_rem, maxRemEvgoSpend[j]) : 0.0;
+              const net_credit_cost = regEffCost - usable_evgo_rem;
 
               const isFeedStop = isFeedingActive && (total_stop_mins >= feedingDuration);
               const next_feed_time_hrs = isFeedStop ? arr_elapsed_hrs : curr.last_feed_time_hrs;
@@ -75267,43 +75656,18 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
               }
               const next_feed_slack = isFeedingActive ? (next_feed_time_hrs - leg_total_hrs) : 0.0;
 
+              const socPct = Math.max(0, Math.min(100, Math.round(target_soc * 100)));
               const stateKey = (j << 1) | (curr.has_decamilla ? 1 : 0);
               let frontier = paretoFrontier[stateKey];
               if (!frontier) {
-                paretoFrontier[stateKey] = frontier = [];
+                paretoFrontier[stateKey] = frontier = createStationFrontier();
               }
-              const EPS_T = 1e-9;
-              const EPS_C = 1e-9;
-              const EPS_SOC = 1e-9;
-              const EPS_F = 1e-4;
-
-              let dominated = false;
-              for (let fIdx = 0; fIdx < frontier.length; fIdx++) {
-                const prev = frontier[fIdx];
-                const feedDominates = !isFeedingActive || (prev.slack >= (next_feed_slack - EPS_F));
-                const creditDominates = !hasEvgoCredit || (prev.nc <= (net_credit_cost + EPS_C));
-                if (prev.t <= (leg_total_hrs + EPS_T) && prev.c <= (leg_total_cost + EPS_C) && prev.soc >= (target_soc - EPS_SOC) && feedDominates && creditDominates) {
-                  dominated = true;
-                  break;
-                }
+              if (isDominatedInFrontier(frontier, socPct, leg_total_hrs, regEffCost, net_credit_cost, next_feed_slack)) {
+                continue;
               }
-              if (dominated) continue;
-
-              let writeIdx = 0;
-              for (let fIdx = 0; fIdx < frontier.length; fIdx++) {
-                const p = frontier[fIdx];
-                const feedDominated = !isFeedingActive || (next_feed_slack >= (p.slack - EPS_F));
-                const creditDominated = !hasEvgoCredit || (net_credit_cost <= (p.nc + EPS_C));
-                if (!(leg_total_hrs <= (p.t + EPS_T) && leg_total_cost <= (p.c + EPS_C) && target_soc >= (p.soc - EPS_SOC) && feedDominated && creditDominated)) {
-                  frontier[writeIdx++] = p;
-                }
-              }
-              frontier.length = writeIdx;
-              frontier.push({ t: leg_total_hrs, c: leg_total_cost, nc: net_credit_cost, soc: target_soc, slack: next_feed_slack });
 
               const postChargePackTemp = Math.max(95.0, arrTemp);
-              const rounded_added_kwh = Math.round(ch.added_kwh * 10) / 10;
-              queue.push({
+              const nextNode = {
                 stationIdx: j,
                 mile: st.mile,
                 soc: target_soc,
@@ -75325,12 +75689,27 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 is_decamilla: false,
                 last_feed_time_hrs: next_feed_time_hrs,
                 main_time_hrs: (curr.main_time_hrs || 0.0) + main_leg_hrs + (total_stop_mins / 60.0),
-                ea_savings: (curr.ea_savings || 0.0) + (ch.added_kwh * stEaGrossUnit),
-                tesla_savings: (curr.tesla_savings || 0.0) + (ch.added_kwh * stTeslaGrossUnit),
-                ea_savings_dest: (curr.ea_savings_dest || 0.0) + (rounded_added_kwh * stEaGrossUnit),
-                tesla_savings_dest: (curr.tesla_savings_dest || 0.0) + (rounded_added_kwh * stTeslaGrossUnitDest)
-              });
+                ea_savings: nextEaSav,
+                tesla_savings: nextTesSav,
+                ea_savings_dest: nextEaSavDest,
+                tesla_savings_dest: nextTesSavDest,
+                offpike_toll: regOffPike
+              };
+              insertAndEvictInFrontier(frontier, socPct, { t: leg_total_hrs, c: regEffCost, nc: net_credit_cost, slack: next_feed_slack, node: nextNode });
+              let nextBucket = buckets[j + 1];
+              if (!nextBucket) buckets[j + 1] = nextBucket = [];
+              nextBucket.push(nextNode);
+              liveQueueCount++;
+              if (liveQueueCount > maxQueueLen) maxQueueLen = liveQueueCount;
             }
+          }
+          } // end nIdx loop
+          } // end bucketNodes if
+          // Release processed bucket and station frontier memory immediately
+          buckets[b] = null;
+          if (b >= 1) {
+            paretoFrontier[(b - 1) << 1] = undefined;
+            paretoFrontier[((b - 1) << 1) | 1] = undefined;
           }
         }
 
