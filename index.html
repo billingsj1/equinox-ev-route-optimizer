@@ -74856,8 +74856,11 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           has_decamilla: false,
           is_decamilla: false,
           last_feed_time_hrs: initialLastFeedTimeHrs,
+          main_time_hrs: 0.0,
           ea_savings: 0.0,
-          tesla_savings: 0.0
+          tesla_savings: 0.0,
+          ea_savings_dest: 0.0,
+          tesla_savings_dest: 0.0
         }];
 
         const paretoFrontier = {};
@@ -74867,10 +74870,11 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         const safeTotalPairs = Math.max(1, totalPairs || 1);
         const safePairIndex = (typeof pairIndex === 'number' && !isNaN(pairIndex)) ? pairIndex : 0;
         const safeRouteIndex = (typeof routeIndex === 'number' && !isNaN(routeIndex)) ? routeIndex : 0;
-        const totalCorridorSearches = safeTotalPairs * safeTotalRoutes;
-        const currentSearchIdx = (safePairIndex * safeTotalRoutes) + safeRouteIndex;
-        const corridorStartPct = 5 + (currentSearchIdx / totalCorridorSearches) * 75;
-        const corridorEndPct = 5 + ((currentSearchIdx + 1) / totalCorridorSearches) * 75;
+        const hasTaskSlice = (typeof payload.taskIndex === 'number' && !isNaN(payload.taskIndex) && typeof payload.totalTasks === 'number' && payload.totalTasks > 0);
+        const totalCorridorSearches = hasTaskSlice ? payload.totalTasks : (safeTotalPairs * safeTotalRoutes);
+        const currentSearchIdx = hasTaskSlice ? payload.taskIndex : ((safePairIndex * safeTotalRoutes) + safeRouteIndex);
+        const corridorStartPct = 5 + (currentSearchIdx / totalCorridorSearches) * 67;
+        const corridorEndPct = 5 + ((currentSearchIdx + 1) / totalCorridorSearches) * 67;
         const corridorSpan = corridorEndPct - corridorStartPct;
         let lastReportedPct = Math.floor(corridorStartPct);
         let lastReportedProgressStep = 0;
@@ -74949,8 +74953,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                   const destTollObj = resolveCandidateToll(route.origin, route.destination, route, destStops, has_ezpass, tollOptions);
                   const destToll = (destTollObj && destTollObj.total != null) ? destTollObj.total : (route.toll || 0.0);
                   // Compute exact emitted total_cost (including Auto-ROI EA/Tesla activation, fees, and toll)
-                  const eaGrossSavings = curr.ea_savings || 0.0;
-                  const teslaGrossSavings = curr.tesla_savings || 0.0;
+                  const eaGrossSavings = curr.ea_savings_dest || 0.0;
+                  const teslaGrossSavings = curr.tesla_savings_dest || 0.0;
                   const eaNetDelta = (!has_ea_preowned && eaGrossSavings >= 3.50) ? (eaGrossSavings - 3.50) : 0.0;
                   const teslaNetDelta = (!has_tesla_preowned && teslaGrossSavings >= 6.50) ? (teslaGrossSavings - 6.50) : 0.0;
                   const total_cost = Math.max(0.0, (curr.ch_cost || 0.0) - eaNetDelta - teslaNetDelta) + Math.max(0.0, destToll);
@@ -75091,8 +75095,11 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 has_decamilla: true,
                 is_decamilla: true,
                 last_feed_time_hrs: next_feed_time_hrs,
+                main_time_hrs: (curr.main_time_hrs || 0.0) + main_leg_hrs + ch_hrs,
                 ea_savings: curr.ea_savings || 0.0,
-                tesla_savings: curr.tesla_savings || 0.0
+                tesla_savings: curr.tesla_savings || 0.0,
+                ea_savings_dest: curr.ea_savings_dest || 0.0,
+                tesla_savings_dest: curr.tesla_savings_dest || 0.0
               });
               continue;
             }
@@ -75117,11 +75124,22 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
             const stEaGrossUnit = (!has_ea_preowned && st.ea_pass) ? (st.on * 0.25) : 0.0;
             let stTeslaGrossUnit = 0.0;
+            let stTeslaGrossUnitDest = 0.0;
+            const dest_arr_clock_hours = departure_hours + (curr.main_time_hrs || 0.0) + main_leg_hrs;
             if (!has_tesla_preowned && isTeslaNetwork(st.network)) {
               const nonMemT = resolveStationTariff(st, arr_clock_hours, false);
               const memT = resolveStationTariff(st, arr_clock_hours, true);
               if (nonMemT.rate > memT.rate) {
                 stTeslaGrossUnit = nonMemT.rate - memT.rate;
+              }
+              if (Math.abs(dest_arr_clock_hours - arr_clock_hours) < 1e-12) {
+                stTeslaGrossUnitDest = stTeslaGrossUnit;
+              } else {
+                const nonMemD = resolveStationTariff(st, dest_arr_clock_hours, false);
+                const memD = resolveStationTariff(st, dest_arr_clock_hours, true);
+                if (nonMemD.rate > memD.rate) {
+                  stTeslaGrossUnitDest = nonMemD.rate - memD.rate;
+                }
               }
             }
 
@@ -75284,6 +75302,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
               frontier.push({ t: leg_total_hrs, c: leg_total_cost, nc: net_credit_cost, soc: target_soc, slack: next_feed_slack });
 
               const postChargePackTemp = Math.max(95.0, arrTemp);
+              const rounded_added_kwh = Math.round(ch.added_kwh * 10) / 10;
               queue.push({
                 stationIdx: j,
                 mile: st.mile,
@@ -75305,8 +75324,11 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 has_decamilla: curr.has_decamilla,
                 is_decamilla: false,
                 last_feed_time_hrs: next_feed_time_hrs,
+                main_time_hrs: (curr.main_time_hrs || 0.0) + main_leg_hrs + (total_stop_mins / 60.0),
                 ea_savings: (curr.ea_savings || 0.0) + (ch.added_kwh * stEaGrossUnit),
-                tesla_savings: (curr.tesla_savings || 0.0) + (ch.added_kwh * stTeslaGrossUnit)
+                tesla_savings: (curr.tesla_savings || 0.0) + (ch.added_kwh * stTeslaGrossUnit),
+                ea_savings_dest: (curr.ea_savings_dest || 0.0) + (rounded_added_kwh * stEaGrossUnit),
+                tesla_savings_dest: (curr.tesla_savings_dest || 0.0) + (rounded_added_kwh * stTeslaGrossUnitDest)
               });
             }
           }
