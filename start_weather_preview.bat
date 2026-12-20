@@ -14,7 +14,7 @@ if %errorlevel% equ 0 (
     echo [OK] uv detected. Launching local API server...
     start /min "Equinox Weather Server" uv run python run.py
     timeout /t 2 >nul
-    start http://127.0.0.1:8000/weather-preview
+    start http://127.0.0.1:8085/weather-preview
     goto FINISH
 )
 
@@ -23,7 +23,7 @@ if %errorlevel% equ 0 (
     echo [OK] python detected. Launching local API server...
     start /min "Equinox Weather Server" python run.py
     timeout /t 2 >nul
-    start http://127.0.0.1:8000/weather-preview
+    start http://127.0.0.1:8085/weather-preview
     goto FINISH
 )
 
@@ -34,7 +34,7 @@ start "" "%~dp0weather_preview.html"
 :FINISH
 echo.
 echo [DONE] Dashboard launched in your default web browser!
-echo URL: http://127.0.0.1:8000/weather-preview
+echo URL: http://127.0.0.1:8085/weather-preview
 echo Local file: %~dp0weather_preview.html
 echo.
 timeout /t 3 >nul

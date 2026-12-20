@@ -7,7 +7,7 @@ import argparse
 import uvicorn
 import asyncio
 
-def run_server(host="127.0.0.1", port=8000):
+def run_server(host="127.0.0.1", port=8085):
     print(f"\n=======================================================")
     print(f"🚀 Equinox EV Multi-Objective Optimizer & Pricing Engine")
     print(f"📡 Web Dashboard: http://{host}:{port}")
@@ -66,7 +66,7 @@ if __name__ == "__main__":
     parser.add_argument("--cli", action="store_true", help="Run optimization in terminal")
     parser.add_argument("--scrape", action="store_true", help="Trigger CPO price scrapers")
     parser.add_argument("--host", default="127.0.0.1", help="Server host")
-    parser.add_argument("--port", type=int, default=8000, help="Server port")
+    parser.add_argument("--port", type=int, default=8085, help="Server port")
 
     args = parser.parse_args()
 
