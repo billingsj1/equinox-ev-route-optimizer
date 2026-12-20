@@ -46,22 +46,22 @@ class EquinoxEVFWD:
     # Physical Specs
     usable_battery_kwh: float = 85.0
     curb_weight_kg: float = 2233.0
-    cd: float = 0.332
-    frontal_area_m2: float = 2.60
-    drag_area_m2: float = 0.332 * 2.60  # 0.8632 m^2
+    cd: float = 0.275
+    frontal_area_m2: float = 2.65
+    drag_area_m2: float = 0.275 * 2.65  # 0.72875 m^2
     
     # Drivetrain & Electrical Specs
     nominal_voltage: float = 288.0      # Ultium low-voltage 288V pack
-    drivetrain_efficiency: float = 0.91 # Traction efficiency
+    drivetrain_efficiency: float = 0.92 # Traction efficiency
     regen_efficiency: float = 0.85      # Regen round-trip efficiency
     max_regen_kw: float = 70.0          # Max regenerative braking power
     base_aux_power_kw: float = 0.350    # Base computers, screens, lights
     max_dcfc_kw: float = 150.0          # Hard platform peak DCFC rate
     
     # Rolling resistance baseline
-    crr_dry: float = 0.0095
-    crr_wet: float = 0.0125
-    crr_snow_ice: float = 0.0185
+    crr_dry: float = 0.0075
+    crr_wet: float = 0.0094
+    crr_snow_ice: float = 0.0145
 
     def get_total_mass_kg(self, payload: PayloadConfig) -> float:
         return self.curb_weight_kg + payload.total_payload_kg()

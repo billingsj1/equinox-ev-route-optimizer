@@ -155,11 +155,11 @@ async def test_all_scenarios():
     # Energy with tailwind vs headwind
     wh_hw, _, _, _, _ = engine.calculate_segment_physics(
         distance_miles=30.0, speed_limit_mph=70.0, bearing_deg=90.0, elev_change_m=0.0,
-        temp_f=70.0, wind_speed_mph=15.0, wind_dir_deg=90.0, surface_pressure_hpa=1013.25, humidity_pct=50.0, crr=0.0095
+        temp_f=70.0, wind_speed_mph=15.0, wind_dir_deg=90.0, surface_pressure_hpa=1013.25, humidity_pct=50.0, crr=0.0075
     )
     wh_tw, _, _, _, _ = engine.calculate_segment_physics(
         distance_miles=30.0, speed_limit_mph=70.0, bearing_deg=90.0, elev_change_m=0.0,
-        temp_f=70.0, wind_speed_mph=15.0, wind_dir_deg=270.0, surface_pressure_hpa=1013.25, humidity_pct=50.0, crr=0.0095
+        temp_f=70.0, wind_speed_mph=15.0, wind_dir_deg=270.0, surface_pressure_hpa=1013.25, humidity_pct=50.0, crr=0.0075
     )
     print(f"  Consumption with 15mph Headwind: {wh_hw} Wh/mi | with 15mph Tailwind: {wh_tw} Wh/mi")
     assert wh_hw > wh_tw, "Headwind must consume more energy than tailwind"
@@ -179,7 +179,7 @@ async def test_all_scenarios():
         current_precip_in_hr=0.10, past_precip_1h_in=0.10, past_precip_2h_in=0.05,
         weather_code=63, temp_f=65.0, humidity_pct=80.0, wind_speed_mph=10.0, is_day=True
     )
-    assert cond1 == "wet" and crr1 >= 0.0125, "Active rain must be wet"
+    assert cond1 == "wet" and crr1 >= 0.0094, "Active rain must be wet"
 
     # Case 2: Rain stopped 1h ago, sunny day, warm
     cond2, wet2, crr2 = engine.evaluate_road_moisture_and_drying(
@@ -195,7 +195,7 @@ async def test_all_scenarios():
         weather_code=66, temp_f=30.0, humidity_pct=90.0, wind_speed_mph=8.0, is_day=False
     )
     print(f"  Freezing Rain at 30 F: condition={cond3}, wetness={wet3}, crr={crr3}")
-    assert cond3 == "ice" and crr3 >= 0.0210, "Freezing rain must register as ice"
+    assert cond3 == "ice" and crr3 >= 0.0155, "Freezing rain must register as ice"
 
     print("\n" + "=" * 70)
     print("SUCCESS: ALL TESTS PASSED! PHASE 1 IS VERIFIED AND FLAWLESS.")

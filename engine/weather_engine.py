@@ -424,21 +424,21 @@ class WeatherEngine:
         is_freezing_rain = weather_code in [56, 57, 66, 67]
 
         if is_freezing_rain or (temp_f <= 32.0 and current_precip_in_hr > 0.01):
-            return "ice", 1.0, 0.0210
+            return "ice", 1.0, 0.0155
 
         if is_snow_code or (temp_f <= 32.0 and current_precip_in_hr > 0.03):
-            return "snow_slush", 1.0, 0.0195
+            return "snow_slush", 1.0, 0.0140
 
         # 2. Currently Raining
         if current_precip_in_hr >= 0.15:
             # Heavy Rain with standing puddles / spray
-            return "heavy_wet", 1.0, 0.0145
+            return "heavy_wet", 1.0, 0.0109
         elif current_precip_in_hr >= 0.03 or weather_code in [61, 63, 65, 80, 81, 82]:
             # Continuous Rain
-            return "wet", 0.85, 0.0130
+            return "wet", 0.85, 0.0094
         elif current_precip_in_hr > 0.005 or weather_code in [51, 53, 55]:
             # Light drizzle / mist
-            return "damp", 0.50, 0.0112
+            return "damp", 0.50, 0.0084
 
         # 3. Rain has stopped -> Pavement Drying Model
         # Evaluate how much moisture remains on the highway pavement
@@ -455,11 +455,11 @@ class WeatherEngine:
             remaining_water = max(0.0, recent_accum_in - evaporation_rate)
 
             if remaining_water >= 0.03:
-                return "wet", 0.65, 0.0125
+                return "wet", 0.65, 0.0094
             elif remaining_water >= 0.005:
-                return "damp", 0.35, 0.0108
+                return "damp", 0.35, 0.0084
 
-        return "dry", 0.0, 0.0095
+        return "dry", 0.0, 0.0075
 
     def calculate_segment_physics(
         self,
@@ -472,7 +472,8 @@ class WeatherEngine:
         wind_dir_deg: float,
         surface_pressure_hpa: float,
         humidity_pct: float,
-        crr: float
+        crr: float,
+        preheated: bool = True
     ) -> Tuple[float, float, float, float, float]:
         """
         Simulates Equinox EV aerodynamic drag, rolling resistance, grade, and HVAC,
@@ -495,7 +496,7 @@ class WeatherEngine:
         # Crosswind yaw angle slightly increases effective Cd
         yaw_rad = math.atan2(crosswind_mph * MPH_TO_MS, max(5.0, v_airspeed_ms))
         yaw_deg = min(10.0, math.degrees(yaw_rad))
-        cd_effective = self.vehicle.cd * (1.0 + 0.015 * yaw_deg)
+        cd_effective = self.vehicle.cd * (1.0 + 0.010 * yaw_deg)
         drag_area = cd_effective * self.vehicle.frontal_area_m2
 
         # Aerodynamic Drag Force: F_aero = 0.5 * rho * CdA * v_air^2
@@ -539,22 +540,23 @@ class WeatherEngine:
         total_aux_kwh = (self.vehicle.base_aux_power_kw + hvac_kw) * dur_hours
 
         # 3. Cold Battery Chemical Kinetics Efficiency
-        if temp_f >= 65.0:
+        eff_pack_temp_f = max(50.0, temp_f) if preheated else temp_f
+        if eff_pack_temp_f >= 55.0:
             battery_eff = 1.00
-        elif temp_f >= 32.0:
-            battery_eff = 0.90 + 0.10 * ((temp_f - 32.0) / 33.0)
-        elif temp_f >= 0.0:
-            battery_eff = 0.80 + 0.10 * (temp_f / 32.0)
+        elif eff_pack_temp_f >= 32.0:
+            battery_eff = 0.965 + 0.035 * ((eff_pack_temp_f - 32.0) / 23.0)
+        elif eff_pack_temp_f >= 0.0:
+            battery_eff = 0.90 + 0.065 * (eff_pack_temp_f / 32.0)
         else:
-            battery_eff = 0.75
+            battery_eff = 0.88
 
         gross_traction_kwh = traction_battery_kwh / battery_eff if traction_battery_kwh > 0 else traction_battery_kwh
         total_energy_kwh = gross_traction_kwh + total_aux_kwh
         wh_per_mi = (total_energy_kwh * 1000.0) / max(0.1, distance_miles)
 
-        # Baseline: 70F ambient, 0 wind, dry road Crr=0.0095, STP air density 1.225, HVAC=0.25 kW
+        # Baseline: 70F ambient, 0 wind, dry road Crr=0.0075, STP air density 1.225, HVAC=0.25 kW
         f_aero_base = 0.5 * AIR_DENSITY_STP * self.vehicle.drag_area_m2 * (v_ms ** 2)
-        f_rr_base = 0.0095 * total_mass_kg * GRAVITY * math.cos(grade_rad)
+        f_rr_base = self.vehicle.crr_dry * total_mass_kg * GRAVITY * math.cos(grade_rad)
         f_net_base = f_aero_base + f_rr_base + f_grade
         work_base_kwh = (f_net_base * dist_m) / 3.6e6
         traction_base_kwh = work_base_kwh / self.vehicle.drivetrain_efficiency if work_base_kwh >= 0 else -(min(abs(work_base_kwh/dur_hours), 70.0) * dur_hours * 0.85)

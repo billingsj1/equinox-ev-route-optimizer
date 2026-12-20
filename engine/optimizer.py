@@ -71,7 +71,8 @@ class MultiObjectiveOptimizer:
         payload: PayloadConfig,
         profile: DrivingProfile,
         start_soc: float,
-        weather_report: Optional[Any] = None
+        weather_report: Optional[Any] = None,
+        preheated: bool = True
     ) -> Tuple[float, float, float]:
         """
         Returns (end_soc, duration_hours, energy_used_kwh).
@@ -81,7 +82,7 @@ class MultiObjectiveOptimizer:
         total_energy_kwh = 0.0
 
         for seg in sub_segments:
-            res = self.energy_sim.simulate_segment(seg, weather, payload, profile)
+            res = self.energy_sim.simulate_segment(seg, weather, payload, profile, preheated=preheated)
             total_time_sec += res["duration_minutes"] * 60.0
             total_energy_kwh += res["total_energy_kwh"]
             battery_kwh -= res["total_energy_kwh"]
@@ -199,8 +200,9 @@ class MultiObjectiveOptimizer:
             if weather_report and getattr(weather_report, 'summary', None) and "avg_temp_f" in weather_report.summary:
                 amb_temp = weather_report.summary["avg_temp_f"]
 
+            leg_preheated = scheduled_departure_preheat if i == 0 else (current_pack_temp >= 48.0)
             end_soc, leg_dur_hours, leg_kwh = self._simulate_leg(
-                leg, weather, payload, profile, current_soc, weather_report
+                leg, weather, payload, profile, current_soc, weather_report, preheated=leg_preheated
             )
             elapsed_trip_hours += leg_dur_hours
             time_since_last_stop_min += (leg_dur_hours * 60.0)
@@ -212,16 +214,6 @@ class MultiObjectiveOptimizer:
 
             # Exponential thermal cooldown of pack while driving (3.5 hour thermal time constant)
             arr_pack_temp = amb_temp + (current_pack_temp - amb_temp) * math.exp(-leg_dur_hours / 3.5)
-
-            # If pack is warm from previous charging or departure preheating, apply warm battery electrochemical efficiency adjustment
-            if (i > 0 or scheduled_departure_preheat) and current_pack_temp > amb_temp and amb_temp < 55.0:
-                avg_pack = (current_pack_temp + arr_pack_temp) / 2.0
-                cold_eff = max(0.78, 0.90 - ((32.0 - amb_temp) * 0.0045)) if amb_temp < 32.0 else (0.90 + ((amb_temp - 32.0) / 23.0) * 0.10)
-                warm_eff = 1.0 if avg_pack >= 55.0 else (max(0.78, 0.90 - ((32.0 - avg_pack) * 0.0045)) if avg_pack < 32.0 else (0.90 + ((avg_pack - 32.0) / 23.0) * 0.10))
-                if warm_eff > cold_eff:
-                    recovered_kwh = leg_kwh * (1.0 - (cold_eff / warm_eff))
-                    leg_kwh -= recovered_kwh
-                    end_soc = min(1.0, end_soc + (recovered_kwh / self.vehicle.usable_battery_kwh))
 
             # Safety buffer check during transit: cannot drop below min_safety_buffer_soc
             if end_soc < profile.min_safety_buffer_soc:

@@ -41,23 +41,25 @@ class WeatherConditions:
                 ptc_extra = 0.075 * (40.0 - self.temperature_f)
                 return min(5.0, base_hp + ptc_extra)
 
-    def get_battery_temp_efficiency_factor(self) -> float:
+    def get_battery_temp_efficiency_factor(self, preheated: bool = True) -> float:
         """
         Efficiency factor due to electrochemical kinetics / internal resistance.
-        Optimal around 70F (1.0). In extreme cold, drops to ~0.82-0.85.
+        Calibrated for steady-state highway cruising on Ultium 85 kWh pack.
+        When preheated=True, pack starts warm from plug-in conditioning and stays >= 50F.
         """
-        if self.temperature_f >= 65.0:
+        eff_pack_temp_f = max(50.0, self.temperature_f) if preheated else self.temperature_f
+        if eff_pack_temp_f >= 55.0:
             return 1.0
-        elif self.temperature_f >= 32.0:
-            # Linear scale from 1.0 down to 0.90 at 32F
-            t = (self.temperature_f - 32.0) / (65.0 - 32.0)
-            return 0.90 + 0.10 * t
-        elif self.temperature_f >= 0.0:
-            # Linear scale from 0.90 down to 0.80 at 0F
-            t = (self.temperature_f - 0.0) / (32.0 - 0.0)
-            return 0.80 + 0.10 * t
+        elif eff_pack_temp_f >= 32.0:
+            # Linear scale from 0.965 at 32F to 1.0 at 55F
+            t = (eff_pack_temp_f - 32.0) / (55.0 - 32.0)
+            return 0.965 + 0.035 * t
+        elif eff_pack_temp_f >= 0.0:
+            # Linear scale from 0.90 at 0F to 0.965 at 32F
+            t = eff_pack_temp_f / 32.0
+            return 0.90 + 0.065 * t
         else:
-            return 0.75
+            return 0.88
 
     def get_effective_headwind_mph(self, segment_bearing_deg: float) -> float:
         """
