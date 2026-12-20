@@ -80182,23 +80182,25 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
             if (idMatch || slugMatch || distMatch) {
 
+              const hasValidRate = t.rate_on != null && t.rate_on > 0;
+
               return {
 
-                on: t.rate_on,
+                on: hasValidRate ? t.rate_on : null,
 
-                off: t.rate_off,
+                off: hasValidRate ? (t.rate_off != null ? t.rate_off : t.rate_on) : null,
 
-                mem_on: t.mem_on,
+                mem_on: hasValidRate ? t.mem_on : null,
 
-                mem_off: t.mem_off,
+                mem_off: hasValidRate ? t.mem_off : null,
 
-                tou_rates: t.tou_rates || [],
+                tou_rates: hasValidRate ? (t.tou_rates || []) : [],
 
                 stalls: t.stalls || 8,
 
                 url: t.url || `https://www.tesla.com/findus/location/supercharger/${t.slug}`,
 
-                verified: true
+                verified: hasValidRate
 
               };
 
@@ -81178,6 +81180,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
 
+            const newUnverifiedTeslaSlugs = [];
+
             eligibleSites.forEach(s => {
 
               const lat = s.gps ? s.gps.latitude : null;
@@ -81196,7 +81200,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
               const slug = String(s.locationId || s.id);
 
-              const stallCount = s.stallCount || (res && res.stalls) || 8;
+              const stallCount = s.stallCount || 8;
 
               const existingSt = ALL_STATIONS.find(ex =>
 
@@ -81338,6 +81342,10 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
                     teslaVerified++;
 
+                  } else {
+
+                    newUnverifiedTeslaSlugs.push(slug);
+
                   }
 
                 }
@@ -81345,6 +81353,98 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
               }
 
             });
+
+            if (newUnverifiedTeslaSlugs.length > 0) {
+
+              if (statusBox) {
+
+                statusBox.innerHTML = `
+
+                  <div class="flex items-center gap-2 text-cyan-400 font-medium text-xs">
+
+                    <i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i>
+
+                    <span>Verifying live tariffs for ${newUnverifiedTeslaSlugs.length} newly discovered Tesla Supercharger${newUnverifiedTeslaSlugs.length === 1 ? '' : 's'}...</span>
+
+                  </div>
+
+                `;
+
+                if (window.lucide) lucide.createIcons();
+
+              }
+
+              try {
+
+                const verifyResp = await fetch('/api/stations/scrape-tesla', {
+
+                  method: 'POST',
+
+                  headers: { 'Content-Type': 'application/json' },
+
+                  body: JSON.stringify({ slugs: newUnverifiedTeslaSlugs }),
+
+                  signal: AbortSignal.timeout(45000)
+
+                });
+
+                if (verifyResp.ok) {
+
+                  SCRAPED_DATABASE = null;
+
+                  const freshDb = await loadScrapedDatabase();
+
+                  if (freshDb) {
+
+                    const slugSet = new Set(newUnverifiedTeslaSlugs.map(sl => String(sl).toLowerCase()));
+
+                    ALL_STATIONS.forEach(st => {
+
+                      if (isTeslaNetwork(st.network) && st.tesla_slug && slugSet.has(String(st.tesla_slug).toLowerCase())) {
+
+                        const rem = matchStationToScrapedData(st, freshDb);
+
+                        if (rem.verified) {
+
+                          st.on = rem.on;
+
+                          st.off = rem.off;
+
+                          if (rem.mem_on != null) st.mem_on = rem.mem_on;
+
+                          if (rem.mem_off != null) st.mem_off = rem.mem_off;
+
+                          if (rem.tou_rates && rem.tou_rates.length > 0) st.tou_rates = rem.tou_rates;
+
+                          if (rem.url) st.plug = rem.url;
+
+                          st.price_verified = true;
+
+                          newlyVerified++;
+
+                          teslaVerified++;
+
+                        }
+
+                      }
+
+                    });
+
+                  }
+
+                } else if (verifyResp.status === 501) {
+
+                  console.info("Targeted Tesla scrape unavailable on serverless runtime; run locally via start.bat or python run.py.");
+
+                }
+
+              } catch (vErr) {
+
+                console.warn("Targeted Tesla verification skipped/failed:", vErr);
+
+              }
+
+            }
 
           }
 
@@ -81546,11 +81646,373 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
 
+    // Background Tesla wave refresh polling helpers
+
+    let _teslaBgPollTimer = null;
+
+
+
+    function stopTeslaBackgroundPoll() {
+
+      if (_teslaBgPollTimer) {
+
+        clearInterval(_teslaBgPollTimer);
+
+        _teslaBgPollTimer = null;
+
+      }
+
+    }
+
+
+
+    function _getActiveRouteCacheKey() {
+
+      const destText = (document.getElementById('destAddress')?.value || '').trim().toLowerCase();
+
+      const decamillaVal = document.getElementById('decamillaStopDuration')?.value || '0';
+
+      const decamillaHours = (decamillaVal === 'overnight') ? 8.0 : parseFloat(decamillaVal || 0);
+
+      const isStOnge = destText.includes('marlton') || destText.includes('conestoga') || destText.includes('st. onge') || destText.includes('st onge');
+
+      if (isStOnge) {
+
+        return decamillaHours > 0 ? 'marlton_decamilla' : 'marlton_direct';
+
+      }
+
+      if (destText.includes('sewickley') || destText.includes('billings') || destText.includes('beaver')) {
+
+        return 'sewickley';
+
+      }
+
+      if (destText.includes('philadelphia')) {
+
+        return 'philadelphia';
+
+      }
+
+      return null;
+
+    }
+
+
+
+    async function cancelBackgroundPriceRefresh() {
+
+      stopTeslaBackgroundPoll();
+
+      const bgEl = document.getElementById('teslaBgProgress');
+
+      if (bgEl) {
+
+        bgEl.innerHTML = `<span class="text-amber-300">Cancelling background Tesla refresh...</span>`;
+
+      }
+
+      try {
+
+        await fetch('/api/stations/refresh-cancel', { method: 'POST', signal: AbortSignal.timeout(10000) });
+
+        if (bgEl) {
+
+          bgEl.innerHTML = `<span class="text-slate-300">Background Tesla refresh cancelled (all completed waves remain saved).</span>`;
+
+        }
+
+      } catch (err) {
+
+        if (bgEl) {
+
+          bgEl.innerHTML = `<span class="text-amber-300">Could not reach local backend to cancel (${err.message || err}).</span>`;
+
+        }
+
+      }
+
+    }
+
+
+
+    function _applyScrapedDbToAllStations(db) {
+
+      let manualDb = {};
+
+      try {
+
+        manualDb = JSON.parse(localStorage.getItem('USER_MANUAL_PRICES') || '{}');
+
+      } catch (e) {}
+
+
+
+      let updatedCount = 0;
+
+      let unchangedCount = 0;
+
+      let verifiedCount = 0;
+
+      let changedStations = [];
+
+
+
+      ALL_STATIONS.forEach(s => {
+
+        const prevVerified = s.price_verified === true;
+
+        const prevOn = s.on;
+
+        const prevOff = s.off;
+
+        const prevMemOn = s.mem_on;
+
+
+
+        const res = matchStationToScrapedData(s, db);
+
+        if (res.verified) {
+
+          verifiedCount++;
+
+          const isPriceChanged = !prevVerified ||
+
+            prevOn == null ||
+
+            Math.abs(prevOn - res.on) > 0.001 ||
+
+            Math.abs((prevOff != null ? prevOff : prevOn) - (res.off != null ? res.off : res.on)) > 0.001 ||
+
+            (res.mem_on != null && Math.abs((prevMemOn || 0) - res.mem_on) > 0.001);
+
+
+
+          if (isPriceChanged) {
+
+            updatedCount++;
+
+            changedStations.push({
+
+              name: s.name,
+
+              oldPrice: prevOn,
+
+              newPrice: res.on,
+
+              oldMem: prevMemOn,
+
+              newMem: res.mem_on,
+
+              isNew: !prevVerified || prevOn == null
+
+            });
+
+          } else {
+
+            unchangedCount++;
+
+          }
+
+
+
+          s.on = res.on;
+
+          s.off = res.off;
+
+          if (res.mem_on != null) s.mem_on = res.mem_on;
+
+          if (res.mem_off != null) s.mem_off = res.mem_off;
+
+          if (res.gm !== undefined) s.gm = res.gm;
+
+          if (res.gm_pct !== undefined) s.gm_pct = res.gm_pct;
+
+          if (isPilotStation(s)) {
+
+            s.gm = false;
+
+            s.gm_pct = 0.0;
+
+          }
+
+          if (res.tou_rates && res.tou_rates.length > 0) s.tou_rates = res.tou_rates;
+
+          if (res.url) s.plug = res.url;
+
+          s.price_verified = true;
+
+          s.manually_verified = false;
+
+        } else if (res.blocked) {
+
+          s.price_verified = false;
+
+        } else {
+
+          const manual = manualDb[s.id] || (s.manually_verified ? { on: s.on, off: s.off, verified_date: s.verified_date } : null);
+
+          if (manual && manual.on != null && manual.on > 0) {
+
+            s.on = manual.on;
+
+            s.off = manual.off != null ? manual.off : manual.on;
+
+            s.price_verified = true;
+
+            s.manually_verified = true;
+
+            s.verified_date = manual.verified_date || s.verified_date || new Date().toISOString().split('T')[0];
+
+            verifiedCount++;
+
+            unchangedCount++;
+
+          } else {
+
+            s.price_verified = false;
+
+            s.on = null;
+
+            s.off = null;
+
+          }
+
+        }
+
+      });
+
+
+
+      return { updatedCount, unchangedCount, verifiedCount, changedStations };
+
+    }
+
+
+
+    function startTeslaBackgroundPoll(initialScrapedCount) {
+
+      stopTeslaBackgroundPoll();
+
+      let lastScrapedCount = initialScrapedCount || 0;
+
+
+
+      _teslaBgPollTimer = setInterval(async () => {
+
+        const bgEl = document.getElementById('teslaBgProgress');
+
+        try {
+
+          const resp = await fetch('/api/stations/refresh-status', { signal: AbortSignal.timeout(8000) });
+
+          if (!resp.ok) return;
+
+          const status = await resp.json();
+
+          if (status.serverless) {
+
+            stopTeslaBackgroundPoll();
+
+            return;
+
+          }
+
+
+
+          if (status.scraped_so_far > lastScrapedCount) {
+
+            lastScrapedCount = status.scraped_so_far;
+
+            SCRAPED_DATABASE = null;
+
+            const freshDb = await loadScrapedDatabase();
+
+            if (freshDb) {
+
+              _applyScrapedDbToAllStations(freshDb);
+
+              saveStationsToStorage();
+
+              updateStationManagerBadge();
+
+              try { renderUnverifiedStations(); } catch (_) {}
+
+            }
+
+          }
+
+
+
+          if (status.active) {
+
+            if (bgEl) {
+
+              bgEl.innerHTML = `
+
+                <div class="flex items-center justify-between gap-2 text-[11px] text-cyan-300">
+
+                  <span class="flex items-center gap-1.5">
+
+                    <i data-lucide="loader" class="w-3 h-3 animate-spin"></i>
+
+                    Ready &mdash; Checking remaining Tesla stations in background (Wave ${status.current_wave}/${status.total_waves}, ${status.scraped_so_far}/${status.total_queued} checked)...
+
+                  </span>
+
+                  <button type="button" onclick="cancelBackgroundPriceRefresh()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[10px] font-semibold cursor-pointer">Cancel</button>
+
+                </div>
+
+              `;
+
+              if (window.lucide) lucide.createIcons();
+
+            }
+
+          } else {
+
+            stopTeslaBackgroundPoll();
+
+            if (bgEl) {
+
+              if (status.rate_limited) {
+
+                bgEl.innerHTML = `<span class="text-[11px] text-amber-300">Background Tesla refresh paused early by Akamai rate limit (${status.scraped_so_far}/${status.total_queued} checked &amp; saved).</span>`;
+
+              } else if (status.completed) {
+
+                bgEl.innerHTML = `<span class="text-[11px] text-emerald-300">Background Tesla refresh complete (${status.scraped_so_far}/${status.total_queued} checked &amp; saved).</span>`;
+
+              } else {
+
+                bgEl.innerHTML = `<span class="text-[11px] text-slate-300">Background Tesla refresh stopped (${status.scraped_so_far}/${status.total_queued} checked &amp; saved).</span>`;
+
+              }
+
+            }
+
+          }
+
+        } catch (_) {
+
+          // Transient poll failure; retry on next 10s tick
+
+        }
+
+      }, 10000);
+
+    }
+
+
+
     // BUTTON 2: Refresh Prices (Scrapes & Updates Real Station-Specific Tariffs)
 
     async function handleRefreshPrices() {
 
       purgeBlockedStations();
+
+      stopTeslaBackgroundPoll();
 
       const btn = document.getElementById('btnRefreshPrices');
 
@@ -81568,6 +82030,18 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
 
+      const enabledNetworks = Array.from(getEnabledNetworks());
+
+      const activeRouteKey = _getActiveRouteCacheKey();
+
+      const originObj = (activeRoutesData && activeRoutesData[0] && activeRoutesData[0].origin) || null;
+
+      const originLat = (originObj && originObj.lat != null) ? originObj.lat : 39.9612;
+
+      const originLon = (originObj && originObj.lon != null) ? originObj.lon : -83.0007;
+
+
+
       if (statusBox) {
 
         statusBox.classList.remove('hidden');
@@ -81578,7 +82052,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
             <i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i>
 
-            <span>Live scraping stations directly (Tesla Find Us, DCFC Tracker, IONNA, Mercedes)...</span>
+            <span>Live scraping selected networks (${enabledNetworks.length} enabled) &amp; priority Tesla Wave 1...</span>
 
           </div>
 
@@ -81592,23 +82066,79 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
       try {
 
-        // 1. If backend API is reachable, trigger live scraper pipeline
+        // 1. Trigger local backend scraper pipeline (Wave 1 foreground + Waves 2+ background)
+
+        let backendData = null;
+
+        let backendNoticeHtml = '';
 
         try {
 
-          await fetch('/api/stations/refresh-prices', {
+          const resp = await fetch('/api/stations/refresh-prices', {
 
             method: 'POST',
 
             headers: { 'Content-Type': 'application/json' },
 
-            signal: AbortSignal.timeout(60000)
+            body: JSON.stringify({
+
+              networks: enabledNetworks,
+
+              active_route_key: activeRouteKey,
+
+              origin_lat: originLat,
+
+              origin_lon: originLon,
+
+              force: false
+
+            }),
+
+            signal: AbortSignal.timeout(120000)
 
           });
 
-        } catch (_) {
+          if (resp.ok) {
 
-          // Backend not running (e.g. static viewer); load fresh database directly
+            backendData = await resp.json();
+
+            if (backendData && backendData.rate_limited) {
+
+              backendNoticeHtml = `<div class="text-[11px] text-amber-300 bg-amber-950/50 border border-amber-700/60 rounded px-2 py-1 mt-1">Akamai rate-limit reached during Tesla scraping; wait ~65-75s before retrying. Saved results have been loaded.</div>`;
+
+            }
+
+          } else if (resp.status === 501) {
+
+            backendNoticeHtml = `<div class="text-[11px] text-amber-300 bg-amber-950/50 border border-amber-700/60 rounded px-2 py-1 mt-1">Live scraping requires running locally via <b>start.bat</b> or <b>python run.py</b>. Loaded cached station prices instead.</div>`;
+
+          } else {
+
+            let errDetail = `HTTP ${resp.status}`;
+
+            try {
+
+              const errJson = await resp.json();
+
+              if (errJson && errJson.message) errDetail = errJson.message;
+
+            } catch (_) {}
+
+            backendNoticeHtml = `<div class="text-[11px] text-amber-300 bg-amber-950/50 border border-amber-700/60 rounded px-2 py-1 mt-1">Live scraper returned an error (${errDetail}). Loaded cached station prices instead.</div>`;
+
+          }
+
+        } catch (fetchErr) {
+
+          const isTimeout = fetchErr && (fetchErr.name === 'TimeoutError' || fetchErr.name === 'AbortError');
+
+          const msg = isTimeout
+
+            ? 'Live scraper timed out after 120s. Loaded latest saved station prices instead.'
+
+            : 'Local scraper backend is unreachable. Start the server via python run.py for live scraping; loaded cached prices instead.';
+
+          backendNoticeHtml = `<div class="text-[11px] text-amber-300 bg-amber-950/50 border border-amber-700/60 rounded px-2 py-1 mt-1">${msg}</div>`;
 
         }
 
@@ -81620,159 +82150,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
         const db = await loadScrapedDatabase();
 
-        let updatedCount = 0;
-
-        let unchangedCount = 0;
-
-        let verifiedCount = 0;
-
-        let changedStations = [];
-
-
-
-        let manualDb = {};
-
-        try {
-
-          manualDb = JSON.parse(localStorage.getItem('USER_MANUAL_PRICES') || '{}');
-
-        } catch (e) {}
-
-
-
-        ALL_STATIONS.forEach(s => {
-
-          const prevVerified = s.price_verified === true;
-
-          const prevOn = s.on;
-
-          const prevOff = s.off;
-
-          const prevMemOn = s.mem_on;
-
-          const prevMemOff = s.mem_off;
-
-
-
-          const res = matchStationToScrapedData(s, db);
-
-          if (res.verified) {
-
-            verifiedCount++;
-
-            // Check if price was newly established or actually changed
-
-            const isPriceChanged = !prevVerified || 
-
-              prevOn == null || 
-
-              Math.abs(prevOn - res.on) > 0.001 || 
-
-              Math.abs((prevOff != null ? prevOff : prevOn) - (res.off != null ? res.off : res.on)) > 0.001 ||
-
-              (res.mem_on != null && Math.abs((prevMemOn || 0) - res.mem_on) > 0.001);
-
-
-
-            if (isPriceChanged) {
-
-              updatedCount++;
-
-              changedStations.push({
-
-                name: s.name,
-
-                oldPrice: prevOn,
-
-                newPrice: res.on,
-
-                oldMem: prevMemOn,
-
-                newMem: res.mem_on,
-
-                isNew: !prevVerified || prevOn == null
-
-              });
-
-            } else {
-
-              unchangedCount++;
-
-            }
-
-
-
-            s.on = res.on;
-
-            s.off = res.off;
-
-            if (res.mem_on != null) s.mem_on = res.mem_on;
-
-            if (res.mem_off != null) s.mem_off = res.mem_off;
-
-            if (res.gm !== undefined) s.gm = res.gm;
-
-            if (res.gm_pct !== undefined) s.gm_pct = res.gm_pct;
-
-            if (isPilotStation(s)) {
-
-              s.gm = false;
-
-              s.gm_pct = 0.0;
-
-            }
-
-            if (res.tou_rates && res.tou_rates.length > 0) s.tou_rates = res.tou_rates;
-
-            if (res.url) s.plug = res.url;
-
-            s.price_verified = true;
-
-            s.manually_verified = false; // verified by fresh official scrape
-
-          } else if (res.blocked) {
-
-            s.price_verified = false;
-
-          } else {
-
-            // Fresh scraper did NOT find a verified rate (or it was an outlier/unverified).
-
-            // Fall back to saved manual price if user previously verified this station!
-
-            const manual = manualDb[s.id] || (s.manually_verified ? { on: s.on, off: s.off, verified_date: s.verified_date } : null);
-
-            if (manual && manual.on != null && manual.on > 0) {
-
-              s.on = manual.on;
-
-              s.off = manual.off != null ? manual.off : manual.on;
-
-              s.price_verified = true;
-
-              s.manually_verified = true;
-
-              // Crucial: preserve original verification date, NOT the timestamp of this refresh!
-
-              s.verified_date = manual.verified_date || s.verified_date || new Date().toISOString().split('T')[0];
-
-              verifiedCount++;
-
-              unchangedCount++;
-
-            } else {
-
-              s.price_verified = false;
-
-              s.on = null;
-
-              s.off = null;
-
-            }
-
-          }
-
-        });
+        const { updatedCount, unchangedCount, verifiedCount, changedStations } = _applyScrapedDbToAllStations(db);
 
 
 
@@ -81797,6 +82175,30 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
         const unverifiedCount = ALL_STATIONS.filter(s => !s.price_verified || s.on == null || s.on <= 0).length;
+
+        const bgActive = Boolean(backendData && backendData.background_active);
+
+        const bgProgressHtml = bgActive
+
+          ? `<div id="teslaBgProgress" class="mt-1.5 pt-1.5 border-t border-slate-800">
+
+              <div class="flex items-center justify-between gap-2 text-[11px] text-cyan-300">
+
+                <span class="flex items-center gap-1.5">
+
+                  <i data-lucide="loader" class="w-3 h-3 animate-spin"></i>
+
+                  Ready &mdash; Checking remaining Tesla stations in background (Wave 2/${backendData.total_waves}, ${backendData.wave1_scraped}/${backendData.total_queued} checked)...
+
+                </span>
+
+                <button type="button" onclick="cancelBackgroundPriceRefresh()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[10px] font-semibold cursor-pointer">Cancel</button>
+
+              </div>
+
+            </div>`
+
+          : '';
 
 
 
@@ -81858,7 +82260,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
                 <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
 
-                <span>Price Refresh Complete: <b>${updatedCount} station ${updatedCount === 1 ? 'price was' : 'prices were'} updated/changed</b>!</span>
+                <span>Ready &mdash; Price Refresh Complete: <b>${updatedCount} station ${updatedCount === 1 ? 'price was' : 'prices were'} updated/changed</b>!</span>
 
               </div>
 
@@ -81868,7 +82270,11 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
               </div>
 
+              ${backendNoticeHtml}
+
               ${changeDetailsHtml}
+
+              ${bgProgressHtml}
 
             `;
 
@@ -81880,21 +82286,33 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
                 <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
 
-                <span>Price Refresh Complete: <b>0 station prices changed</b> (all verified stations are already up to date)!</span>
+                <span>Ready &mdash; Price Refresh Complete: <b>0 station prices changed</b> (all verified stations are already up to date)!</span>
 
               </div>
 
               <div class="text-[11px] text-slate-300">
 
-                Checked live tariffs across Tesla Find Us, DCFC Tracker, IONNA, and Mercedes. <b>${verifiedCount} stations verified</b> (${unchangedCount} unchanged). ${unverifiedCount > 0 ? `<span class="text-amber-400 font-medium">${unverifiedCount} unverified stations listed below.</span>` : 'All stations priced.'}
+                Checked live tariffs for selected networks. <b>${verifiedCount} stations verified</b> (${unchangedCount} unchanged). ${unverifiedCount > 0 ? `<span class="text-amber-400 font-medium">${unverifiedCount} unverified stations listed below.</span>` : 'All stations priced.'}
 
               </div>
+
+              ${backendNoticeHtml}
+
+              ${bgProgressHtml}
 
             `;
 
           }
 
           if (window.lucide) lucide.createIcons();
+
+        }
+
+
+
+        if (bgActive) {
+
+          startTeslaBackgroundPoll(backendData.wave1_scraped || 0);
 
         }
 

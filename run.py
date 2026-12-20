@@ -59,7 +59,7 @@ def run_cli():
 def run_scraper():
     from pipeline.scraper import PricingScraperPipeline
     pipeline = PricingScraperPipeline()
-    asyncio.run(pipeline.run())
+    asyncio.run(pipeline.refresh_prices())
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="2025 Equinox EV Route Optimizer & Pricing Engine")
