@@ -54,6 +54,18 @@ class TeslaRequestBudget:
         now = self._prune()
         self._events.append((now, int(count)))
 
+    def try_reserve(self, count: int, limit: Optional[int] = None) -> bool:
+        """Atomically checks remaining capacity and reserves count requests if allowed."""
+        if count <= 0:
+            return True
+        cap = self.default_limit if limit is None else limit
+        now = self._prune()
+        cur_used = sum(cnt for _, cnt in self._events)
+        if cur_used + int(count) > cap:
+            return False
+        self._events.append((now, int(count)))
+        return True
+
     def used(self) -> int:
         self._prune()
         return sum(cnt for _, cnt in self._events)
@@ -3356,8 +3368,9 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
             user_data_dir: Optional[str] = None
             local_rate_limited = False
             try:
+                if not active_budget.try_reserve(1):
+                    return False, True, "budget_exhausted"
                 proc, cdp_port, user_data_dir = self._launch_chrome_cdp(chrome_exe, seed_url, headless=headless)
-                active_budget.record(1)
                 page_tab = await _wait_for_page_tab(cdp_port)
                 if not page_tab:
                     return False, False, f"Could not locate tesla.com CDP page tab on port {cdp_port} (headless={headless})"
@@ -3407,6 +3420,8 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
                                 seed_ready = True
                                 break
                         if attempt == (3 if headless else 4):
+                            if not active_budget.try_reserve(1):
+                                return False, True, "budget_exhausted"
                             mid += 1
                             await ws.send(json.dumps({
                                 "id": mid,
@@ -3420,8 +3435,9 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
                             return False, False, "seed_no_next_data"
                         logger.warning("Tesla seed page did not expose __NEXT_DATA__, proceeding with in-page fetch anyway.")
 
-                    async def fetch_batch(slugs_batch: List[str]) -> List[Dict[str, Any]]:
-                        active_budget.record(len(slugs_batch))
+                    async def fetch_batch(slugs_batch: List[str]) -> Optional[List[Dict[str, Any]]]:
+                        if not active_budget.try_reserve(len(slugs_batch)):
+                            return None
                         slugs_json = json.dumps(slugs_batch)
                         js_expr = f"""(async () => {{
                             const slugs = {slugs_json};
@@ -3454,6 +3470,10 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
                     for i in range(0, len(all_slugs), batch_size):
                         batch = all_slugs[i : i + batch_size]
                         batch_results = await fetch_batch(batch)
+                        if batch_results is None:
+                            local_rate_limited = True
+                            logger.warning("Tesla rolling request budget exhausted before batch; stopping wave early.")
+                            break
                         returned_slugs = set()
                         batch_ok = 0
                         batch_403 = 0
@@ -3515,6 +3535,10 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
                         for i in range(0, len(failed_slugs), 3):
                             retry_batch = failed_slugs[i : i + 3]
                             retry_results = await fetch_batch(retry_batch)
+                            if retry_results is None:
+                                local_rate_limited = True
+                                logger.warning("Tesla rolling request budget exhausted before retry; halting retry.")
+                                break
                             retry_403 = 0
                             for item in retry_results:
                                 sl = item.get("slug")

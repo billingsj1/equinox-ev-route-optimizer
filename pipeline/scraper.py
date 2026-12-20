@@ -37,6 +37,9 @@ INITIAL_PRICES_JSON = os.path.join(DATA_DIR, "initial_prices.json")
 SCRAPED_PRICES_JSON = os.path.join(DATA_DIR, "scraped_prices.json")
 PRICES_DB = os.path.join(DATA_DIR, "prices.db")
 
+_DB_COMMIT_LOCK = asyncio.Lock()
+_FALLBACK_PATHS: Dict[str, str] = {}
+
 
 def is_serverless_runtime() -> bool:
     """Returns True when executing in a read-only serverless environment (Vercel / AWS Lambda)."""
@@ -53,6 +56,14 @@ def is_serverless_runtime() -> bool:
         return True
 
 
+def _resolve_json_path(path: str) -> str:
+    """Returns the active path for a JSON store, preferring a prior /tmp fallback if written."""
+    fb = _FALLBACK_PATHS.get(path)
+    if fb and os.path.exists(fb):
+        return fb
+    return path
+
+
 def _safe_write_json(path: str, payload: Any) -> str:
     """Writes JSON to path, falling back to /tmp/<basename> if filesystem is read-only."""
     try:
@@ -61,13 +72,25 @@ def _safe_write_json(path: str, payload: Any) -> str:
             os.makedirs(parent, exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             json.dump(payload, f, indent=2)
+        _FALLBACK_PATHS.pop(path, None)
         return path
     except (OSError, PermissionError) as exc:
         fallback_path = os.path.join(tempfile.gettempdir(), os.path.basename(path))
         logger.warning(f"Could not write {path} ({exc}); falling back to {fallback_path}")
         with open(fallback_path, "w", encoding="utf-8") as f:
             json.dump(payload, f, indent=2)
+        _FALLBACK_PATHS[path] = fallback_path
         return fallback_path
+
+
+def _parse_utc_ts(ts: Any) -> Optional[datetime]:
+    if not ts or not isinstance(ts, str):
+        return None
+    try:
+        dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+        return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
+    except Exception:
+        return None
 
 
 def _merge_tesla_records(
@@ -76,7 +99,8 @@ def _merge_tesla_records(
 ) -> List[Dict[str, Any]]:
     """
     Merges updated Tesla records into existing_list by slug (fallback id), preserving
-    existing verified rate/TOU/last_scraped fields if an update has rate_on=None.
+    existing verified rate/TOU/last_scraped fields if an update has rate_on=None or an
+    older last_scraped timestamp than the stored record.
     """
     merged: List[Dict[str, Any]] = []
     index_by_key: Dict[str, int] = {}
@@ -102,9 +126,14 @@ def _merge_tesla_records(
             idx = index_by_key[key]
             existing = merged[idx]
             new_rec = dict(upd)
-            if (new_rec.get("rate_on") is None or new_rec.get("rate_on") <= 0) and (
-                existing.get("rate_on") is not None and existing.get("rate_on") > 0
-            ):
+
+            ex_has_rate = existing.get("rate_on") is not None and existing.get("rate_on") > 0
+            new_has_rate = new_rec.get("rate_on") is not None and new_rec.get("rate_on") > 0
+            ex_dt = _parse_utc_ts(existing.get("last_scraped"))
+            new_dt = _parse_utc_ts(new_rec.get("last_scraped"))
+            upd_is_older = bool(ex_dt and (new_dt is None or new_dt < ex_dt))
+
+            if ex_has_rate and (not new_has_rate or upd_is_older):
                 for field in ("rate_on", "rate_off", "mem_on", "mem_off", "tou_rates", "last_scraped"):
                     if field in existing:
                         new_rec[field] = existing[field]
@@ -187,16 +216,12 @@ class TeslaBackgroundRefreshManager:
                     )
                     await asyncio.sleep(wait_secs)
 
-                    scraped_db = pipeline.load_scraped_database()
-                    existing_tesla = scraped_db.get("tesla", [])
                     wave_res = await pipeline.tesla_adapter.scrape_tesla_wave(
-                        wave, existing_records=existing_tesla
+                        wave, existing_records=pipeline.load_scraped_database().get("tesla", [])
                     )
                     wave_records = wave_res.get("records") or []
                     if wave_records:
-                        scraped_db["tesla"] = _merge_tesla_records(existing_tesla, wave_records)
-                        pipeline._save_scraped_database(scraped_db)
-                        pipeline._sync_prices_from_scraped_db(scraped_db)
+                        await pipeline._commit_tesla_records(wave_records)
                         if on_wave_saved:
                             try:
                                 on_wave_saved()
@@ -360,19 +385,28 @@ class PricingScraperPipeline:
         return []
 
     def load_scraped_database(self) -> Dict[str, Any]:
-        if os.path.exists(SCRAPED_PRICES_JSON):
-            with open(SCRAPED_PRICES_JSON, "r", encoding="utf-8") as f:
+        target = _resolve_json_path(SCRAPED_PRICES_JSON)
+        if os.path.exists(target):
+            with open(target, "r", encoding="utf-8") as f:
                 return json.load(f)
         return {"dcfc": [], "ionna": [], "mercedes": [], "tesla": []}
 
     def load_existing_stations(self) -> Dict[str, Dict[str, Any]]:
         stations = {}
-        for path in [INITIAL_PRICES_JSON, PRICES_JSON]:
+        for path in [INITIAL_PRICES_JSON, _resolve_json_path(PRICES_JSON)]:
             if os.path.exists(path):
                 with open(path, "r", encoding="utf-8") as f:
                     for item in json.load(f):
                         stations[item["id"]] = item
         return stations
+
+    async def _commit_tesla_records(self, wave_records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Reloads latest DB under lock, merges wave_records safely, saves JSON mirrors & syncs prices."""
+        async with _DB_COMMIT_LOCK:
+            latest_db = self.load_scraped_database()
+            latest_db["tesla"] = _merge_tesla_records(latest_db.get("tesla", []), wave_records)
+            self._save_scraped_database(latest_db)
+            return self._sync_prices_from_scraped_db(latest_db)
 
     def reset_to_baseline(self) -> List[Dict[str, Any]]:
         baseline = self.load_baseline_stations()
@@ -872,10 +906,15 @@ class PricingScraperPipeline:
         """Targeted live verification for newly discovered Tesla Supercharger slugs."""
         clean_slugs = [str(s).strip() for s in (slugs or []) if str(s).strip()]
         if not clean_slugs:
-            return {"scraped_count": 0, "rate_limited": False, "records": [], "error": None}
+            return {"scraped_count": 0, "rate_limited": False, "records": [], "remaining_slugs": [], "error": None}
 
         scraped_db = self.load_scraped_database()
         existing_tesla = scraped_db.get("tesla", [])
+        existing_by_slug = {
+            str(r.get("slug") or "").strip().lower(): r
+            for r in existing_tesla
+            if r.get("slug")
+        }
         targets = await asyncio.to_thread(
             self.tesla_adapter.discover_corridor_site_targets,
             existing_tesla,
@@ -884,26 +923,68 @@ class PricingScraperPipeline:
         )
         found_lower = {str(t.get("slug") or "").lower() for t in targets}
         for sl in clean_slugs:
-            if sl.lower() not in found_lower:
-                targets.append({
-                    "slug": sl,
-                    "city": "",
-                    "state": "",
-                    "name": f"Tesla Supercharger - {sl}",
-                    "lat": None,
-                    "lon": None,
-                    "kw": 250,
-                    "stalls": 8,
-                    "network": "Tesla NACS",
-                })
+            sl_lower = sl.lower()
+            if sl_lower not in found_lower:
+                cached = existing_by_slug.get(sl_lower)
+                if cached:
+                    targets.append({
+                        "slug": cached.get("slug") or sl,
+                        "city": cached.get("city", ""),
+                        "state": cached.get("state", ""),
+                        "name": cached.get("name", f"Tesla Supercharger - {sl}"),
+                        "lat": cached.get("lat"),
+                        "lon": cached.get("lon"),
+                        "kw": cached.get("power_kw", 250),
+                        "stalls": cached.get("stalls", 8),
+                        "network": cached.get("network", "Tesla NACS"),
+                    })
+                else:
+                    targets.append({
+                        "slug": sl,
+                        "city": "",
+                        "state": "",
+                        "name": f"Tesla Supercharger - {sl}",
+                        "lat": None,
+                        "lon": None,
+                        "kw": 250,
+                        "stalls": 8,
+                        "network": "Tesla NACS",
+                    })
 
-        wave_res = await self.tesla_adapter.scrape_tesla_wave(targets, existing_records=existing_tesla)
-        wave_records = wave_res.get("records") or []
-        if wave_records:
-            scraped_db["tesla"] = _merge_tesla_records(existing_tesla, wave_records)
-            self._save_scraped_database(scraped_db)
-            self._sync_prices_from_scraped_db(scraped_db)
-        return wave_res
+        all_records: List[Dict[str, Any]] = []
+        total_scraped = 0
+        rate_limited = False
+        error_msg: Optional[str] = None
+        remaining_slugs: List[str] = []
+
+        for start in range(0, len(targets), TESLA_WAVE_SIZE):
+            chunk = targets[start : start + TESLA_WAVE_SIZE]
+            # Respect shared budget between consecutive targeted waves
+            if start > 0:
+                budget_wait = TESLA_REQUEST_BUDGET.seconds_until_available(min_needed=min(len(chunk) + 1, TESLA_WAVE_SIZE))
+                if budget_wait > 0:
+                    remaining_slugs = [t["slug"] for t in targets[start:]]
+                    rate_limited = True
+                    break
+            wave_res = await self.tesla_adapter.scrape_tesla_wave(chunk, existing_records=existing_tesla)
+            wave_records = wave_res.get("records") or []
+            total_scraped += int(wave_res.get("scraped_count") or 0)
+            error_msg = wave_res.get("error") or error_msg
+            if wave_records:
+                all_records.extend(wave_records)
+                await self._commit_tesla_records(wave_records)
+            if wave_res.get("rate_limited"):
+                rate_limited = True
+                remaining_slugs = [t["slug"] for t in targets[start + TESLA_WAVE_SIZE :]]
+                break
+
+        return {
+            "scraped_count": total_scraped,
+            "rate_limited": rate_limited,
+            "records": all_records,
+            "remaining_slugs": remaining_slugs,
+            "error": error_msg,
+        }
 
     async def refresh_prices_wave1(
         self,
@@ -956,7 +1037,7 @@ class PricingScraperPipeline:
                         logger.info(f"Waiting {wait_s:.1f}s for rolling Tesla Akamai budget before Wave 1...")
                         await asyncio.sleep(wait_s)
                     budget_rem = TESLA_REQUEST_BUDGET.remaining(TESLA_WAVE_SIZE)
-                wave1_cap = max(1, min(TESLA_WAVE_SIZE, budget_rem))
+                wave1_cap = max(1, min(TESLA_WAVE_SIZE, max(1, budget_rem - 1)))
                 wave1 = flat_targets[:wave1_cap]
                 leftover = flat_targets[wave1_cap:]
                 remaining_waves = [
@@ -974,10 +1055,34 @@ class PricingScraperPipeline:
                 rate_limited = bool(wave_res.get("rate_limited"))
                 error_msg = wave_res.get("error")
                 if wave_records:
-                    scraped_db["tesla"] = _merge_tesla_records(existing_tesla, wave_records)
+                    async with _DB_COMMIT_LOCK:
+                        latest_db = self.load_scraped_database()
+                        latest_db["dcfc"] = scraped_db.get("dcfc", latest_db.get("dcfc", []))
+                        latest_db["ionna"] = scraped_db.get("ionna", latest_db.get("ionna", []))
+                        latest_db["mercedes"] = scraped_db.get("mercedes", latest_db.get("mercedes", []))
+                        latest_db["tesla"] = _merge_tesla_records(latest_db.get("tesla", []), wave_records)
+                        self._save_scraped_database(latest_db)
+                        final_list = self._sync_prices_from_scraped_db(latest_db)
+                    return {
+                        "stations": final_list,
+                        "remaining_waves": remaining_waves,
+                        "wave1_scraped": wave1_scraped,
+                        "total_queued": total_queued,
+                        "total_waves": total_waves,
+                        "rate_limited": rate_limited,
+                        "error": error_msg,
+                    }
 
-        self._save_scraped_database(scraped_db)
-        final_list = self._sync_prices_from_scraped_db(scraped_db)
+        async with _DB_COMMIT_LOCK:
+            latest_db = self.load_scraped_database()
+            if plan["run_dcfc"] and scraped_db.get("dcfc"):
+                latest_db["dcfc"] = scraped_db["dcfc"]
+            if plan["run_ionna"] and scraped_db.get("ionna"):
+                latest_db["ionna"] = scraped_db["ionna"]
+            if plan["run_mercedes"] and scraped_db.get("mercedes"):
+                latest_db["mercedes"] = scraped_db["mercedes"]
+            self._save_scraped_database(latest_db)
+            final_list = self._sync_prices_from_scraped_db(latest_db)
         return {
             "stations": final_list,
             "remaining_waves": remaining_waves,

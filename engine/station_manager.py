@@ -61,6 +61,7 @@ class StationManager:
         else:
             raw_stations = []
 
+        loaded_stations: List[ChargingStation] = []
         for item in raw_stations:
             connectors = item.get("connectors", [])
             power_kw = float(item.get("power_kw", 0.0))
@@ -74,7 +75,7 @@ class StationManager:
                 mem_off = item.get("membership_rate_off_peak", off_peak)
                 mem_on = item.get("membership_rate_on_peak", on_peak)
 
-                self.stations.append(ChargingStation(
+                loaded_stations.append(ChargingStation(
                     id=item.get("id"),
                     name=item.get("name"),
                     network=item.get("network"),
@@ -94,6 +95,7 @@ class StationManager:
                     session_fee=float(item.get("session_fee", 0.0)),
                     plugshare_url=item.get("plugshare_url", "")
                 ))
+        self.stations = loaded_stations
 
     def get_effective_rate(
         self,

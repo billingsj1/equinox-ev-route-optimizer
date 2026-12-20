@@ -81650,9 +81650,15 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
     let _teslaBgPollTimer = null;
 
+    let _teslaBgPollRunId = 0;
+
+    let _teslaBgLastScrapedCount = 0;
+
 
 
     function stopTeslaBackgroundPoll() {
+
+      _teslaBgPollRunId++;
 
       if (_teslaBgPollTimer) {
 
@@ -81702,8 +81708,6 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
     async function cancelBackgroundPriceRefresh() {
 
-      stopTeslaBackgroundPoll();
-
       const bgEl = document.getElementById('teslaBgProgress');
 
       if (bgEl) {
@@ -81714,11 +81718,47 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
       try {
 
-        await fetch('/api/stations/refresh-cancel', { method: 'POST', signal: AbortSignal.timeout(10000) });
+        const resp = await fetch('/api/stations/refresh-cancel', { method: 'POST', signal: AbortSignal.timeout(10000) });
+
+        if (!resp.ok) {
+
+          throw new Error(`HTTP ${resp.status}`);
+
+        }
+
+        stopTeslaBackgroundPoll();
+
+        // Reload saved database so any wave committed between polls is reflected in the UI
+
+        SCRAPED_DATABASE = null;
+
+        const freshDb = await loadScrapedDatabase();
+
+        if (freshDb) {
+
+          _applyScrapedDbToAllStations(freshDb);
+
+          saveStationsToStorage();
+
+          updateStationManagerBadge();
+
+          try { renderUnverifiedStations(); } catch (_) {}
+
+          try {
+
+            if (activeRoutesData && activeRoutesData.length > 0) {
+
+              await recomputeCurrentRoute();
+
+            }
+
+          } catch (_) {}
+
+        }
 
         if (bgEl) {
 
-          bgEl.innerHTML = `<span class="text-slate-300">Background Tesla refresh cancelled (all completed waves remain saved).</span>`;
+          bgEl.innerHTML = `<span class="text-slate-300">Background Tesla refresh cancelled (all completed waves remain saved &amp; loaded).</span>`;
 
         }
 
@@ -81726,7 +81766,23 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
         if (bgEl) {
 
-          bgEl.innerHTML = `<span class="text-amber-300">Could not reach local backend to cancel (${err.message || err}).</span>`;
+          bgEl.innerHTML = `
+
+            <div class="flex items-center justify-between gap-2 text-[11px] text-amber-300">
+
+              <span>Could not cancel background refresh (${err.message || err}); polling continues.</span>
+
+              <button type="button" onclick="cancelBackgroundPriceRefresh()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[10px] font-semibold cursor-pointer">Retry Cancel</button>
+
+            </div>
+
+          `;
+
+        }
+
+        if (!_teslaBgPollTimer) {
+
+          startTeslaBackgroundPoll(_teslaBgLastScrapedCount);
 
         }
 
@@ -81894,7 +81950,11 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
       stopTeslaBackgroundPoll();
 
-      let lastScrapedCount = initialScrapedCount || 0;
+      const runId = _teslaBgPollRunId;
+
+      _teslaBgLastScrapedCount = initialScrapedCount || 0;
+
+      let reloadPending = false;
 
 
 
@@ -81906,9 +81966,13 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
           const resp = await fetch('/api/stations/refresh-status', { signal: AbortSignal.timeout(8000) });
 
+          if (runId !== _teslaBgPollRunId) return;
+
           if (!resp.ok) return;
 
           const status = await resp.json();
+
+          if (runId !== _teslaBgPollRunId) return;
 
           if (status.serverless) {
 
@@ -81920,13 +81984,21 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
 
-          if (status.scraped_so_far > lastScrapedCount) {
+          if (status.scraped_so_far > _teslaBgLastScrapedCount) {
 
-            lastScrapedCount = status.scraped_so_far;
+            reloadPending = true;
+
+          }
+
+
+
+          if (reloadPending) {
 
             SCRAPED_DATABASE = null;
 
             const freshDb = await loadScrapedDatabase();
+
+            if (runId !== _teslaBgPollRunId) return;
 
             if (freshDb) {
 
@@ -81938,11 +82010,29 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
               try { renderUnverifiedStations(); } catch (_) {}
 
+              try {
+
+                if (activeRoutesData && activeRoutesData.length > 0) {
+
+                  await recomputeCurrentRoute();
+
+                }
+
+              } catch (_) {}
+
+              if (runId !== _teslaBgPollRunId) return;
+
+              _teslaBgLastScrapedCount = status.scraped_so_far;
+
+              reloadPending = false;
+
             }
 
           }
 
 
+
+          if (runId !== _teslaBgPollRunId) return;
 
           if (status.active) {
 
@@ -81971,6 +82061,10 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             }
 
           } else {
+
+            // Keep polling if a final saved wave still failed to reload
+
+            if (reloadPending) return;
 
             stopTeslaBackgroundPoll();
 

@@ -364,7 +364,9 @@ from pipeline.scraper import (
     is_serverless_runtime,
 )
 
+import asyncio
 bg_refresh_manager = TeslaBackgroundRefreshManager()
+_refresh_admission_lock = asyncio.Lock()
 
 class UpdatePriceRequest(BaseModel):
     station_id: str
@@ -402,27 +404,28 @@ async def refresh_prices(req: Optional[RefreshPricesRequest] = None):
         return JSONResponse(status_code=501, content=_SERVERLESS_UNSUPPORTED_PAYLOAD)
 
     body = req or RefreshPricesRequest()
-    await bg_refresh_manager.cancel()
-    pipeline = PricingScraperPipeline()
-    result = await pipeline.refresh_prices_wave1(
-        networks=body.networks,
-        active_route_key=body.active_route_key,
-        origin_coords=(body.origin_lat, body.origin_lon),
-        force=body.force,
-    )
-    station_manager.load_stations()
-
-    remaining_waves = result.get("remaining_waves") or []
-    background_active = bool(remaining_waves) and not bool(result.get("rate_limited"))
-    if background_active:
-        bg_refresh_manager.start_remaining_waves(
-            pipeline=pipeline,
-            remaining_waves=remaining_waves,
-            wave1_scraped=int(result.get("wave1_scraped") or 0),
-            total_queued=int(result.get("total_queued") or 0),
-            total_waves=int(result.get("total_waves") or 1),
-            on_wave_saved=station_manager.load_stations,
+    async with _refresh_admission_lock:
+        await bg_refresh_manager.cancel()
+        pipeline = PricingScraperPipeline()
+        result = await pipeline.refresh_prices_wave1(
+            networks=body.networks,
+            active_route_key=body.active_route_key,
+            origin_coords=(body.origin_lat, body.origin_lon),
+            force=body.force,
         )
+        station_manager.load_stations()
+
+        remaining_waves = result.get("remaining_waves") or []
+        background_active = bool(remaining_waves) and not bool(result.get("rate_limited"))
+        if background_active:
+            bg_refresh_manager.start_remaining_waves(
+                pipeline=pipeline,
+                remaining_waves=remaining_waves,
+                wave1_scraped=int(result.get("wave1_scraped") or 0),
+                total_queued=int(result.get("total_queued") or 0),
+                total_waves=int(result.get("total_waves") or 1),
+                on_wave_saved=station_manager.load_stations,
+            )
 
     stations = result.get("stations") or []
     return {
