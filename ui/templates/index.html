@@ -74855,18 +74855,25 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           parent: null,
           has_decamilla: false,
           is_decamilla: false,
-          last_feed_time_hrs: initialLastFeedTimeHrs
+          last_feed_time_hrs: initialLastFeedTimeHrs,
+          ea_savings: 0.0,
+          tesla_savings: 0.0
         }];
 
         const paretoFrontier = {};
         const destFrontier = [];
 
-        const totalCorridorSearches = totalPairs * Math.max(1, totalRoutes);
-        const currentSearchIdx = (pairIndex * totalRoutes) + routeIndex;
+        const safeTotalRoutes = Math.max(1, totalRoutes || 1);
+        const safeTotalPairs = Math.max(1, totalPairs || 1);
+        const safePairIndex = (typeof pairIndex === 'number' && !isNaN(pairIndex)) ? pairIndex : 0;
+        const safeRouteIndex = (typeof routeIndex === 'number' && !isNaN(routeIndex)) ? routeIndex : 0;
+        const totalCorridorSearches = safeTotalPairs * safeTotalRoutes;
+        const currentSearchIdx = (safePairIndex * safeTotalRoutes) + safeRouteIndex;
         const corridorStartPct = 5 + (currentSearchIdx / totalCorridorSearches) * 75;
         const corridorEndPct = 5 + ((currentSearchIdx + 1) / totalCorridorSearches) * 75;
         const corridorSpan = corridorEndPct - corridorStartPct;
         let lastReportedPct = Math.floor(corridorStartPct);
+        let lastReportedProgressStep = 0;
         let maxExploredMile = 0.0;
         let iters = 0;
         let maxQueueLen = queue.length;
@@ -74881,11 +74888,13 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             if (curr.mile > maxExploredMile) maxExploredMile = curr.mile;
             const mileProgress = Math.min(1.0, maxExploredMile / Math.max(1.0, total_miles));
             const currentPct = Math.floor(corridorStartPct + mileProgress * corridorSpan);
-            if (currentPct > lastReportedPct) {
-              lastReportedPct = currentPct;
+            const progressStep = Math.floor(mileProgress * 20);
+            if (currentPct > lastReportedPct || progressStep > lastReportedProgressStep) {
+              lastReportedPct = Math.max(lastReportedPct, currentPct);
+              lastReportedProgressStep = Math.max(lastReportedProgressStep, progressStep);
               if (onProgress) {
-                const rName = route.name || route.id || ('Route ' + (routeIndex + 1));
-                onProgress(currentPct, `Exploring State Tree: Route ${routeIndex + 1}/${totalRoutes} (${rName})...`, mileProgress);
+                const rName = route.name || route.id || ('Route ' + (safeRouteIndex + 1));
+                onProgress(currentPct, `Exploring State Tree: Route ${safeRouteIndex + 1}/${safeTotalRoutes} (${rName})...`, mileProgress);
               }
             }
           }
@@ -74896,31 +74905,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             const lbTotalTime = curr.drive_hrs + curr.ch_hrs + minRemainingDriveHrs;
             // Admissible lower bound on emitted total_cost: subtract max possible Auto-ROI EA/Tesla savings
             // accrued so far (without adding membership fees) since future stops can only add >= 0 net cost and tolls >= 0.
-            let potentialAutoRoiSavings = 0.0;
-            let lbNode = curr;
-            let lbTimeFromStart = curr.drive_hrs + curr.ch_hrs;
-            while (lbNode && lbNode.stationIdx >= 0) {
-              const lbSt = routeStations[lbNode.stationIdx];
-              if (lbSt && !lbNode.is_decamilla && lbNode.added_kwh > 0) {
-                const depClockDec = departure_hours + lbTimeFromStart;
-                const arrClockDec = depClockDec - ((lbNode.stop_mins || 0) / 60.0);
-                if (!has_ea_preowned && lbSt.ea_pass) {
-                  potentialAutoRoiSavings += lbNode.added_kwh * (lbSt.on * 0.25);
-                }
-                if (!has_tesla_preowned && isTeslaNetwork(lbSt.network)) {
-                  const nonMem = resolveStationTariff(lbSt, arrClockDec, false);
-                  const mem = resolveStationTariff(lbSt, arrClockDec, true);
-                  if (nonMem.rate > mem.rate) {
-                    potentialAutoRoiSavings += lbNode.added_kwh * (nonMem.rate - mem.rate);
-                  }
-                }
-              }
-              if (lbNode.parent) {
-                const legDur = (lbNode.drive_hrs - lbNode.parent.drive_hrs) + (lbNode.ch_hrs - lbNode.parent.ch_hrs);
-                lbTimeFromStart -= legDur;
-              }
-              lbNode = lbNode.parent;
-            }
+            const potentialAutoRoiSavings = (curr.ea_savings || 0.0) + (curr.tesla_savings || 0.0);
             const lbTotalCost = Math.max(0.0, (curr.ch_cost || 0.0) - potentialAutoRoiSavings);
 
             let dominatedByDest = false;
@@ -74964,27 +74949,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                   const destTollObj = resolveCandidateToll(route.origin, route.destination, route, destStops, has_ezpass, tollOptions);
                   const destToll = (destTollObj && destTollObj.total != null) ? destTollObj.total : (route.toll || 0.0);
                   // Compute exact emitted total_cost (including Auto-ROI EA/Tesla activation, fees, and toll)
-                  let eaGrossSavings = 0.0;
-                  let teslaGrossSavings = 0.0;
-                  let cumTimeDest = 0.0;
-                  for (let sIdx = 0; sIdx < destStops.length; sIdx++) {
-                    const sp = destStops[sIdx];
-                    cumTimeDest += sp.leg_drive_hrs;
-                    const arrClockDec = departure_hours + cumTimeDest;
-                    if (!sp.is_decamilla && sp.station) {
-                      if (!has_ea_preowned && sp.station.ea_pass) {
-                        eaGrossSavings += sp.added_kwh * (sp.station.on * 0.25);
-                      }
-                      if (!has_tesla_preowned && isTeslaNetwork(sp.station.network)) {
-                        const nonMem = resolveStationTariff(sp.station, arrClockDec, false);
-                        const mem = resolveStationTariff(sp.station, arrClockDec, true);
-                        if (nonMem.rate > mem.rate) {
-                          teslaGrossSavings += sp.added_kwh * (nonMem.rate - mem.rate);
-                        }
-                      }
-                    }
-                    cumTimeDest += (sp.mins / 60.0);
-                  }
+                  const eaGrossSavings = curr.ea_savings || 0.0;
+                  const teslaGrossSavings = curr.tesla_savings || 0.0;
                   const eaNetDelta = (!has_ea_preowned && eaGrossSavings >= 3.50) ? (eaGrossSavings - 3.50) : 0.0;
                   const teslaNetDelta = (!has_tesla_preowned && teslaGrossSavings >= 6.50) ? (teslaGrossSavings - 6.50) : 0.0;
                   const total_cost = Math.max(0.0, (curr.ch_cost || 0.0) - eaNetDelta - teslaNetDelta) + Math.max(0.0, destToll);
@@ -75124,7 +75090,9 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 parent: curr,
                 has_decamilla: true,
                 is_decamilla: true,
-                last_feed_time_hrs: next_feed_time_hrs
+                last_feed_time_hrs: next_feed_time_hrs,
+                ea_savings: curr.ea_savings || 0.0,
+                tesla_savings: curr.tesla_savings || 0.0
               });
               continue;
             }
@@ -75147,12 +75115,23 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
               rate = dynRate;
             }
 
+            const stEaGrossUnit = (!has_ea_preowned && st.ea_pass) ? (st.on * 0.25) : 0.0;
+            let stTeslaGrossUnit = 0.0;
+            if (!has_tesla_preowned && isTeslaNetwork(st.network)) {
+              const nonMemT = resolveStationTariff(st, arr_clock_hours, false);
+              const memT = resolveStationTariff(st, arr_clock_hours, true);
+              if (nonMemT.rate > memT.rate) {
+                stTeslaGrossUnit = nonMemT.rate - memT.rate;
+              }
+            }
+
             const targetsToTry = [];
-            const seenTargets = new Set();
             function addTarget(t) {
               const clamped = Math.round(Math.min(0.90, Math.max(arr_soc + 0.02, t)) * 100) / 100;
-              if (clamped > arr_soc + 0.015 && !seenTargets.has(clamped)) {
-                seenTargets.add(clamped);
+              if (clamped > arr_soc + 0.015) {
+                for (let k = 0; k < targetsToTry.length; k++) {
+                  if (targetsToTry[k] === clamped) return;
+                }
                 targetsToTry.push(clamped);
               }
             }
@@ -75325,7 +75304,9 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 parent: curr,
                 has_decamilla: curr.has_decamilla,
                 is_decamilla: false,
-                last_feed_time_hrs: next_feed_time_hrs
+                last_feed_time_hrs: next_feed_time_hrs,
+                ea_savings: (curr.ea_savings || 0.0) + (ch.added_kwh * stEaGrossUnit),
+                tesla_savings: (curr.tesla_savings || 0.0) + (ch.added_kwh * stTeslaGrossUnit)
               });
             }
           }
@@ -75654,12 +75635,13 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             let sumProg = 0.0;
             for (let t = 0; t < totalTasks; t++) sumProg += taskProgress[t];
             const avgProg = sumProg / totalTasks;
-            const globalPct = Math.floor(5 + avgProg * 75);
+            const globalPct = Math.floor(5 + avgProg * 67);
             const activeCount = Math.min(maxWorkers, totalTasks - completedTasks);
             updateCalcProgress(globalPct, 'Exploring State Tree: ' + activeCount + ' workers active (' + completedTasks + '/' + totalTasks + ' completed)...');
           }
 
           try {
+            reportGlobalProgress();
             await new Promise((resolve, reject) => {
               for (let wId = 0; wId < maxWorkers; wId++) {
                 const worker = new Worker(workerUrl);
