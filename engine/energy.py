@@ -61,7 +61,8 @@ class EnergySimulator:
         segment: RouteSegment,
         weather: WeatherConditions,
         payload: PayloadConfig,
-        profile: DrivingProfile
+        profile: DrivingProfile,
+        preheated: bool = True
     ) -> Dict[str, Any]:
         """
         Simulates energy consumption (kWh) and duration (seconds) over a single route segment.
@@ -134,7 +135,7 @@ class EnergySimulator:
         total_aux_kwh = (base_aux_kw + hvac_kw) * duration_hours
 
         # Cold temperature battery internal efficiency penalty
-        battery_eff_factor = weather.get_battery_temp_efficiency_factor()
+        battery_eff_factor = weather.get_battery_temp_efficiency_factor(preheated=preheated)
         gross_traction_kwh = traction_battery_kwh / battery_eff_factor if traction_battery_kwh > 0 else traction_battery_kwh
 
         total_energy_kwh = gross_traction_kwh + total_aux_kwh
@@ -157,7 +158,8 @@ class EnergySimulator:
         weather: WeatherConditions,
         payload: PayloadConfig,
         profile: DrivingProfile,
-        initial_soc: float = 1.00
+        initial_soc: float = 1.00,
+        preheated: bool = True
     ) -> Dict[str, Any]:
         """
         Simulates an entire sequence of segments without charging stops,
@@ -172,7 +174,7 @@ class EnergySimulator:
         segment_results = []
 
         for seg in segments:
-            res = self.simulate_segment(seg, weather, payload, profile)
+            res = self.simulate_segment(seg, weather, payload, profile, preheated=preheated)
             segment_results.append(res)
             
             total_dist_miles += res["distance_miles"]

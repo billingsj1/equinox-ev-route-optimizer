@@ -66647,6 +66647,9 @@
 
 
         let tractive_planar_kwh = 0.0;
+        const elevSubSegs = [];
+        const step_road_cond = (smartWp && smartWp.road_condition) ? smartWp.road_condition : road_cond;
+        const step_regen_eff = (step_road_cond === "snow_slush" || step_road_cond === "ice" || step_road_cond === "snow_ice") ? 0.65 : 0.85;
         if (elevProf && elevProf.length >= 2) {
           const mStart = cum_m;
           const mEnd = cum_m + step_len;
@@ -66671,13 +66674,16 @@
               const theta = Math.atan2(dh_m, Math.max(1.0, ds_m));
               const f_grade = total_mass_kg * 9.80665 * Math.sin(theta);
               const f_net = f_aero + (f_rr * Math.cos(theta)) + f_cornering + f_grade;
+              let sub_tractive_kwh = 0.0;
               if (f_net >= 0.0) {
-                tractive_planar_kwh += (f_net * ds_m) / 3.6e6 / 0.92;
+                sub_tractive_kwh = (f_net * ds_m) / 3.6e6 / 0.92;
               } else {
                 const sub_hours = subLenMi / Math.max(10.0, target_mph);
                 const regen_kw = Math.min(70.0, Math.abs(((f_net * ds_m) / 3.6e6) / Math.max(1e-6, sub_hours)));
-                tractive_planar_kwh -= regen_kw * sub_hours * regen_eff;
+                sub_tractive_kwh = -(regen_kw * sub_hours * step_regen_eff);
               }
+              tractive_planar_kwh += sub_tractive_kwh;
+              elevSubSegs.push([subLenMi, sub_tractive_kwh]);
             }
             prevM = nextM;
             prevE = nextE;
@@ -66795,7 +66801,7 @@
 
         let batt_eff = 1.0;
 
-        if (smartWp && smartWp.battery_eff_factor != null && preheated) {
+        if (smartWp && smartWp.battery_eff_factor != null && preheated && smartWp.battery_preheated === true) {
 
           batt_eff = smartWp.battery_eff_factor;
 
@@ -66803,7 +66809,7 @@
 
           const effPackTemp = preheated
             ? Math.max(50.0, effective_temp)
-            : Math.min(50.0, effective_temp + (cum_m * 0.45));
+            : Math.max(effective_temp, Math.min(50.0, effective_temp + (cum_m * 0.45)));
 
           if (effPackTemp >= 55.0) batt_eff = 1.0;
 
@@ -66817,57 +66823,69 @@
 
 
 
-        const slice_total_kwh = ((tractive_planar_kwh + kinetic_kwh) / (tractive_planar_kwh >= 0 ? batt_eff : 1.0)) + aux_kwh;
-
-
-
         const step_tot_ff_hours = slice_ff_hours + (idle_hours * 0.25) + maneuver_delay_hours;
 
         const step_tot_delay_hours = slice_delay_hours + traffic_delay_hours;
 
+        if (elevSubSegs.length > 0) {
+          for (let ei = 0; ei < elevSubSegs.length; ei++) {
+            const subLen = elevSubSegs[ei][0];
+            const subTractive = elevSubSegs[ei][1];
+            const frac = subLen / step_len;
+            const subHours = frac * step_tot_hours;
+            const subFfHours = frac * step_tot_ff_hours;
+            const subDelayHours = frac * step_tot_delay_hours;
+            const subKinetic = frac * kinetic_kwh;
+            const subAux = frac * aux_kwh;
+            const subKwh = ((subTractive + subKinetic) / (subTractive >= 0 ? batt_eff : 1.0)) + subAux;
 
+            cum_m += subLen;
+            cum_h += subHours;
+            cum_ff_h += subFfHours;
+            cum_delay_h += subDelayHours;
+            cum_k += subKwh;
+            cum_w_spd += (target_mph * subLen);
 
-        cum_m += step_len;
+            records.push({
+              mile: cum_m,
+              cum_hours: cum_h,
+              cum_free_flow_hours: cum_ff_h,
+              cum_delay_hours: cum_delay_h,
+              cum_kwh: cum_k,
+              cum_weighted_spd: cum_w_spd,
+              step_len: subLen,
+              step_hours: subHours,
+              step_free_flow_hours: subFfHours,
+              step_delay_hours: subDelayHours,
+              step_kwh: subKwh,
+              step_speed: target_mph
+            });
+          }
+        } else {
+          const slice_total_kwh = ((tractive_planar_kwh + kinetic_kwh) / (tractive_planar_kwh >= 0 ? batt_eff : 1.0)) + aux_kwh;
 
-        cum_h += step_tot_hours;
+          cum_m += step_len;
+          cum_h += step_tot_hours;
+          cum_ff_h += step_tot_ff_hours;
+          cum_delay_h += step_tot_delay_hours;
+          cum_k += slice_total_kwh;
+          cum_w_spd += (target_mph * step_len);
 
-        cum_ff_h += step_tot_ff_hours;
-
-        cum_delay_h += step_tot_delay_hours;
-
-        cum_k += slice_total_kwh;
-
-        cum_w_spd += (target_mph * step_len);
-
-
-
-        records.push({
-
-          mile: cum_m,
-
-          cum_hours: cum_h,
-
-          cum_free_flow_hours: cum_ff_h,
-
-          cum_delay_hours: cum_delay_h,
-
-          cum_kwh: cum_k,
-
-          cum_weighted_spd: cum_w_spd,
-
-          step_len: step_len,
-
-          step_hours: step_tot_hours,
-
-          step_free_flow_hours: step_tot_ff_hours,
-
-          step_delay_hours: step_tot_delay_hours,
-
-          step_kwh: slice_total_kwh,
-
-          step_speed: target_mph
-
-        });
+          records.push({
+            mile: cum_m,
+            cum_hours: cum_h,
+            cum_free_flow_hours: cum_ff_h,
+            cum_delay_hours: cum_delay_h,
+            cum_kwh: cum_k,
+            cum_weighted_spd: cum_w_spd,
+            step_len: step_len,
+            step_hours: step_tot_hours,
+            step_free_flow_hours: step_tot_ff_hours,
+            step_delay_hours: step_tot_delay_hours,
+            step_kwh: slice_total_kwh,
+            step_speed: target_mph
+          });
+        }
 
       }
 
@@ -66985,7 +67003,7 @@
 
         traffic_delay_mins: delay_mins,
 
-        kwh: Math.max(0.0, p1.k - p0.k),
+        kwh: p1.k - p0.k,
 
         target_mph: (p1.w - p0.w) / d_mi
 
@@ -68440,7 +68458,7 @@
             ? document.getElementById('scheduledDeparturePreheat').checked
             : true;
 
-          const effPackTempWp = isPreheatedWp ? Math.max(50.0, tempF) : Math.min(50.0, tempF + (t.dist_mi * 0.45));
+          const effPackTempWp = isPreheatedWp ? Math.max(50.0, tempF) : Math.max(tempF, Math.min(50.0, tempF + (t.dist_mi * 0.45)));
 
           let battEff = 1.0;
 
@@ -68530,7 +68548,9 @@
 
             hvac_power_kw: Math.round(hvacKw * 100) / 100,
 
-            battery_eff_factor: Math.round(battEff * 100) / 100
+            battery_eff_factor: Math.round(battEff * 100) / 100,
+
+            battery_preheated: isPreheatedWp
 
           });
 
@@ -74931,16 +74951,6 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 const total_leg_hrs = destLegSim.hours + halfDetourBackHours;
                 const total_leg_mins = total_leg_hrs * 60.0;
                 let leg_to_dest_kwh = total_leg_energy;
-              if (curr.stationIdx >= 0 && curr.pack_temp_f > temp_f && temp_f < 55.0) {
-                const arrAmb = temp_f;
-                const arrPack = arrAmb + (curr.pack_temp_f - arrAmb) * Math.exp(-total_leg_hrs / 3.5);
-                const avgPack = (curr.pack_temp_f + arrPack) / 2.0;
-                if (avgPack > 55.0) {
-                  const deltaT = Math.min(avgPack, 75.0) - Math.max(temp_f, 32.0);
-                  const efficiencyGain = Math.min(0.06, deltaT * 0.0018);
-                  leg_to_dest_kwh *= (1.0 - efficiencyGain);
-                }
-              }
               const final_soc = curr.soc - (leg_to_dest_kwh / 85.0);
 
                 const reachesDest = (final_soc >= (target_arrival_soc - 0.015)) && (final_soc >= min_buffer_soc);
@@ -75059,14 +75069,6 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           }
 
           let adjusted_leg_kwh = main_leg_energy;
-          if (curr.stationIdx >= 0 && curr.pack_temp_f > legAmbientTemp && legAmbientTemp < 55.0) {
-            const avgPack = (curr.pack_temp_f + arrPackTemp) / 2.0;
-            if (avgPack > 55.0) {
-              const deltaT = Math.min(avgPack, 75.0) - Math.max(legAmbientTemp, 32.0);
-              const efficiencyGain = Math.min(0.06, deltaT * 0.0018);
-              adjusted_leg_kwh *= (1.0 - efficiencyGain);
-            }
-          }
 
           const total_leg_energy = adjusted_leg_kwh + halfDetourOriginEnergy + halfDetourDestEnergy + precond_kwh + (curr.stationIdx === -1 ? coldCabinWarmupKwh : 0.0);
             const total_leg_hrs = main_leg_hrs + halfDetourOriginHours + halfDetourDestHours;
@@ -76692,20 +76694,6 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
           let adjusted_leg_kwh = legSim.kwh;
 
-          if (idx > 0 && currentPack > arrAmb && arrAmb < 55.0) {
-
-            const avgPack = (currentPack + arrPack) / 2.0;
-
-            const coldEff = (arrAmb < 32.0) ? Math.max(0.78, 0.90 - ((32.0 - arrAmb) * 0.0045)) : (0.90 + ((arrAmb - 32.0) / 23.0) * 0.10);
-
-            const warmEff = (avgPack >= 55.0) ? 1.0 : ((avgPack < 32.0) ? Math.max(0.78, 0.90 - ((32.0 - avgPack) * 0.0045)) : (0.90 + ((avgPack - 32.0) / 23.0) * 0.10));
-
-            if (warmEff > coldEff) adjusted_leg_kwh *= (coldEff / warmEff);
-
-          }
-
-
-
           const legWarmup = (idx === 0) ? coldCabinWarmupKwh : 0.0;
 
           current_soc -= ((adjusted_leg_kwh + legWarmup) / 85.0);
@@ -76919,28 +76907,6 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
         let final_leg_kwh = finalLegSim.kwh;
-
-        if (cand.stops.length > 0 && pack_temp > temp_f && temp_f < 55.0) {
-
-          const arrAmb = (window.activeWeatherReport && window.activeWeatherReport.waypoints && window.activeWeatherReport.waypoints.length > 0)
-
-            ? (window.activeWeatherReport.waypoints[window.activeWeatherReport.waypoints.length - 1].ambient_temp_f || temp_f)
-
-            : temp_f;
-
-          const arrPack = arrAmb + (pack_temp - arrAmb) * Math.exp(-finalLegSim.hours / 3.5);
-
-          const avgPack = (pack_temp + arrPack) / 2.0;
-
-          const coldEff = (arrAmb < 32.0) ? Math.max(0.78, 0.90 - ((32.0 - arrAmb) * 0.0045)) : (0.90 + ((arrAmb - 32.0) / 23.0) * 0.10);
-
-          const warmEff = (avgPack >= 55.0) ? 1.0 : ((avgPack < 32.0) ? Math.max(0.78, 0.90 - ((32.0 - avgPack) * 0.0045)) : (0.90 + ((avgPack - 32.0) / 23.0) * 0.10));
-
-          if (warmEff > coldEff) final_leg_kwh *= (coldEff / warmEff);
-
-        }
-
-
 
         current_soc -= ((final_leg_kwh + (cand.stops.length === 0 ? coldCabinWarmupKwh : 0.0)) / 85.0);
 

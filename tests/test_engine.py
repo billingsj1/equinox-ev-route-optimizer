@@ -225,5 +225,28 @@ class TestEquinoxOptimizer(unittest.TestCase):
         hill_kwh = sim.simulate_full_route(hill_segs, weather, payload, profile)["total_energy_kwh"]
         self.assertLess(abs(hill_kwh - flat_kwh), 0.1)
 
+    def test_optimizer_no_double_warm_pack_discount(self):
+        route = self._make_synthetic_route(total_miles=70.0, num_segs=14)
+        for seg in route.segments:
+            seg.speed_limit_mph = 70.0
+        weather = WeatherConditions(temperature_f=10.0, wind_speed_mph=0.0, road_condition="dry")
+        payload = PayloadConfig(josh=True, courtney=True, asher=True, arno=True, gear_lbs=50.0)
+        profile = DrivingProfile(speed_offset_mph=0.0, max_speed_cap_mph=70.0, min_safety_buffer_soc=0.05, target_arrival_soc=0.20)
+        toll_cfg = TollPassConfig(has_ezpass=True, time_of_day_hour=14)
+
+        # With 50% initial SoC at 10F, 70 mi @ 70 mph needs ~27 kWh (~31.8% SoC),
+        # so arrival is ~18.2% (< 20% target). Previously a double warm-pack discount
+        # falsely accepted this route at ~23.2% arrival SoC.
+        plan = self.optimizer.evaluate_candidate_plan(
+            route, [], weather, payload, profile, toll_cfg,
+            initial_soc=0.50, scheduled_departure_preheat=True
+        )
+        self.assertIsNone(plan)
+
+        # Also verify preheated=False propagates through simulate_full_route
+        preheated_kwh = EnergySimulator(self.vehicle).simulate_full_route(route.segments, weather, payload, profile, preheated=True)["total_energy_kwh"]
+        cold_kwh = EnergySimulator(self.vehicle).simulate_full_route(route.segments, weather, payload, profile, preheated=False)["total_energy_kwh"]
+        self.assertGreater(cold_kwh, preheated_kwh)
+
 if __name__ == '__main__':
     unittest.main()
