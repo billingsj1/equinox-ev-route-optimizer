@@ -5,14 +5,290 @@ that are open to all EV drivers.
 Scrapes real-world verified tariffs, member vs non-member rates, and Time-of-Use (TOU)
 pricing windows from Tesla Find Us location pages.
 """
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Tuple, Callable
+import asyncio
 import json
 import logging
+import math
+import os
 import re
+import shutil
+import socket
+import subprocess
+import tempfile
+import time
 import urllib.request
+from datetime import datetime, timedelta, timezone
+import numpy as np
 from pipeline.networks.base import BaseNetworkAdapter, StationTariff
 
 logger = logging.getLogger("tesla_supercharger_adapter")
+
+TESLA_WAVE_SIZE = 45
+TESLA_DEFAULT_ORIGIN = (39.9612, -83.0007)
+QUICK_DESTINATION_KEYS = ("marlton_direct", "marlton_decamilla", "philadelphia", "sewickley")
+_CORRIDOR_ROUTES_CACHE_PATH = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+    "data",
+    "corridor_routes_cache.json",
+)
+
+
+class TeslaRequestBudget:
+    """Rolling-window request budget shared across Pull Stations and Refresh Prices."""
+
+    def __init__(self, window_seconds: float = 300.0, default_limit: int = TESLA_WAVE_SIZE):
+        self.window_seconds = window_seconds
+        self.default_limit = default_limit
+        self._events: List[Tuple[float, int]] = []
+
+    def _prune(self, now: Optional[float] = None) -> float:
+        cur = time.monotonic() if now is None else now
+        cutoff = cur - self.window_seconds
+        self._events = [(ts, cnt) for ts, cnt in self._events if ts > cutoff]
+        return cur
+
+    def record(self, count: int) -> None:
+        if count <= 0:
+            return
+        now = self._prune()
+        self._events.append((now, int(count)))
+
+    def try_reserve(self, count: int, limit: Optional[int] = None) -> bool:
+        """Atomically checks remaining capacity and reserves count requests if allowed."""
+        if count <= 0:
+            return True
+        cap = self.default_limit if limit is None else limit
+        now = self._prune()
+        cur_used = sum(cnt for _, cnt in self._events)
+        if cur_used + int(count) > cap:
+            return False
+        self._events.append((now, int(count)))
+        return True
+
+    def used(self) -> int:
+        self._prune()
+        return sum(cnt for _, cnt in self._events)
+
+    def remaining(self, limit: Optional[int] = None) -> int:
+        cap = self.default_limit if limit is None else limit
+        return max(0, cap - self.used())
+
+    def seconds_until_available(self, min_needed: int = 5, limit: Optional[int] = None) -> float:
+        cap = self.default_limit if limit is None else limit
+        now = self._prune()
+        cur_used = sum(cnt for _, cnt in self._events)
+        if cap - cur_used >= min_needed:
+            return 0.0
+        for ts, cnt in sorted(self._events, key=lambda item: item[0]):
+            cur_used -= cnt
+            if cap - cur_used >= min_needed:
+                return max(0.0, (ts + self.window_seconds) - now)
+        return 0.0
+
+    def reset(self) -> None:
+        self._events.clear()
+
+
+TESLA_REQUEST_BUDGET = TeslaRequestBudget()
+
+
+def _haversine_miles_scalar(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = 3958.8
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    dphi = math.radians(lat2 - lat1)
+    dlam = math.radians(lon2 - lon1)
+    a = math.sin(dphi / 2.0) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlam / 2.0) ** 2
+    return 2.0 * r * math.asin(math.sqrt(max(0.0, min(1.0, a))))
+
+
+def _prepare_corridor_arrays(routes_list: List[Dict[str, Any]]) -> List[Tuple[np.ndarray, np.ndarray]]:
+    """
+    Converts route['coordinates'] (stored as [lon, lat] in corridor_routes_cache.json)
+    into vectorized (lat_rad, lon_rad) NumPy arrays, subsampling every 5th point when >500 points.
+    """
+    arrays: List[Tuple[np.ndarray, np.ndarray]] = []
+    for route in routes_list or []:
+        coords = route.get("coordinates") or []
+        if not coords:
+            continue
+        if len(coords) > 500:
+            sampled = coords[::5]
+            if sampled[-1] != coords[-1]:
+                sampled = list(sampled) + [coords[-1]]
+        else:
+            sampled = coords
+        lons = np.radians(np.array([pt[0] for pt in sampled], dtype=np.float64))
+        lats = np.radians(np.array([pt[1] for pt in sampled], dtype=np.float64))
+        arrays.append((lats, lons))
+    return arrays
+
+
+def _min_distance_to_arrays(lat: float, lon: float, arrays: List[Tuple[np.ndarray, np.ndarray]]) -> float:
+    if not arrays:
+        return float("inf")
+    phi1 = math.radians(lat)
+    lam1 = math.radians(lon)
+    best = float("inf")
+    for lats, lons in arrays:
+        dphi = lats - phi1
+        dlam = lons - lam1
+        a = np.sin(dphi * 0.5) ** 2 + math.cos(phi1) * np.cos(lats) * (np.sin(dlam * 0.5) ** 2)
+        dist = 2.0 * 3958.8 * float(np.arcsin(np.sqrt(np.clip(np.min(a), 0.0, 1.0))))
+        if dist < best:
+            best = dist
+    return best
+
+
+def _parse_iso_utc(ts: Optional[str]) -> Optional[datetime]:
+    if not ts or not isinstance(ts, str):
+        return None
+    try:
+        dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    except Exception:
+        return None
+
+
+def _normalize_allowed_tesla_networks(allowed_networks: Optional[List[str]]) -> Optional[set]:
+    if allowed_networks is None:
+        return None
+    allowed: set = set()
+    for net in allowed_networks:
+        if not net:
+            continue
+        clean = str(net).strip()
+        if clean == "Tesla":
+            allowed.add("Tesla CCS1")
+            allowed.add("Tesla NACS")
+        elif clean in ("Tesla CCS1", "Tesla NACS"):
+            allowed.add(clean)
+    return allowed
+
+
+def _load_corridor_routes_cache(path: str = _CORRIDOR_ROUTES_CACHE_PATH) -> Dict[str, Any]:
+    try:
+        if os.path.exists(path):
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data if isinstance(data, dict) else {}
+    except Exception as e:
+        logger.warning(f"Could not load corridor_routes_cache.json: {e}")
+    return {}
+
+
+def build_priority_tesla_queue(
+    site_targets: List[Dict[str, Any]],
+    existing_records: Optional[List[Dict[str, Any]]] = None,
+    allowed_networks: Optional[List[str]] = None,
+    active_route_key: Optional[str] = None,
+    origin_coords: Tuple[float, float] = TESLA_DEFAULT_ORIGIN,
+    freshness_ttl_hours: float = 6.0,
+    force: bool = False,
+    corridor_routes: Optional[Dict[str, Any]] = None,
+    wave_size: int = TESLA_WAVE_SIZE,
+) -> List[List[Dict[str, Any]]]:
+    """
+    Filters, skips fresh verified stations (unless force=True), prioritizes by corridor tier
+    (tie-breaking within each tier by oldest last_scraped first, never-scraped first),
+    and packs stations into waves of wave_size (default 45) across tier boundaries.
+
+    Tiers:
+      0 - Unverified / missing-price (rate_on is None or <= 0)
+      1 - Tier 1A: <= 5 mi from active_route_key mainline (index 0), > 35 mi from origin
+      2 - Tier 1B: <= 5 mi from active_route_key alternate corridors (index 1+), > 35 mi from origin
+      3 - Tier 2: <= 5 mi from other quick-destination corridors, > 35 mi from origin
+      4 - Tier 3: 5-10 mi from active or quick-destination corridors, > 35 mi from origin
+      5 - Tier 4: <= 35 mi from origin_coords (verified)
+      6 - Tier 5: All remaining corridor stations
+    """
+    if wave_size <= 0:
+        wave_size = TESLA_WAVE_SIZE
+
+    allowed_set = _normalize_allowed_tesla_networks(allowed_networks)
+    if allowed_set is not None and not allowed_set:
+        return []
+
+    existing_by_slug: Dict[str, Dict[str, Any]] = {}
+    for rec in (existing_records or []):
+        r_slug = str(rec.get("slug") or "").strip().lower()
+        if r_slug:
+            existing_by_slug[r_slug] = rec
+
+    routes_db = corridor_routes if corridor_routes is not None else _load_corridor_routes_cache()
+
+    mainline_arrays: List[Tuple[np.ndarray, np.ndarray]] = []
+    alt_arrays: List[Tuple[np.ndarray, np.ndarray]] = []
+    if active_route_key and active_route_key in routes_db:
+        active_list = routes_db.get(active_route_key) or []
+        if active_list:
+            mainline_arrays = _prepare_corridor_arrays([active_list[0]])
+            if len(active_list) > 1:
+                alt_arrays = _prepare_corridor_arrays(active_list[1:])
+
+    other_quick_arrays: List[Tuple[np.ndarray, np.ndarray]] = []
+    for key in QUICK_DESTINATION_KEYS:
+        if key == active_route_key:
+            continue
+        if key in routes_db:
+            other_quick_arrays.extend(_prepare_corridor_arrays(routes_db.get(key) or []))
+
+    all_corridor_arrays = mainline_arrays + alt_arrays + other_quick_arrays
+
+    now_utc = datetime.now(timezone.utc)
+    cutoff = now_utc - timedelta(hours=freshness_ttl_hours)
+
+    prioritized: List[Tuple[int, str, str, Dict[str, Any]]] = []
+    for st in site_targets or []:
+        net = st.get("network") or "Tesla CCS1"
+        if allowed_set is not None and net not in allowed_set:
+            continue
+
+        slug = str(st.get("slug") or "").strip()
+        ex_rec = existing_by_slug.get(slug.lower())
+        rate_on = ex_rec.get("rate_on") if ex_rec else None
+        has_valid_rate = rate_on is not None and rate_on > 0
+        last_scraped_raw = (ex_rec.get("last_scraped") if ex_rec else None) or None
+        last_scraped_dt = _parse_iso_utc(last_scraped_raw)
+
+        if not force and has_valid_rate and last_scraped_dt is not None and last_scraped_dt > cutoff:
+            continue
+
+        # Sort key: never scraped ("") sorts before any ISO UTC timestamp (oldest first)
+        sort_ts = last_scraped_dt.isoformat() if last_scraped_dt is not None else ""
+
+        if not has_valid_rate:
+            tier = 0
+        else:
+            lat = st.get("lat")
+            lon = st.get("lon")
+            if lat is None or lon is None:
+                tier = 6
+            else:
+                dist_origin = _haversine_miles_scalar(float(lat), float(lon), origin_coords[0], origin_coords[1])
+                if dist_origin <= 35.0:
+                    tier = 5
+                else:
+                    d_main = _min_distance_to_arrays(float(lat), float(lon), mainline_arrays)
+                    d_alt = _min_distance_to_arrays(float(lat), float(lon), alt_arrays)
+                    d_other = _min_distance_to_arrays(float(lat), float(lon), other_quick_arrays)
+                    if d_main <= 5.0:
+                        tier = 1
+                    elif d_alt <= 5.0:
+                        tier = 2
+                    elif d_other <= 5.0:
+                        tier = 3
+                    else:
+                        d_any = min(d_main, d_alt, d_other) if all_corridor_arrays else float("inf")
+                        tier = 4 if d_any <= 10.0 else 6
+
+        prioritized.append((tier, sort_ts, slug.lower(), st))
+
+    prioritized.sort(key=lambda item: (item[0], item[1], item[2]))
+    ordered_targets = [item[3] for item in prioritized]
+    return [ordered_targets[i : i + wave_size] for i in range(0, len(ordered_targets), wave_size)]
 
 # Known verified Magic Dock stations along primary corridors with their TOU profiles
 KNOWN_MAGIC_DOCK_CORRIDOR_PROFILES = {
@@ -2891,19 +3167,87 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
             "tou_rates": tou_rates
         }
 
-    async def scrape_corridor_magic_docks(self, max_sites: Optional[int] = None) -> List[Dict[str, Any]]:
-        """
-        Scrapes real verified Tesla tariffs, TOU pricing windows, and member rates
-        for corridor Magic Dock stations using Chrome DevTools Protocol (CDP).
-        Falls back to verified KNOWN_MAGIC_DOCK_CORRIDOR_PROFILES if Chrome is unavailable.
-        """
-        import asyncio
-        import os
-        import subprocess
-        import time
+    @staticmethod
+    def _find_chrome_executable() -> Optional[str]:
+        chrome_paths = [
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+            os.path.expanduser(r"~\AppData\Local\Google\Chrome\Application\chrome.exe"),
+        ]
+        found = next((p for p in chrome_paths if os.path.exists(p)), None)
+        if found:
+            return found
+        return shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
 
-        # 1. Discover target Magic Dock corridor stations from supercharge.info
-        registry_sites = self.fetch_magic_dock_sites_from_registry()
+    @staticmethod
+    def _launch_chrome_cdp(
+        chrome_exe: str,
+        seed_url: str,
+        headless: bool = True,
+    ) -> Tuple[subprocess.Popen, int, str]:
+        user_data_dir = tempfile.mkdtemp(prefix="chrome_tesla_scraper_")
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.bind(("127.0.0.1", 0))
+            cdp_port = s.getsockname()[1]
+
+        args = [
+            chrome_exe,
+            f"--remote-debugging-port={cdp_port}",
+            f"--user-data-dir={user_data_dir}",
+            "--disable-blink-features=AutomationControlled",
+            "--disable-gpu",
+            "--no-first-run",
+            "--no-default-browser-check",
+        ]
+        popen_kwargs: Dict[str, Any] = {
+            "stdout": subprocess.DEVNULL,
+            "stderr": subprocess.DEVNULL,
+        }
+        if headless:
+            args.append("--headless=new")
+        else:
+            args.extend(["--window-position=-32000,-32000", "--window-size=800,600"])
+            if os.name == "nt":
+                startupinfo = subprocess.STARTUPINFO()
+                startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+                startupinfo.wShowWindow = 7  # SW_SHOWMINNOACTIVE
+                popen_kwargs["startupinfo"] = startupinfo
+
+        args.append(seed_url)
+        try:
+            proc = subprocess.Popen(args, **popen_kwargs)
+        except Exception:
+            shutil.rmtree(user_data_dir, ignore_errors=True)
+            raise
+        return proc, cdp_port, user_data_dir
+
+    @staticmethod
+    def _cleanup_chrome(proc: Optional[subprocess.Popen], user_data_dir: Optional[str]) -> None:
+        if proc is not None:
+            try:
+                proc.terminate()
+                proc.wait(timeout=5)
+            except Exception:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+        if user_data_dir:
+            shutil.rmtree(user_data_dir, ignore_errors=True)
+
+    def discover_corridor_site_targets(
+        self,
+        existing_records: Optional[List[Dict[str, Any]]] = None,
+        target_slugs: Optional[List[str]] = None,
+        allowed_networks: Optional[List[str]] = None,
+    ) -> List[Dict[str, Any]]:
+        existing_by_slug: Dict[str, Dict[str, Any]] = {}
+        for rec in (existing_records or []):
+            r_slug = str(rec.get("slug") or "")
+            if r_slug:
+                existing_by_slug[r_slug.lower()] = rec
+
+        registry_sites = self.fetch_open_magic_dock_sites_from_registry()
         target_states = {"OH", "PA", "NJ", "WV", "MD", "DE"}
         corridor_sites = [
             s for s in registry_sites
@@ -2912,7 +3256,7 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
             and -83.5 <= s.get("gps", {}).get("longitude", 0) <= -73.5
         ]
 
-        site_targets = []
+        site_targets: List[Dict[str, Any]] = []
         seen_slugs = set()
         for s in corridor_sites:
             slug = str(s.get("locationId") or s.get("id"))
@@ -2921,21 +3265,28 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
                 has_magic_dock = s.get("plugs", {}).get("ccs1", 0) > 0
                 net_name = "Tesla CCS1" if has_magic_dock else "Tesla NACS"
                 prefix = "(+CCS1)" if has_magic_dock else "(NACS Adapter)"
+                st_state = s.get("address", {}).get("state", "")
+                raw_name = (s.get("name") or s.get("address", {}).get("city", "Station")).strip()
+                if st_state:
+                    raw_name = re.sub(rf",\s*{re.escape(st_state)}\.?$", "", raw_name, flags=re.I).strip()
+                ex_rec = existing_by_slug.get(slug.lower())
+                stalls = s.get("stallCount") or (ex_rec.get("stalls") if ex_rec else None) or 8
                 site_targets.append({
                     "slug": slug,
                     "city": s.get("address", {}).get("city", ""),
-                    "state": s.get("address", {}).get("state", ""),
-                    "name": f"Tesla Supercharger {prefix} - {s.get('name') or s.get('address', {}).get('city', 'Station')}, {s.get('address', {}).get('state')}",
+                    "state": st_state,
+                    "name": f"Tesla Supercharger {prefix} - {raw_name}, {st_state}",
                     "lat": s.get("gps", {}).get("latitude"),
                     "lon": s.get("gps", {}).get("longitude"),
                     "kw": s.get("powerKilowatt", 250),
-                    "network": net_name
+                    "stalls": stalls,
+                    "network": net_name,
                 })
 
-        # Add any known profiles not in supercharge.info query
         for k_slug, k_prof in KNOWN_MAGIC_DOCK_CORRIDOR_PROFILES.items():
             if k_slug not in seen_slugs:
                 seen_slugs.add(k_slug)
+                ex_rec = existing_by_slug.get(k_slug.lower())
                 site_targets.append({
                     "slug": k_slug,
                     "city": k_prof.get("city", ""),
@@ -2943,115 +3294,336 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
                     "name": k_prof.get("name", ""),
                     "lat": k_prof.get("lat"),
                     "lon": k_prof.get("lon"),
-                    "kw": k_prof.get("power_kw", 250)
+                    "kw": k_prof.get("power_kw", 250),
+                    "stalls": (ex_rec.get("stalls") if ex_rec else None) or 8,
+                    "network": (ex_rec.get("network") if ex_rec else None) or "Tesla CCS1",
                 })
 
-        if max_sites and max_sites > 0:
-            site_targets = site_targets[:max_sites]
+        allowed_set = _normalize_allowed_tesla_networks(allowed_networks)
+        if allowed_set is not None:
+            site_targets = [st for st in site_targets if st.get("network") in allowed_set]
 
-        results: List[Dict[str, Any]] = []
+        if target_slugs is not None:
+            wanted = {str(sl).strip().lower() for sl in target_slugs if str(sl).strip()}
+            site_targets = [st for st in site_targets if st["slug"].lower() in wanted]
 
-        # Find Chrome executable
-        chrome_paths = [
-            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-            r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-            os.path.expanduser(r"~\AppData\Local\Google\Chrome\Application\chrome.exe")
-        ]
-        chrome_exe = next((p for p in chrome_paths if os.path.exists(p)), None)
+        return site_targets
 
-        scraped_live = {}
-        if chrome_exe and site_targets:
-            try:
-                import websockets
-                cdp_port = 9294
-                user_data_dir = r"C:\temp\chrome_tesla_pipeline_scraper"
-                first_url = f"https://www.tesla.com/findus/location/supercharger/{site_targets[0]['slug']}"
-                
-                proc = subprocess.Popen([
-                    chrome_exe,
-                    f"--remote-debugging-port={cdp_port}",
-                    f"--user-data-dir={user_data_dir}",
-                    "--disable-blink-features=AutomationControlled",
-                    "--disable-gpu",
-                    "--no-first-run",
-                    first_url
-                ])
+    async def scrape_tesla_wave(
+        self,
+        site_targets: List[Dict[str, Any]],
+        existing_records: Optional[List[Dict[str, Any]]] = None,
+        budget: Optional[TeslaRequestBudget] = None,
+    ) -> Dict[str, Any]:
+        """
+        Scrapes a single wave of up to 45 Tesla Supercharger stations via single-tab
+        authenticated in-page fetch() over Chrome CDP.
+        Tries --headless=new first and falls back to silent off-screen/minimized headed
+        Chrome if Akamai returns Access Denied or omits __NEXT_DATA__.
+        """
+        t_start = time.monotonic()
+        active_budget = budget if budget is not None else TESLA_REQUEST_BUDGET
+        wave_targets = list(site_targets or [])[:TESLA_WAVE_SIZE]
+
+        existing_by_slug: Dict[str, Dict[str, Any]] = {}
+        for rec in (existing_records or []):
+            r_slug = str(rec.get("slug") or "")
+            if r_slug:
+                existing_by_slug[r_slug.lower()] = rec
+
+        if not wave_targets:
+            return {"records": [], "scraped_count": 0, "rate_limited": False, "error": None}
+
+        chrome_exe = self._find_chrome_executable()
+        scraped_live: Dict[str, Dict[str, Any]] = {}
+        rate_limited = False
+        error_msg: Optional[str] = None
+        seed_url = "https://www.tesla.com/findus/location/supercharger/15015"
+        fallback_seed_url = "https://www.tesla.com/findus"
+
+        async def _wait_for_page_tab(cdp_port: int) -> Optional[Dict[str, Any]]:
+            def _fetch_tabs() -> List[Dict[str, Any]]:
+                with urllib.request.urlopen(f"http://127.0.0.1:{cdp_port}/json", timeout=1.5) as resp:
+                    return json.loads(resp.read().decode())
+
+            tabs: List[Dict[str, Any]] = []
+            for _ in range(20):
+                await asyncio.sleep(0.5)
                 try:
-                    await asyncio.sleep(2.5)
-                    with urllib.request.urlopen(f"http://127.0.0.1:{cdp_port}/json") as resp:
-                        tabs = json.loads(resp.read().decode())
-                    page_tab = next(t for t in tabs if t.get("type") == "page" and "tesla.com" in t.get("url", ""))
-                    ws_url = page_tab["webSocketDebuggerUrl"]
+                    tabs = await asyncio.to_thread(_fetch_tabs)
+                    if any(t.get("type") == "page" and "tesla.com" in t.get("url", "") for t in tabs):
+                        break
+                except Exception:
+                    continue
+            return next(
+                (t for t in tabs if t.get("type") == "page" and "tesla.com" in t.get("url", "")),
+                None,
+            )
 
-                    async with websockets.connect(ws_url, max_size=None) as ws:
-                        mid = 0
-                        async def send(m, p=None):
-                            nonlocal mid
+        async def _run_wave_session(headless: bool) -> Tuple[bool, bool, Optional[str]]:
+            """Returns (seed_ok, was_rate_limited, session_error)."""
+            import websockets
+
+            proc: Optional[subprocess.Popen] = None
+            user_data_dir: Optional[str] = None
+            local_rate_limited = False
+            try:
+                if not active_budget.try_reserve(1):
+                    return False, True, "budget_exhausted"
+                proc, cdp_port, user_data_dir = self._launch_chrome_cdp(chrome_exe, seed_url, headless=headless)
+                page_tab = await _wait_for_page_tab(cdp_port)
+                if not page_tab:
+                    return False, False, f"Could not locate tesla.com CDP page tab on port {cdp_port} (headless={headless})"
+
+                ws_url = page_tab["webSocketDebuggerUrl"]
+                async with websockets.connect(ws_url, max_size=None) as ws:
+                    mid = 0
+
+                    async def cdp_eval(expr: str, await_promise: bool = True) -> Any:
+                        nonlocal mid
+                        mid += 1
+                        req_id = mid
+                        await ws.send(json.dumps({
+                            "id": req_id,
+                            "method": "Runtime.evaluate",
+                            "params": {
+                                "expression": expr,
+                                "returnByValue": True,
+                                "awaitPromise": await_promise,
+                            },
+                        }))
+
+                        async def _recv_matching() -> Any:
+                            while True:
+                                msg = json.loads(await ws.recv())
+                                if msg.get("id") == req_id:
+                                    return msg.get("result", {}).get("result", {}).get("value")
+
+                        return await asyncio.wait_for(_recv_matching(), timeout=30.0)
+
+                    # Wait for seed page Akamai clearance (up to ~5s in headless so fallback is fast)
+                    seed_ready = False
+                    max_attempts = 6 if headless else 10
+                    for attempt in range(max_attempts):
+                        await asyncio.sleep(0.8)
+                        check = await cdp_eval(
+                            "({ ready: document.readyState === 'complete' && location.hostname.includes('tesla.com'), "
+                            "hasNext: Boolean(document.getElementById('__NEXT_DATA__')), "
+                            "denied: /access denied/i.test((document.title || '') + ' ' + ((document.body && document.body.innerText) || '').slice(0, 400)) })",
+                            await_promise=False,
+                        )
+                        if isinstance(check, dict):
+                            if check.get("denied"):
+                                logger.warning(f"Tesla seed page returned Access Denied (headless={headless}).")
+                                return False, False, "seed_access_denied"
+                            if check.get("ready") and check.get("hasNext"):
+                                seed_ready = True
+                                break
+                        if attempt == (3 if headless else 4):
+                            if not active_budget.try_reserve(1):
+                                return False, True, "budget_exhausted"
                             mid += 1
-                            await ws.send(json.dumps({"id": mid, "method": m, "params": p or {}}))
-                            return mid
+                            await ws.send(json.dumps({
+                                "id": mid,
+                                "method": "Page.navigate",
+                                "params": {"url": fallback_seed_url},
+                            }))
 
-                        await send("Page.enable")
+                    if not seed_ready:
+                        if headless:
+                            logger.info("Headless Chrome did not expose __NEXT_DATA__; falling back to silent off-screen Chrome.")
+                            return False, False, "seed_no_next_data"
+                        logger.warning("Tesla seed page did not expose __NEXT_DATA__, proceeding with in-page fetch anyway.")
 
-                        for st_info in site_targets:
-                            slug = st_info["slug"]
-                            url = f"https://www.tesla.com/findus/location/supercharger/{slug}"
-                            await send("Page.navigate", {"url": url})
+                    async def fetch_batch(slugs_batch: List[str]) -> Optional[List[Dict[str, Any]]]:
+                        if not active_budget.try_reserve(len(slugs_batch)):
+                            return None
+                        slugs_json = json.dumps(slugs_batch)
+                        js_expr = f"""(async () => {{
+                            const slugs = {slugs_json};
+                            return await Promise.all(slugs.map(async slug => {{
+                                try {{
+                                    const r = await fetch('/findus/location/supercharger/' + encodeURIComponent(slug), {{ credentials: 'include' }});
+                                    if (!r.ok) return {{ slug, ok: false, status: r.status }};
+                                    const html = await r.text();
+                                    const m = html.match(/<script id="__NEXT_DATA__"[^>]*>([\\s\\S]*?)<\\/script>/);
+                                    if (!m) return {{ slug, ok: false, status: r.status, reason: 'no_next_data' }};
+                                    const d = JSON.parse(m[1]);
+                                    const fd = (d.props && d.props.pageProps && d.props.pageProps.formattedData) || {{}};
+                                    const cd = fd.chargerDetails;
+                                    if (!cd) return {{ slug, ok: false, status: r.status, reason: 'no_chargerDetails' }};
+                                    return {{ slug, ok: true, status: r.status, details: cd, histo: fd.chargerHistogramData || [] }};
+                                }} catch (e) {{
+                                    return {{ slug, ok: false, error: String(e) }};
+                                }}
+                            }}));
+                        }})()"""
+                        out = await cdp_eval(js_expr, await_promise=True)
+                        return out if isinstance(out, list) else []
 
-                            for _ in range(7):
-                                await asyncio.sleep(1.0)
-                                eval_id = await send("Runtime.evaluate", {
-                                    "expression": """
-                                    (() => {
-                                        const s = document.getElementById('__NEXT_DATA__');
-                                        if (!s) return { ready: false };
-                                        try {
-                                            const d = JSON.parse(s.innerText);
-                                            const fd = d.props?.pageProps?.formattedData || {};
-                                            const cd = fd.chargerDetails;
-                                            if (!cd) return { ready: false };
-                                            return { ready: true, details: cd, histo: fd.chargerHistogramData || [] };
-                                        } catch(e) {
-                                            return { ready: false };
-                                        }
-                                    })()
-                                    """,
-                                    "returnByValue": True
-                                })
-                                while True:
-                                    msg = json.loads(await ws.recv())
-                                    if msg.get("id") == eval_id:
-                                        res = msg.get("result", {}).get("result", {}).get("value", {})
-                                        break
-                                if res.get("ready"):
-                                    parsed = self.parse_tesla_pricebooks_and_histo(res.get("details", {}), res.get("histo", []))
-                                    scraped_live[slug] = parsed
-                                    logger.info(f"Live scraped Tesla site {slug}: on={parsed.get('rate_on')} off={parsed.get('rate_off')} mem_on={parsed.get('mem_on')} mem_off={parsed.get('mem_off')}")
+                    batch_size = 5
+                    all_slugs = [st["slug"] for st in wave_targets]
+                    failed_slugs: List[str] = []
+                    failure_reasons: Dict[str, int] = {}
+                    consecutive_blocked_batches = 0
+
+                    for i in range(0, len(all_slugs), batch_size):
+                        batch = all_slugs[i : i + batch_size]
+                        batch_results = await fetch_batch(batch)
+                        if batch_results is None:
+                            local_rate_limited = True
+                            logger.warning("Tesla rolling request budget exhausted before batch; stopping wave early.")
+                            break
+                        returned_slugs = set()
+                        batch_ok = 0
+                        batch_403 = 0
+                        for item in batch_results:
+                            sl = item.get("slug")
+                            returned_slugs.add(sl)
+                            if item.get("ok") and item.get("details"):
+                                parsed = self.parse_tesla_pricebooks_and_histo(
+                                    item.get("details", {}),
+                                    item.get("histo", []),
+                                )
+                                scraped_live[sl] = parsed
+                                batch_ok += 1
+                            else:
+                                failed_slugs.append(sl)
+                                status_code = item.get("status")
+                                if status_code == 403:
+                                    batch_403 += 1
+                                rk = f"{status_code}:{item.get('reason') or item.get('error') or 'fail'}"
+                                failure_reasons[rk] = failure_reasons.get(rk, 0) + 1
+                        for sl in batch:
+                            if sl not in returned_slugs:
+                                failed_slugs.append(sl)
+                                failure_reasons["missing"] = failure_reasons.get("missing", 0) + 1
+
+                        if batch_ok == 0:
+                            consecutive_blocked_batches += 1
+                            logger.warning(f"Batch {i//batch_size + 1} returned 0/{len(batch)} ok (reasons={failure_reasons}); backing off...")
+                            if batch_403 >= max(1, len(batch) // 2) and consecutive_blocked_batches >= 2:
+                                local_rate_limited = True
+                                logger.warning("Akamai HTTP 403 rate-limit detected; stopping wave early.")
+                                break
+                            if consecutive_blocked_batches == 1:
+                                await asyncio.sleep(2.5)
+                            else:
+                                mid += 1
+                                await ws.send(json.dumps({
+                                    "id": mid,
+                                    "method": "Page.navigate",
+                                    "params": {"url": seed_url},
+                                }))
+                                await asyncio.sleep(4.0)
+                                if consecutive_blocked_batches >= 3:
+                                    local_rate_limited = True
+                                    logger.warning("Akamai rate-limit persisted across 3 batches; stopping early to avoid ban.")
                                     break
-                finally:
-                    proc.terminate()
-            except Exception as e:
-                logger.warning(f"CDP live scraping encountered error, using verified profiles: {e}")
+                        else:
+                            consecutive_blocked_batches = 0
+                            if i + batch_size < len(all_slugs):
+                                await asyncio.sleep(0.35)
 
-        # Assemble full database
-        for st_info in site_targets:
+                    if failure_reasons:
+                        logger.info(f"Tesla scrape failure breakdown: {failure_reasons}")
+
+                    # Polite single retry for transient failures (only if not rate-limited)
+                    if failed_slugs and not local_rate_limited and consecutive_blocked_batches < 3:
+                        logger.info(f"Retrying {len(failed_slugs)} Tesla sites after brief backoff...")
+                        await asyncio.sleep(1.5)
+                        for i in range(0, len(failed_slugs), 3):
+                            retry_batch = failed_slugs[i : i + 3]
+                            retry_results = await fetch_batch(retry_batch)
+                            if retry_results is None:
+                                local_rate_limited = True
+                                logger.warning("Tesla rolling request budget exhausted before retry; halting retry.")
+                                break
+                            retry_403 = 0
+                            for item in retry_results:
+                                sl = item.get("slug")
+                                if item.get("ok") and item.get("details"):
+                                    parsed = self.parse_tesla_pricebooks_and_histo(
+                                        item.get("details", {}),
+                                        item.get("histo", []),
+                                    )
+                                    scraped_live[sl] = parsed
+                                elif item.get("status") == 403:
+                                    retry_403 += 1
+                            if retry_403 >= len(retry_batch):
+                                local_rate_limited = True
+                                logger.warning("Akamai HTTP 403 hit during retry; halting retry.")
+                                break
+                            if i + 3 < len(failed_slugs):
+                                await asyncio.sleep(0.5)
+
+                elapsed = time.monotonic() - t_start
+                logger.info(
+                    f"Live scraped {len(scraped_live)}/{len(wave_targets)} Tesla sites in {elapsed:.1f}s (headless={headless}, rate_limited={local_rate_limited})."
+                )
+                return True, local_rate_limited, None
+            except Exception as exc:
+                return False, local_rate_limited, str(exc)
+            finally:
+                self._cleanup_chrome(proc, user_data_dir)
+
+        if not chrome_exe:
+            error_msg = "Chrome executable not found for CDP live scraping."
+            logger.warning(error_msg)
+        else:
+            # Attempt --headless=new first; fall back to silent off-screen headed Chrome on Akamai block
+            seed_ok, rate_limited, err = await _run_wave_session(headless=True)
+            if not seed_ok and not scraped_live:
+                logger.info(f"Retrying Tesla CDP wave with silent off-screen Chrome (headless reason: {err})...")
+                seed_ok, rate_limited, err = await _run_wave_session(headless=False)
+                if not seed_ok and err:
+                    error_msg = err
+                    logger.warning(f"Silent off-screen Chrome CDP wave failed: {err}")
+
+        now_iso = datetime.now(timezone.utc).isoformat()
+        results: List[Dict[str, Any]] = []
+        for st_info in wave_targets:
             slug = st_info["slug"]
             live = scraped_live.get(slug)
+            ex_rec = existing_by_slug.get(slug.lower())
             prof = KNOWN_MAGIC_DOCK_CORRIDOR_PROFILES.get(slug)
 
-            rate_on = (live.get("rate_on") if live else None) or (prof.get("rate_on") if prof else None)
-            rate_off = (live.get("rate_off") if live else None) or (prof.get("rate_off") if prof else None)
-            mem_on = (live.get("mem_on") if live else None) or (prof.get("mem_on") if prof else None)
-            mem_off = (live.get("mem_off") if live else None) or (prof.get("mem_off") if prof else None)
-            tou_rates = (live.get("tou_rates") if live and live.get("tou_rates") else None) or (prof.get("tou_rates") if prof else None)
+            live_has_rate = bool(live and live.get("rate_on") is not None)
+            if live_has_rate:
+                rate_on = live.get("rate_on")
+                rate_off = live.get("rate_off")
+                mem_on = live.get("mem_on")
+                mem_off = live.get("mem_off")
+                tou_rates = live.get("tou_rates") or []
+                last_scraped = now_iso
+            elif ex_rec and ex_rec.get("rate_on") is not None:
+                rate_on = ex_rec.get("rate_on")
+                rate_off = ex_rec.get("rate_off")
+                mem_on = ex_rec.get("mem_on")
+                mem_off = ex_rec.get("mem_off")
+                tou_rates = ex_rec.get("tou_rates") or []
+                last_scraped = ex_rec.get("last_scraped")
+            elif prof:
+                rate_on = prof.get("rate_on")
+                rate_off = prof.get("rate_off")
+                mem_on = prof.get("mem_on")
+                mem_off = prof.get("mem_off")
+                tou_rates = prof.get("tou_rates") or []
+                last_scraped = ex_rec.get("last_scraped") if ex_rec else None
+            else:
+                rate_on = None
+                rate_off = None
+                mem_on = None
+                mem_off = None
+                tou_rates = []
+                last_scraped = ex_rec.get("last_scraped") if ex_rec else None
 
-            # Ensure rate_off defaults to rate_on if flat
             if rate_on is not None and rate_off is None:
                 rate_off = rate_on
             if mem_on is not None and mem_off is None:
                 mem_off = mem_on
 
-            results.append({
+            rec_out: Dict[str, Any] = {
                 "id": f"tesla-{slug}",
                 "network": st_info.get("network", "Tesla CCS1"),
                 "name": st_info["name"],
@@ -3060,16 +3632,67 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
                 "state": st_info["state"],
                 "lat": st_info["lat"],
                 "lon": st_info["lon"],
-                "power_kw": st_info["kw"],
+                "power_kw": (live.get("power_kw") if live and live.get("power_kw") else None) or st_info["kw"],
+                "stalls": st_info.get("stalls", 8),
                 "rate_on": rate_on,
                 "rate_off": rate_off,
                 "mem_on": mem_on,
                 "mem_off": mem_off,
                 "tou_rates": tou_rates or [],
-                "url": f"https://www.tesla.com/findus/location/supercharger/{slug}"
-            })
+                "url": f"https://www.tesla.com/findus/location/supercharger/{slug}",
+            }
+            if last_scraped:
+                rec_out["last_scraped"] = last_scraped
+            results.append(rec_out)
 
-        return results
+        return {
+            "records": results,
+            "scraped_count": len(scraped_live),
+            "rate_limited": rate_limited,
+            "error": error_msg,
+        }
+
+    async def scrape_corridor_magic_docks(
+        self,
+        max_sites: Optional[int] = None,
+        target_slugs: Optional[List[str]] = None,
+        allowed_networks: Optional[List[str]] = None,
+        existing_records: Optional[List[Dict[str, Any]]] = None,
+        wave_cooldown_seconds: float = 70.0,
+        on_wave_complete: Optional[Callable[[Dict[str, Any], int, int], None]] = None,
+    ) -> List[Dict[str, Any]]:
+        """
+        Scrapes real verified Tesla tariffs, TOU pricing windows, and member rates
+        for corridor Magic Dock and NACS-adapter stations using paced 45-station waves
+        over Chrome CDP.
+        """
+        site_targets = await asyncio.to_thread(
+            self.discover_corridor_site_targets,
+            existing_records,
+            target_slugs,
+            allowed_networks,
+        )
+        if max_sites and max_sites > 0:
+            site_targets = site_targets[:max_sites]
+
+        waves = [
+            site_targets[i : i + TESLA_WAVE_SIZE]
+            for i in range(0, len(site_targets), TESLA_WAVE_SIZE)
+        ]
+        all_results: List[Dict[str, Any]] = []
+        for idx, wave in enumerate(waves, start=1):
+            if idx > 1 and wave_cooldown_seconds > 0:
+                logger.info(f"Waiting {wave_cooldown_seconds:.0f}s Akamai cooldown before Tesla wave {idx}/{len(waves)}...")
+                await asyncio.sleep(wave_cooldown_seconds)
+            wave_res = await self.scrape_tesla_wave(wave, existing_records=existing_records)
+            all_results.extend(wave_res.get("records") or [])
+            if on_wave_complete:
+                on_wave_complete(wave_res, idx, len(waves))
+            if wave_res.get("rate_limited"):
+                logger.warning(f"Stopping Tesla sweep early after wave {idx}/{len(waves)} due to rate limiting.")
+                break
+
+        return all_results
 
     @staticmethod
     def parse_next_data_pricebooks(data_props: Dict[str, Any]) -> Dict[str, Any]:

@@ -358,7 +358,15 @@ async def run_optimization(req: OptimizationRequest):
     }
 
 
-from pipeline.scraper import PricingScraperPipeline
+from pipeline.scraper import (
+    PricingScraperPipeline,
+    TeslaBackgroundRefreshManager,
+    is_serverless_runtime,
+)
+
+import asyncio
+bg_refresh_manager = TeslaBackgroundRefreshManager()
+_refresh_admission_lock = asyncio.Lock()
 
 class UpdatePriceRequest(BaseModel):
     station_id: str
@@ -368,6 +376,21 @@ class PullOcmRequest(BaseModel):
     api_key: Optional[str] = "3e165280-87eb-4a3d-8741-7d80903bb87b"
     states: Optional[List[str]] = ["OH", "PA", "NJ", "WV", "MD"]
 
+class RefreshPricesRequest(BaseModel):
+    networks: Optional[List[str]] = None
+    active_route_key: Optional[str] = None
+    origin_lat: float = 39.9612
+    origin_lon: float = -83.0007
+    force: bool = False
+
+class ScrapeTeslaRequest(BaseModel):
+    slugs: List[str] = Field(default_factory=list)
+
+_SERVERLESS_UNSUPPORTED_PAYLOAD = {
+    "status": "unsupported_runtime",
+    "message": "Live scraping requires local execution via start.bat or python run.py",
+}
+
 @app.post("/api/stations/pull-ocm")
 async def pull_ocm_stations(req: PullOcmRequest):
     pipeline = PricingScraperPipeline(ocm_key=req.api_key)
@@ -376,11 +399,73 @@ async def pull_ocm_stations(req: PullOcmRequest):
     return {"status": "ok", "count": len(updated), "stations": updated}
 
 @app.post("/api/stations/refresh-prices")
-async def refresh_prices():
+async def refresh_prices(req: Optional[RefreshPricesRequest] = None):
+    if is_serverless_runtime():
+        return JSONResponse(status_code=501, content=_SERVERLESS_UNSUPPORTED_PAYLOAD)
+
+    body = req or RefreshPricesRequest()
+    async with _refresh_admission_lock:
+        await bg_refresh_manager.cancel()
+        pipeline = PricingScraperPipeline()
+        result = await pipeline.refresh_prices_wave1(
+            networks=body.networks,
+            active_route_key=body.active_route_key,
+            origin_coords=(body.origin_lat, body.origin_lon),
+            force=body.force,
+        )
+        station_manager.load_stations()
+
+        remaining_waves = result.get("remaining_waves") or []
+        background_active = bool(remaining_waves) and not bool(result.get("rate_limited"))
+        if background_active:
+            bg_refresh_manager.start_remaining_waves(
+                pipeline=pipeline,
+                remaining_waves=remaining_waves,
+                wave1_scraped=int(result.get("wave1_scraped") or 0),
+                total_queued=int(result.get("total_queued") or 0),
+                total_waves=int(result.get("total_waves") or 1),
+                on_wave_saved=station_manager.load_stations,
+            )
+
+    stations = result.get("stations") or []
+    return {
+        "status": "ok",
+        "count": len(stations),
+        "stations": stations,
+        "wave1_scraped": int(result.get("wave1_scraped") or 0),
+        "total_queued": int(result.get("total_queued") or 0),
+        "total_waves": int(result.get("total_waves") or 0),
+        "background_active": background_active,
+        "rate_limited": bool(result.get("rate_limited")),
+        "error": result.get("error"),
+    }
+
+@app.get("/api/stations/refresh-status")
+async def refresh_status():
+    if is_serverless_runtime():
+        return {"active": False, "serverless": True}
+    return bg_refresh_manager.get_status()
+
+@app.post("/api/stations/refresh-cancel")
+async def refresh_cancel():
+    await bg_refresh_manager.cancel()
+    return {"status": "cancelled", **bg_refresh_manager.get_status()}
+
+@app.post("/api/stations/scrape-tesla")
+async def scrape_tesla_targets(req: ScrapeTeslaRequest):
+    if is_serverless_runtime():
+        return JSONResponse(status_code=501, content=_SERVERLESS_UNSUPPORTED_PAYLOAD)
+
     pipeline = PricingScraperPipeline()
-    updated = await pipeline.refresh_prices()
+    res = await pipeline.scrape_tesla_slugs(req.slugs)
     station_manager.load_stations()
-    return {"status": "ok", "count": len(updated), "stations": updated}
+    return {
+        "status": "ok",
+        "scraped_count": int(res.get("scraped_count") or 0),
+        "rate_limited": bool(res.get("rate_limited")),
+        "records": res.get("records") or [],
+        "error": res.get("error"),
+    }
 
 @app.post("/api/stations/reset")
 @app.post("/api/stations/clear")
