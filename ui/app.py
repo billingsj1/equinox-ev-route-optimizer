@@ -467,14 +467,6 @@ async def scrape_tesla_targets(req: ScrapeTeslaRequest):
         "error": res.get("error"),
     }
 
-@app.post("/api/stations/reset")
-@app.post("/api/stations/clear")
-async def reset_stations():
-    pipeline = PricingScraperPipeline()
-    baseline = pipeline.reset_to_baseline()
-    station_manager.load_stations()
-    return {"status": "ok", "count": len(baseline), "stations": baseline}
-
 @app.post("/api/stations/update-price")
 async def update_single_price(req: UpdatePriceRequest):
     pipeline = PricingScraperPipeline()

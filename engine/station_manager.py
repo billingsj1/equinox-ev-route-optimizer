@@ -41,8 +41,7 @@ class ChargingStation:
 class StationManager:
     def __init__(self, data_file_path: Optional[str] = None):
         prices_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "prices.json")
-        initial_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "initial_prices.json")
-        self.data_file_path = data_file_path or (prices_path if os.path.exists(prices_path) else initial_path)
+        self.data_file_path = data_file_path or prices_path
         self.stations: List[ChargingStation] = []
         self.load_stations()
 
@@ -70,10 +69,12 @@ class StationManager:
             )
 
             if power_kw >= 100.0 and is_ccs1_or_magicdock:
-                off_peak = item.get("rate_off_peak", 0.40)
-                on_peak = item.get("rate_on_peak", 0.50)
-                mem_off = item.get("membership_rate_off_peak", off_peak)
-                mem_on = item.get("membership_rate_on_peak", on_peak)
+                rate_reg = item.get("rate_regular") or {}
+                rate_mem = item.get("membership_rate") or {}
+                off_peak = rate_reg.get("off_peak", item.get("rate_off_peak", 0.40))
+                on_peak = rate_reg.get("on_peak", item.get("rate_on_peak", 0.50))
+                mem_off = rate_mem.get("off_peak", item.get("membership_rate_off_peak", off_peak))
+                mem_on = rate_mem.get("on_peak", item.get("membership_rate_on_peak", on_peak))
 
                 loaded_stations.append(ChargingStation(
                     id=item.get("id"),

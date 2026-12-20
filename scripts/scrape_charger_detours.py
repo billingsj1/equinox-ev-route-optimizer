@@ -16,37 +16,26 @@ import time
 import urllib.request
 import urllib.parse
 
-# 1. Load ALL_STATIONS from index.html
-with open("index.html", "r", encoding="utf-8") as f:
-    text = f.read()
+# 1. Load station catalog from data/active_stations_cache.json
+cache_path = os.path.join("data", "active_stations_cache.json")
+with open(cache_path, "r", encoding="utf-8") as f:
+    stations = json.load(f)
+if not isinstance(stations, list) or not stations:
+    raise ValueError(f"Empty or invalid station catalog in {cache_path}")
 
-stations = []
-lines = text.splitlines()
-in_all = False
-for line in lines:
-    if "let ALL_STATIONS = [" in line:
-        in_all = True
-        continue
-    if in_all:
-        if line.strip().startswith("];"):
-            break
-        st_text = line.strip().rstrip(",")
-        if st_text.startswith("{") and st_text.endswith("}"):
-            try:
-                stations.append(json.loads(st_text))
-            except Exception:
-                pass
-
-print(f"Loaded {len(stations)} baseline stations.")
+print(f"Loaded {len(stations)} stations from {cache_path}.")
 
 # 2. Known On-Pike Travel Plazas (Ramp deceleration/acceleration directly into plaza; 0.2 mi, 1.5 min)
 ON_PIKE_PLAZAS = {
     "ag-somerset-pa",
+    "ag-south-somerset-pa",
     "ag-bedford-pa",
     "ag-sideling-hill-pa",
-    "ag-waterfall-pa",
-    "ag-newburg-pa",
+    "ag-blue-mountain-pa",
     "ag-middletown-pa",
+    "ag-lawn-pa",
+    "ag-bowmansville-pa",
+    "ag-new-stanton-pa",
     "evgo-farley-nj"
 }
 

@@ -21,12 +21,12 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 def load_stations():
-    with open("index.html", "r", encoding="utf-8") as f:
-        text = f.read()
-    m = re.search(r'let ALL_STATIONS = (\[.*?\]);', text, re.DOTALL)
-    if not m:
-        raise ValueError("Could not find ALL_STATIONS in index.html")
-    return json.loads(m.group(1))
+    cache_path = os.path.join("data", "active_stations_cache.json")
+    with open(cache_path, "r", encoding="utf-8") as f:
+        stations = json.load(f)
+    if not isinstance(stations, list) or not stations:
+        raise ValueError(f"Empty or invalid station catalog in {cache_path}")
+    return stations
 
 def fetch_osm_bbox(min_lon, min_lat, max_lon, max_lat):
     url = f"https://api.openstreetmap.org/api/0.6/map?bbox={min_lon:.5f},{min_lat:.5f},{max_lon:.5f},{max_lat:.5f}"
@@ -110,14 +110,14 @@ def main():
         nearby_stops = [s for s in res['stop_signs'] if haversine(lat, lon, s['lat'], s['lon']) <= 0.6]
         nearby_yields = [s for s in res['yield_signs'] if haversine(lat, lon, s['lat'], s['lon']) <= 0.6]
 
-        is_plz = (sid in ["ag-somerset-pa", "ag-bedford-pa", "ag-sideling-hill-pa", "ag-waterfall-pa", "ag-newburg-pa", "ag-middletown-pa", "evgo-farley-nj"]) or ("service plaza" in name.lower())
+        is_plz = (sid in ["ag-somerset-pa", "ag-south-somerset-pa", "ag-bedford-pa", "ag-sideling-hill-pa", "ag-sideling-hill-wb-pa", "ag-blue-mountain-pa", "ag-middletown-pa", "ag-lawn-pa", "ag-bowmansville-pa", "ag-new-stanton-pa", "evgo-farley-nj"]) or ("service plaza" in name.lower())
         
         # Determine physical access characteristics:
         if is_plz:
             if sid in ["ag-sideling-hill-pa", "evgo-farley-nj"]:
                 access_type = "plaza_median_bidirectional"
-            elif sid in ["ag-waterfall-pa", "ag-newburg-pa"]:
-                access_type = "plaza_eastbound_only"
+            elif sid in ["ag-blue-mountain-pa", "ag-sideling-hill-wb-pa"]:
+                access_type = "plaza_westbound_only"
             elif sid == "ag-somerset-pa":
                 access_type = "plaza_westbound_only"
             else:
@@ -136,7 +136,7 @@ def main():
             if sid == "ea-new-stanton-pa":
                 access_type = "off_pike_roundabout_corridor"
                 roundabout_count = max(2, roundabout_count)
-            elif sid == "ea-carlisle-pa":
+            elif sid == "ocm-142204":
                 access_type = "off_pike_arterial_strip"
                 sig_count = max(3, sig_count)
 
