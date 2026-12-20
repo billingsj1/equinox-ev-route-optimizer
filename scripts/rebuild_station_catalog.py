@@ -480,7 +480,7 @@ async def main() -> None:
                 st["on"] = best_d["price"]
                 st["off"] = best_d["price"]
                 st["price_verified"] = True
-            if best_d.get("stalls"):
+            if best_d.get("stalls") and (not st.get("stalls") or best_d["stalls"] != 4):
                 st["stalls"] = best_d["stalls"]
             if _is_pilot(st) or "pilot" in (best_d.get("name") or "").lower() or "pilot" in (best_d.get("network") or "").lower():
                 st["gm"] = False
@@ -526,10 +526,32 @@ async def main() -> None:
     pipeline = PricingScraperPipeline()
     pipeline._init_sqlite_db()
     conn = sqlite3.connect(PRICES_DB)
-    conn.execute("DELETE FROM stations")
-    conn.commit()
-    conn.close()
-    pipeline._save_to_sqlite(prices_list)
+    try:
+        with conn:
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM stations")
+            for s in prices_list:
+                rate_reg = s.get("rate_regular") or {}
+                rate_mem = s.get("membership_rate") or {}
+                cursor.execute("""
+                    INSERT OR REPLACE INTO stations (
+                        id, network, name, city, state, latitude, longitude, power_kw,
+                        rate_off_peak, rate_on_peak, gm_discount_eligible, ea_pass_eligible,
+                        membership_rate_off_peak, membership_rate_on_peak, session_fee,
+                        plugshare_url, price_verified, last_updated
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                """, (
+                    s["id"], s["network"], s["name"], s.get("city", ""), s.get("state", ""),
+                    s["latitude"], s["longitude"], s["power_kw"],
+                    rate_reg.get("off_peak"), rate_reg.get("on_peak"),
+                    1 if s.get("gm_discount_eligible") else 0,
+                    1 if s.get("ea_pass_eligible") else 0,
+                    rate_mem.get("off_peak"), rate_mem.get("on_peak"),
+                    s.get("session_fee", 0.0), s.get("plugshare_url", ""),
+                    1 if s.get("price_verified", True) else 0,
+                ))
+    finally:
+        conn.close()
     shutil.copy2(PRICES_DB, os.path.join(PUBLIC_DATA_DIR, "prices.db"))
 
     print(f"[STEP 3] Synced {len(prices_list)} verified stations to prices.json & prices.db (+ public/data/ mirrors).")

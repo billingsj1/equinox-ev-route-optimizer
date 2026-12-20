@@ -258,8 +258,8 @@ MANUALLY_VERIFIED_OVERRIDES = {
     "ionna-frederick-md": {"price": 0.39, "url": "https://www.ionna.com/ev-charging-stations/md/frederick/1390-w-patrick-st-21703/"},
     "ionna-elkton-md": {"price": 0.39, "url": "https://www.ionna.com/ev-charging-stations/md/elkton/1657-elkton-rd-21921/"},
     "mb-washington-pa": {"price": 0.44, "url": "https://mercedesbenzhpc.com/charging-station/pa-washington-the-old-mill/"},
-    "evgo-pilot-belmont-oh": {"price": 0.53, "url": "https://dcfctracker.com/stations/306630", "gm_discount_eligible": False},
-    "ocm-306630": {"price": 0.53, "url": "https://dcfctracker.com/stations/306630", "gm_discount_eligible": False},
+    "evgo-pilot-belmont-oh": {"price": 0.53, "url": "https://dcfctracker.com/stations/371850", "gm_discount_eligible": False},
+    "ocm-306630": {"price": 0.53, "url": "https://dcfctracker.com/stations/371850", "gm_discount_eligible": False},
     "evgo-pilot-marengo-oh": {"price": 0.69, "url": "https://dcfctracker.com/stations/347668", "gm_discount_eligible": False},
     "ocm-306512": {"price": 0.69, "url": "https://dcfctracker.com/stations/347668", "gm_discount_eligible": False},
     "ocm-351529": {"price": 0.69, "url": "https://dcfctracker.com/stations/347668", "gm_discount_eligible": False},
@@ -280,6 +280,21 @@ BLOCKED_STATION_IDS = {
     "ea-hagerstown-md",
     "ea-carlisle-pa",
     "tesla-somerset-pa",
+    "tesla-mt-laurel-nj",
+    "tesla-woodlyn-pa",
+    "tesla-cherry-hill-nj",
+    "tesla-maple-shade-nj",
+    "tesla-pittsburgh-freeport-pa",
+    "tesla-summerdale-pa",
+    "tesla-lawnside-nj",
+    "tesla-aston-pa",
+    "tesla-shrewsbury-pa",
+    "tesla-timonium-md",
+    "tesla-waynesburg-pa",
+    "tesla-medford-nj",
+    "tesla-hamilton-nj",
+    "tesla-blackwood-nj",
+    "tesla-fort-littleton-pa",
 }
 
 def is_station_blocked(st_id: str, title: str = "", city: str = "", network: str = "", ocm_id: Optional[int] = None) -> bool:
@@ -787,23 +802,34 @@ class PricingScraperPipeline:
                 refreshed_count += 1
             elif net in ("Tesla", "Tesla CCS1", "Tesla NACS"):
                 t_match = None
-                s_id_lower = st_id.lower()
-                for t in scraped_db.get("tesla", []):
-                    t_slug = (t.get("slug") or "").lower()
-                    t_id = (t.get("id") or "").lower()
-                    if (
-                        (t_slug and t_slug in s_id_lower)
-                        or (t_id and t_id == s_id_lower)
-                        or (
-                            lat is not None
-                            and lon is not None
-                            and t.get("lat")
-                            and t.get("lon")
-                            and haversine_miles(lat, lon, t["lat"], t["lon"]) < 1.5
-                        )
-                    ):
+                s_id_lower = (st_id or "").strip().lower()
+                s_slug_lower = (ex.get("tesla_slug") or "").strip().lower()
+                if not s_slug_lower:
+                    m_slug = re.search(r"tesla\.com/findus/location/supercharger/([^/?#]+)", ex.get("plugshare_url") or "")
+                    if m_slug:
+                        s_slug_lower = m_slug.group(1).strip().lower()
+                tesla_records = scraped_db.get("tesla", [])
+                # Pass 1: exact ID / slug match
+                for t in tesla_records:
+                    t_slug = (t.get("slug") or "").strip().lower()
+                    t_id = (t.get("id") or "").strip().lower()
+                    id_match = bool(s_id_lower and ((t_id and s_id_lower == t_id) or (t_slug and s_id_lower == f"tesla-{t_slug}")))
+                    slug_match = bool(s_slug_lower and ((t_slug and s_slug_lower == t_slug) or (t_id and s_slug_lower == t_id.replace("tesla-", ""))))
+                    if id_match or slug_match:
                         t_match = t
                         break
+                # Pass 2: tight nearest-neighbor fallback ONLY when station has no tesla_slug
+                if t_match is None and not s_slug_lower and lat is not None and lon is not None:
+                    best_dist = 0.25
+                    for t in tesla_records:
+                        t_lat = t.get("lat")
+                        t_lon = t.get("lon")
+                        if t_lat is None or t_lon is None:
+                            continue
+                        dist = haversine_miles(lat, lon, t_lat, t_lon)
+                        if dist < best_dist:
+                            best_dist = dist
+                            t_match = t
                 if t_match and t_match.get("rate_on") is not None and t_match.get("rate_on") > 0:
                     new_on = t_match["rate_on"]
                     new_off = t_match.get("rate_off", new_on)

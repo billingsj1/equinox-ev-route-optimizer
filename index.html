@@ -79993,13 +79993,30 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
       return null;
     }
 
+    const CATALOG_SCHEMA_VERSION = '2026-12-20-v2';
+
     const DEPRECATED_STATION_IDS = new Set([
       'ag-newburg-pa',
       'ag-waterfall-pa',
       'ea-belle-vernon-pa',
       'ea-hagerstown-md',
       'ea-carlisle-pa',
-      'tesla-somerset-pa'
+      'tesla-somerset-pa',
+      'tesla-mt-laurel-nj',
+      'tesla-woodlyn-pa',
+      'tesla-cherry-hill-nj',
+      'tesla-maple-shade-nj',
+      'tesla-pittsburgh-freeport-pa',
+      'tesla-summerdale-pa',
+      'tesla-lawnside-nj',
+      'tesla-aston-pa',
+      'tesla-shrewsbury-pa',
+      'tesla-timonium-md',
+      'tesla-waynesburg-pa',
+      'tesla-medford-nj',
+      'tesla-hamilton-nj',
+      'tesla-blackwood-nj',
+      'tesla-fort-littleton-pa'
     ]);
 
     // Blacklisted stations (e.g. non-existent fake OCM stations, closed sites, or excluded locations)
@@ -80386,8 +80403,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
       'ionna-chester-springs-pa': { on: 0.35, off: 0.35, stalls: 8, url: 'https://www.ionna.com/ev-charging-stations/pa/chester-springs/1800-ticonderoga-blvd-19425/', verified: true },
       'ionna-frederick-md': { on: 0.39, off: 0.39, stalls: 8, url: 'https://www.ionna.com/ev-charging-stations/md/frederick/1390-w-patrick-st-21703/', verified: true },
       'ionna-elkton-md': { on: 0.39, off: 0.39, stalls: 8, url: 'https://www.ionna.com/ev-charging-stations/md/elkton/1657-elkton-rd-21921/', verified: true },
-      'evgo-pilot-belmont-oh': { on: 0.53, off: 0.53, stalls: 4, gm: false, gm_pct: 0.0, url: 'https://dcfctracker.com/stations/306630', verified: true },
-      'ocm-306630': { on: 0.53, off: 0.53, stalls: 4, gm: false, gm_pct: 0.0, url: 'https://dcfctracker.com/stations/306630', verified: true },
+      'evgo-pilot-belmont-oh': { on: 0.53, off: 0.53, stalls: 4, gm: false, gm_pct: 0.0, url: 'https://dcfctracker.com/stations/371850', verified: true },
+      'ocm-306630': { on: 0.53, off: 0.53, stalls: 4, gm: false, gm_pct: 0.0, url: 'https://dcfctracker.com/stations/371850', verified: true },
       'mb-washington-pa': { on: 0.44, off: 0.44, stalls: 4, url: 'https://mercedesbenzhpc.com/charging-station/pa-washington-the-old-mill/', verified: true },
       'evgo-pilot-marengo-oh': { on: 0.69, off: 0.69, stalls: 6, gm: false, gm_pct: 0.0, url: 'https://dcfctracker.com/stations/347668', verified: true },
       'ocm-306512': { on: 0.69, off: 0.69, stalls: 6, gm: false, gm_pct: 0.0, url: 'https://dcfctracker.com/stations/347668', verified: true },
@@ -80806,10 +80823,13 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
       // Hydrate base catalog from active_stations_cache.json (replaces legacy hardcoded BASELINE_STATIONS)
       const cachedCatalog = await loadActiveStationsCache();
-      if (Array.isArray(cachedCatalog) && cachedCatalog.length > 0) {
+      const catalogIds = new Set();
+      const hasLoadedCatalog = Array.isArray(cachedCatalog) && cachedCatalog.length > 0;
+      if (hasLoadedCatalog) {
         cachedCatalog.forEach(catSt => {
           if (!catSt || !catSt.id || isStationBlocked(catSt)) return;
           if (!catSt.is_decamilla && catSt.network !== 'Private' && (catSt.kw || 0) < 100) return;
+          catalogIds.add(catSt.id);
           const existingIdx = ALL_STATIONS.findIndex(s => s.id === catSt.id);
           if (existingIdx >= 0) {
             ALL_STATIONS[existingIdx] = { ...catSt, ...ALL_STATIONS[existingIdx] };
@@ -80821,58 +80841,61 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
       purgeBlockedStations();
 
+      // Migrate legacy full-catalog localStorage snapshots before overlaying custom stations
+      const storedVersion = localStorage.getItem('equinox_catalog_version');
+      const needsMigration = hasLoadedCatalog && storedVersion !== CATALOG_SCHEMA_VERSION;
+
       try {
-
         const saved = localStorage.getItem('equinox_custom_stations');
-
         if (saved) {
-
           const parsed = JSON.parse(saved);
-
           if (Array.isArray(parsed) && parsed.length > 0) {
-
             parsed.forEach(savedSt => {
-
-              if (isStationBlocked(savedSt)) return;
-
+              if (!savedSt || !savedSt.id || isStationBlocked(savedSt)) return;
               if (!savedSt.is_decamilla && savedSt.network !== 'Private' && (savedSt.kw || 0) < 100) return;
-
               if (savedSt.network === 'Tesla') {
-
                 savedSt.network = 'Tesla CCS1';
-
               }
-
               if (isPilotStation(savedSt)) {
-
                 savedSt.gm = false;
-
                 savedSt.gm_pct = 0.0;
-
               }
+              // During catalog migration, do not overwrite canonical entries with stale full-catalog snapshots;
+              // preserve genuine user-added stations (IDs not in catalogIds). Manual price edits stay in USER_MANUAL_PRICES.
+              if (needsMigration && catalogIds.has(savedSt.id)) return;
 
               const existingIdx = ALL_STATIONS.findIndex(s => s.id === savedSt.id);
-
               if (existingIdx >= 0) {
-
                 ALL_STATIONS[existingIdx] = { ...ALL_STATIONS[existingIdx], ...savedSt };
-
               } else {
-
                 ALL_STATIONS.push(savedSt);
-
               }
-
             });
-
           }
-
         }
-
+        if (needsMigration) {
+          localStorage.setItem('equinox_catalog_version', CATALOG_SCHEMA_VERSION);
+        }
       } catch (e) {
-
         console.warn("Could not load stations from localStorage:", e);
+      }
 
+      // Explicitly surface unavailable base catalog when both remote/local fetch and storage are empty
+      if (!hasLoadedCatalog && ALL_STATIONS.length === 0) {
+        const badge = document.getElementById('stationCountBadge');
+        if (badge) badge.innerText = 'Catalog load failed';
+        const statusBox = document.getElementById('scraperStatusBox');
+        if (statusBox) {
+          statusBox.classList.remove('hidden');
+          statusBox.innerHTML = `
+            <div class="text-rose-400 font-semibold flex items-center justify-between gap-2 text-xs">
+              <span>Station catalog could not be loaded (offline or unavailable).</span>
+              <button type="button" onclick="initStationData()" class="px-2 py-0.5 rounded bg-rose-900/60 hover:bg-rose-800/80 border border-rose-700 text-rose-100 cursor-pointer">Retry</button>
+            </div>
+          `;
+        }
+        console.error("Failed to load station catalog from data/active_stations_cache.json, GitHub, and localStorage.");
+        return;
       }
 
 

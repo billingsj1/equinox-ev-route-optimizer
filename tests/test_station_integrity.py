@@ -266,6 +266,59 @@ class TestHardenedMatchers(unittest.TestCase):
         self.assertIsNone(price)
         self.assertIsNone(url)
 
+    def test_dcfc_distance_first_selects_nearest_candidate(self):
+        fake_db = {
+            "dcfc": [
+                {
+                    "dcfc_id": "999002",
+                    "network": "Electrify America",
+                    "name": "Farther EA Plaza",
+                    "address": "100 Far Rd, Bedford, PA",
+                    "state": "PA",
+                    "lat": 40.0040,
+                    "lon": -78.5000,
+                    "price": 0.64,
+                    "url": "https://dcfctracker.com/stations/999002",
+                },
+                {
+                    "dcfc_id": "999003",
+                    "network": "Electrify America",
+                    "name": "Closer EA Plaza",
+                    "address": "200 Near Rd, Bedford, PA",
+                    "state": "PA",
+                    "lat": 40.0005,
+                    "lon": -78.5000,
+                    "price": 0.56,
+                    "url": "https://dcfctracker.com/stations/999003",
+                },
+            ],
+            "tesla": [],
+            "ionna": [],
+        }
+        price, url, _ = self.pipeline.match_station_price(
+            st_id="ea-bedford-near-test",
+            network="Electrify America",
+            state="PA",
+            city="Bedford",
+            title="Test EA Station",
+            address="",
+            lat=40.0000,
+            lon=-78.5000,
+            usage_cost=None,
+            scraped_db=fake_db,
+        )
+        self.assertEqual(price, 0.56)
+        self.assertEqual(url, "https://dcfctracker.com/stations/999003")
+
+    def test_station_manager_loads_nested_belmont_tariff(self):
+        from engine.station_manager import StationManager
+        mgr = StationManager()
+        belmont = next((s for s in mgr.stations if s.id == "evgo-pilot-belmont-oh"), None)
+        self.assertIsNotNone(belmont, "evgo-pilot-belmont-oh should be loaded by StationManager")
+        self.assertAlmostEqual(belmont.rate_on_peak, 0.53, places=2)
+        self.assertAlmostEqual(belmont.rate_off_peak, 0.53, places=2)
+        self.assertIn("/stations/371850", belmont.plugshare_url)
+
 
 if __name__ == "__main__":
     unittest.main()

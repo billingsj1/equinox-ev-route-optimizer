@@ -21,12 +21,12 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 def load_stations():
-    with open("index.html", "r", encoding="utf-8") as f:
-        text = f.read()
-    m = re.search(r'let ALL_STATIONS = (\[.*?\]);', text, re.DOTALL)
-    if not m:
-        raise ValueError("Could not find ALL_STATIONS in index.html")
-    return json.loads(m.group(1))
+    cache_path = os.path.join("data", "active_stations_cache.json")
+    with open(cache_path, "r", encoding="utf-8") as f:
+        stations = json.load(f)
+    if not isinstance(stations, list) or not stations:
+        raise ValueError(f"Empty or invalid station catalog in {cache_path}")
+    return stations
 
 def fetch_osm_bbox(min_lon, min_lat, max_lon, max_lat):
     url = f"https://api.openstreetmap.org/api/0.6/map?bbox={min_lon:.5f},{min_lat:.5f},{max_lon:.5f},{max_lat:.5f}"
