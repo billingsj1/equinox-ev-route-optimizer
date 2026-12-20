@@ -3317,9 +3317,9 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
     ) -> Dict[str, Any]:
         """
         Scrapes a single wave of up to 45 Tesla Supercharger stations via single-tab
-        authenticated in-page fetch() over Chrome CDP.
-        Tries --headless=new first and falls back to silent off-screen/minimized headed
-        Chrome if Akamai returns Access Denied or omits __NEXT_DATA__.
+        authenticated in-page fetch() over Chrome CDP using silent off-screen/minimized
+        headed Chrome (no --headless=new probe, which always returns Access Denied and
+        poisons IP reputation). Fails fast on Akamai anti-bot challenges.
         """
         t_start = time.monotonic()
         active_budget = budget if budget is not None else TESLA_REQUEST_BUDGET
@@ -3401,25 +3401,29 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
 
                         return await asyncio.wait_for(_recv_matching(), timeout=30.0)
 
-                    # Wait for seed page Akamai clearance (up to ~5s in headless so fallback is fast)
+                    # Wait for seed page Akamai clearance
                     seed_ready = False
-                    max_attempts = 6 if headless else 10
+                    max_attempts = 10
                     for attempt in range(max_attempts):
                         await asyncio.sleep(0.8)
                         check = await cdp_eval(
                             "({ ready: document.readyState === 'complete' && location.hostname.includes('tesla.com'), "
                             "hasNext: Boolean(document.getElementById('__NEXT_DATA__')), "
+                            "challenged: Boolean(document.getElementById('sec-if-cpt-container')), "
                             "denied: /access denied/i.test((document.title || '') + ' ' + ((document.body && document.body.innerText) || '').slice(0, 400)) })",
                             await_promise=False,
                         )
                         if isinstance(check, dict):
+                            if check.get("challenged"):
+                                logger.warning("Tesla seed page returned Akamai anti-bot challenge (sec-if-cpt-container); aborting wave immediately.")
+                                return False, True, "akamai_challenge"
                             if check.get("denied"):
-                                logger.warning(f"Tesla seed page returned Access Denied (headless={headless}).")
-                                return False, False, "seed_access_denied"
+                                logger.warning("Tesla seed page returned Access Denied; aborting wave immediately.")
+                                return False, True, "seed_access_denied"
                             if check.get("ready") and check.get("hasNext"):
                                 seed_ready = True
                                 break
-                        if attempt == (3 if headless else 4):
+                        if attempt == 4:
                             if not active_budget.try_reserve(1):
                                 return False, True, "budget_exhausted"
                             mid += 1
@@ -3430,10 +3434,8 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
                             }))
 
                     if not seed_ready:
-                        if headless:
-                            logger.info("Headless Chrome did not expose __NEXT_DATA__; falling back to silent off-screen Chrome.")
-                            return False, False, "seed_no_next_data"
-                        logger.warning("Tesla seed page did not expose __NEXT_DATA__, proceeding with in-page fetch anyway.")
+                        logger.warning("Tesla seed page did not expose __NEXT_DATA__; aborting wave without sending station fetches.")
+                        return False, True, "seed_no_next_data"
 
                     async def fetch_batch(slugs_batch: List[str]) -> Optional[List[Dict[str, Any]]]:
                         if not active_budget.try_reserve(len(slugs_batch)):
@@ -3446,6 +3448,7 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
                                     const r = await fetch('/findus/location/supercharger/' + encodeURIComponent(slug), {{ credentials: 'include' }});
                                     if (!r.ok) return {{ slug, ok: false, status: r.status }};
                                     const html = await r.text();
+                                    if (html.includes('sec-if-cpt-container')) return {{ slug, ok: false, status: r.status, reason: 'akamai_challenge' }};
                                     const m = html.match(/<script id="__NEXT_DATA__"[^>]*>([\\s\\S]*?)<\\/script>/);
                                     if (!m) return {{ slug, ok: false, status: r.status, reason: 'no_next_data' }};
                                     const d = JSON.parse(m[1]);
@@ -3466,6 +3469,7 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
                     failed_slugs: List[str] = []
                     failure_reasons: Dict[str, int] = {}
                     consecutive_blocked_batches = 0
+                    challenge_detected = False
 
                     for i in range(0, len(all_slugs), batch_size):
                         batch = all_slugs[i : i + batch_size]
@@ -3490,14 +3494,22 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
                             else:
                                 failed_slugs.append(sl)
                                 status_code = item.get("status")
+                                reason = item.get("reason")
+                                if reason == "akamai_challenge":
+                                    challenge_detected = True
                                 if status_code == 403:
                                     batch_403 += 1
-                                rk = f"{status_code}:{item.get('reason') or item.get('error') or 'fail'}"
+                                rk = f"{status_code}:{reason or item.get('error') or 'fail'}"
                                 failure_reasons[rk] = failure_reasons.get(rk, 0) + 1
                         for sl in batch:
                             if sl not in returned_slugs:
                                 failed_slugs.append(sl)
                                 failure_reasons["missing"] = failure_reasons.get("missing", 0) + 1
+
+                        if challenge_detected:
+                            local_rate_limited = True
+                            logger.warning("Akamai anti-bot challenge detected in station fetch; halting wave immediately.")
+                            break
 
                         if batch_ok == 0:
                             consecutive_blocked_batches += 1
@@ -3509,6 +3521,10 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
                             if consecutive_blocked_batches == 1:
                                 await asyncio.sleep(2.5)
                             else:
+                                if not active_budget.try_reserve(1):
+                                    local_rate_limited = True
+                                    logger.warning("Tesla rolling request budget exhausted before seed refresh; stopping wave early.")
+                                    break
                                 mid += 1
                                 await ws.send(json.dumps({
                                     "id": mid,
@@ -3528,8 +3544,8 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
                     if failure_reasons:
                         logger.info(f"Tesla scrape failure breakdown: {failure_reasons}")
 
-                    # Polite single retry for transient failures (only if not rate-limited)
-                    if failed_slugs and not local_rate_limited and consecutive_blocked_batches < 3:
+                    # Polite single retry for transient failures (only if not rate-limited or challenged)
+                    if failed_slugs and not local_rate_limited and not challenge_detected and consecutive_blocked_batches < 3:
                         logger.info(f"Retrying {len(failed_slugs)} Tesla sites after brief backoff...")
                         await asyncio.sleep(1.5)
                         for i in range(0, len(failed_slugs), 3):
@@ -3548,20 +3564,22 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
                                         item.get("histo", []),
                                     )
                                     scraped_live[sl] = parsed
+                                elif item.get("reason") == "akamai_challenge":
+                                    challenge_detected = True
                                 elif item.get("status") == 403:
                                     retry_403 += 1
-                            if retry_403 >= len(retry_batch):
+                            if challenge_detected or retry_403 >= len(retry_batch):
                                 local_rate_limited = True
-                                logger.warning("Akamai HTTP 403 hit during retry; halting retry.")
+                                logger.warning("Akamai challenge/403 hit during retry; halting retry.")
                                 break
                             if i + 3 < len(failed_slugs):
                                 await asyncio.sleep(0.5)
 
                 elapsed = time.monotonic() - t_start
                 logger.info(
-                    f"Live scraped {len(scraped_live)}/{len(wave_targets)} Tesla sites in {elapsed:.1f}s (headless={headless}, rate_limited={local_rate_limited})."
+                    f"Live scraped {len(scraped_live)}/{len(wave_targets)} Tesla sites in {elapsed:.1f}s (rate_limited={local_rate_limited})."
                 )
-                return True, local_rate_limited, None
+                return True, local_rate_limited, ("akamai_challenge" if challenge_detected else None)
             except Exception as exc:
                 return False, local_rate_limited, str(exc)
             finally:
@@ -3571,14 +3589,12 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
             error_msg = "Chrome executable not found for CDP live scraping."
             logger.warning(error_msg)
         else:
-            # Attempt --headless=new first; fall back to silent off-screen headed Chrome on Akamai block
-            seed_ok, rate_limited, err = await _run_wave_session(headless=True)
-            if not seed_ok and not scraped_live:
-                logger.info(f"Retrying Tesla CDP wave with silent off-screen Chrome (headless reason: {err})...")
-                seed_ok, rate_limited, err = await _run_wave_session(headless=False)
-                if not seed_ok and err:
-                    error_msg = err
-                    logger.warning(f"Silent off-screen Chrome CDP wave failed: {err}")
+            # Launch silent off-screen/minimized Chrome directly (skipping --headless=new, which Tesla always denies)
+            seed_ok, rate_limited, err = await _run_wave_session(headless=False)
+            if err:
+                error_msg = err
+                if not seed_ok:
+                    logger.warning(f"Silent off-screen Chrome CDP wave stopped early: {err}")
 
         now_iso = datetime.now(timezone.utc).isoformat()
         results: List[Dict[str, Any]] = []

@@ -82196,9 +82196,17 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
             backendData = await resp.json();
 
-            if (backendData && backendData.rate_limited) {
+            if (backendData && backendData.error === 'akamai_challenge') {
 
-              backendNoticeHtml = `<div class="text-[11px] text-amber-300 bg-amber-950/50 border border-amber-700/60 rounded px-2 py-1 mt-1">Akamai rate-limit reached during Tesla scraping; wait ~65-75s before retrying. Saved results have been loaded.</div>`;
+              backendNoticeHtml = `<div class="text-[11px] text-amber-300 bg-amber-950/50 border border-amber-700/60 rounded px-2 py-1 mt-1">Tesla returned an Akamai anti-bot challenge; live Tesla scraping paused immediately to protect your IP. Cached station prices have been loaded.</div>`;
+
+            } else if (backendData && backendData.rate_limited) {
+
+              backendNoticeHtml = `<div class="text-[11px] text-amber-300 bg-amber-950/50 border border-amber-700/60 rounded px-2 py-1 mt-1">Akamai rate-limit or rolling budget reached during Tesla scraping; wait ~65-75s before retrying. Saved results have been loaded.</div>`;
+
+            } else if (backendData && backendData.error) {
+
+              backendNoticeHtml = `<div class="text-[11px] text-amber-300 bg-amber-950/50 border border-amber-700/60 rounded px-2 py-1 mt-1">Tesla live scrape stopped early (${backendData.error}). Cached station prices have been loaded.</div>`;
 
             }
 
