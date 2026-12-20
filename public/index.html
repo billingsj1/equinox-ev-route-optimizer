@@ -74846,11 +74846,14 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           tollOptions
         );
         let minCorridorToll = 0.0;
+        let chesterDiscount = 0.0;
         const stOffPikeToll = new Float64Array(routeStations.length);
+        const stTriggersChester = new Uint8Array(routeStations.length);
         if (tEmptyObj && tEmptyObj.total != null && tEmptyObj.source && tEmptyObj.source.startsWith('HERE DB')) {
           const tEmpty = tEmptyObj.total;
           const tChester = (tChesterObj && tChesterObj.total != null) ? tChesterObj.total : tEmpty;
           minCorridorToll = Math.max(0.0, Math.min(tEmpty, tChester));
+          chesterDiscount = Math.max(0.0, Math.round((tEmpty - tChester) * 100) / 100);
           const tOffProbe = resolveCandidateToll(
             route.origin,
             route.destination,
@@ -74862,14 +74865,17 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           const offPikeUnitFee = (tOffProbe && tOffProbe.total != null)
             ? Math.max(0.0, Math.round((tOffProbe.total - tEmpty) * 100) / 100)
             : 0.0;
-          if (offPikeUnitFee > 0.001) {
+          if (offPikeUnitFee > 0.001 || chesterDiscount > 0.001) {
             const onPikeIds = new Set(['ag-somerset-pa', 'ag-bedford-pa', 'ag-sideling-hill-pa', 'ag-waterfall-pa', 'ag-newburg-pa', 'ag-middletown-pa']);
             for (let j = 0; j < routeStations.length; j++) {
               const st = routeStations[j];
               const sId = st.id || '';
               const sName = (st.name || '').toLowerCase();
               const sLon = (st.lon != null) ? st.lon : 0;
-              if (sLon >= -79.65 && sLon <= -75.40) {
+              if (chesterDiscount > 0.001 && (sName.includes('chester springs') || sName.includes('ionna') || (sLon > -75.70 && sLon < -75.55))) {
+                stTriggersChester[j] = 1;
+              }
+              if (offPikeUnitFee > 0.001 && sLon >= -79.65 && sLon <= -75.40) {
                 const isOnPike = onPikeIds.has(sId) || sName.includes('travel plaza') || sName.includes('service plaza') || sName.includes('(pa turnpike)');
                 const isChester = sId === 'ionna-chester-springs-pa' || sName.includes('chester springs');
                 if (!isOnPike && !isChester) stOffPikeToll[j] = offPikeUnitFee;
@@ -74999,6 +75005,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           let minC = entries[0].c, maxC = entries[0].c;
           let minNc = entries[0].nc, maxNc = entries[0].nc;
           let minS = entries[0].slack, maxS = entries[0].slack;
+          let minStops = entries[0].stops, maxStops = entries[0].stops;
           for (let i = 1; i < len; i++) {
             const e = entries[i];
             if (e.c < minC) minC = e.c;
@@ -75007,6 +75014,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             if (e.nc > maxNc) maxNc = e.nc;
             if (e.slack < minS) minS = e.slack;
             if (e.slack > maxS) maxS = e.slack;
+            if (e.stops < minStops) minStops = e.stops;
+            if (e.stops > maxStops) maxStops = e.stops;
           }
           bucket.minC = minC;
           bucket.maxC = maxC;
@@ -75014,9 +75023,11 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           bucket.maxNc = maxNc;
           bucket.minSlack = minS;
           bucket.maxSlack = maxS;
+          bucket.minStops = minStops;
+          bucket.maxStops = maxStops;
         }
 
-        function isDominatedInFrontier(frontier, socPct, t, c, nc, slack) {
+        function isDominatedInFrontier(frontier, socPct, t, c, nc, slack, stops) {
           const activeSocs = frontier.activeSocs;
           const tLim = t + EPS_T;
           const cLim = c + EPS_C;
@@ -75026,13 +75037,13 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             const s = activeSocs[ai];
             if (s < socPct) break;
             const b = frontier.bySoc[s];
-            if (b.minT > tLim || b.minC > cLim) continue;
+            if (b.minT > tLim || b.minC > cLim || b.minStops > stops) continue;
             if (hasEvgoCredit && b.minNc > ncLim) continue;
             if (isFeedingActive && b.maxSlack < sLim) continue;
 
             const entries = b.entries;
-            if (is2DFrontier) {
-              // Fast Path A: Binary search for rightmost entry with entry.t <= t + EPS_T
+            if (is2DFrontier && b.minStops === b.maxStops && b.maxStops <= stops) {
+              // Fast Path A: Pure 2D staircase — binary search rightmost entry with entry.t <= t + EPS_T
               let lo = 0, hi = entries.length - 1, best = -1;
               while (lo <= hi) {
                 const mid = (lo + hi) >> 1;
@@ -75058,7 +75069,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
               }
               for (let i = best; i >= 0; i--) {
                 const prev = entries[i];
-                if (prev.c <= cLim && (!hasEvgoCredit || prev.nc <= ncLim) && (!isFeedingActive || prev.slack >= sLim)) {
+                if (prev.stops <= stops && prev.c <= cLim && (!hasEvgoCredit || prev.nc <= ncLim) && (!isFeedingActive || prev.slack >= sLim)) {
                   return true;
                 }
               }
@@ -75084,7 +75095,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             const s = activeSocs[ai];
             if (s > socPct) continue;
             const b = frontier.bySoc[s];
-            if (b.maxT < tLow || b.maxC < cLow) continue;
+            if (b.maxT < tLow || b.maxC < cLow || b.maxStops < entry.stops) continue;
             if (hasEvgoCredit && b.maxNc < ncLow) continue;
             if (isFeedingActive && b.minSlack > sHigh) continue;
 
@@ -75100,7 +75111,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             let evictedAny = false;
             for (let i = startIdx; i < entries.length; i++) {
               const p = entries[i];
-              const isDom = (entry.t <= p.t + EPS_T) &&
+              const isDom = (entry.stops <= p.stops) &&
+                            (entry.t <= p.t + EPS_T) &&
                             (entry.c <= p.c + EPS_C) &&
                             (!hasEvgoCredit || entry.nc <= p.nc + EPS_C) &&
                             (!isFeedingActive || entry.slack >= p.slack - EPS_F);
@@ -75133,7 +75145,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
               minT: entry.t, maxT: entry.t,
               minC: entry.c, maxC: entry.c,
               minNc: entry.nc, maxNc: entry.nc,
-              minSlack: entry.slack, maxSlack: entry.slack
+              minSlack: entry.slack, maxSlack: entry.slack,
+              minStops: entry.stops, maxStops: entry.stops
             };
             let lo = 0, hi = activeSocs.length;
             while (lo < hi) {
@@ -75159,6 +75172,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             if (entry.nc > b.maxNc) b.maxNc = entry.nc;
             if (entry.slack < b.minSlack) b.minSlack = entry.slack;
             if (entry.slack > b.maxSlack) b.maxSlack = entry.slack;
+            if (entry.stops < b.minStops) b.minStops = entry.stops;
+            if (entry.stops > b.maxStops) b.maxStops = entry.stops;
           }
         }
 
@@ -75189,14 +75204,15 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           tesla_savings: 0.0,
           ea_savings_dest: 0.0,
           tesla_savings_dest: 0.0,
-          offpike_toll: 0.0
+          offpike_toll: 0.0,
+          has_chester: false
         };
         const buckets = new Array(routeStations.length + 1);
         buckets[0] = [rootNode];
         let liveQueueCount = 1;
         let maxQueueLen = 1;
 
-        const paretoFrontier = new Array((routeStations.length + 1) * 2);
+        const paretoFrontier = new Array((routeStations.length + 1) * 4);
         const destFrontier = [];
 
         const safeTotalRoutes = Math.max(1, totalRoutes || 1);
@@ -75437,12 +75453,14 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
               const usableRemDec = hasEvgoCredit ? Math.min(curr.evgo_credit_rem, maxRemEvgoSpend[j]) : 0.0;
               const netCreditDec = decEffCost - usableRemDec;
               const feedSlackDec = isFeedingActive ? (next_feed_time_hrs - leg_total_hrs) : 0.0;
-              const decStateKey = (j << 1) | 1;
+              const decHasChester = curr.has_chester || (stTriggersChester[j] === 1);
+              const decStopsCount = curr.stopsCount + 1;
+              const decStateKey = (j << 2) | 2 | (decHasChester ? 1 : 0);
               let decFrontier = paretoFrontier[decStateKey];
               if (!decFrontier) {
                 paretoFrontier[decStateKey] = decFrontier = createStationFrontier();
               }
-              if (isDominatedInFrontier(decFrontier, socPctDec, leg_total_hrs, decEffCost, netCreditDec, feedSlackDec)) {
+              if (isDominatedInFrontier(decFrontier, socPctDec, leg_total_hrs, decEffCost, netCreditDec, feedSlackDec, decStopsCount)) {
                 continue;
               }
 
@@ -75462,7 +75480,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 ch_hrs: leg_ch_hrs,
                 ch_cost: leg_total_cost,
                 evgo_credit_rem: curr.evgo_credit_rem,
-                stopsCount: curr.stopsCount + 1,
+                stopsCount: decStopsCount,
                 parent: curr,
                 has_decamilla: true,
                 is_decamilla: true,
@@ -75472,9 +75490,10 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 tesla_savings: curr.tesla_savings || 0.0,
                 ea_savings_dest: curr.ea_savings_dest || 0.0,
                 tesla_savings_dest: curr.tesla_savings_dest || 0.0,
-                offpike_toll: decOffPike
+                offpike_toll: decOffPike,
+                has_chester: decHasChester
               };
-              insertAndEvictInFrontier(decFrontier, socPctDec, { t: leg_total_hrs, c: decEffCost, nc: netCreditDec, slack: feedSlackDec, node: decNode });
+              insertAndEvictInFrontier(decFrontier, socPctDec, { t: leg_total_hrs, c: decEffCost, nc: netCreditDec, slack: feedSlackDec, stops: decStopsCount, node: decNode });
               let decBucket = buckets[j + 1];
               if (!decBucket) buckets[j + 1] = decBucket = [];
               decBucket.push(decNode);
@@ -75657,12 +75676,14 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
               const next_feed_slack = isFeedingActive ? (next_feed_time_hrs - leg_total_hrs) : 0.0;
 
               const socPct = Math.max(0, Math.min(100, Math.round(target_soc * 100)));
-              const stateKey = (j << 1) | (curr.has_decamilla ? 1 : 0);
+              const nextHasChester = curr.has_chester || (stTriggersChester[j] === 1);
+              const nextStopsCount = curr.stopsCount + 1;
+              const stateKey = (j << 2) | ((curr.has_decamilla ? 2 : 0) | (nextHasChester ? 1 : 0));
               let frontier = paretoFrontier[stateKey];
               if (!frontier) {
                 paretoFrontier[stateKey] = frontier = createStationFrontier();
               }
-              if (isDominatedInFrontier(frontier, socPct, leg_total_hrs, regEffCost, net_credit_cost, next_feed_slack)) {
+              if (isDominatedInFrontier(frontier, socPct, leg_total_hrs, regEffCost, net_credit_cost, next_feed_slack, nextStopsCount)) {
                 continue;
               }
 
@@ -75683,7 +75704,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 ch_hrs: leg_ch_hrs,
                 ch_cost: leg_total_cost,
                 evgo_credit_rem: next_evgo_credit_rem,
-                stopsCount: curr.stopsCount + 1,
+                stopsCount: nextStopsCount,
                 parent: curr,
                 has_decamilla: curr.has_decamilla,
                 is_decamilla: false,
@@ -75693,9 +75714,10 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 tesla_savings: nextTesSav,
                 ea_savings_dest: nextEaSavDest,
                 tesla_savings_dest: nextTesSavDest,
-                offpike_toll: regOffPike
+                offpike_toll: regOffPike,
+                has_chester: nextHasChester
               };
-              insertAndEvictInFrontier(frontier, socPct, { t: leg_total_hrs, c: regEffCost, nc: net_credit_cost, slack: next_feed_slack, node: nextNode });
+              insertAndEvictInFrontier(frontier, socPct, { t: leg_total_hrs, c: regEffCost, nc: net_credit_cost, slack: next_feed_slack, stops: nextStopsCount, node: nextNode });
               let nextBucket = buckets[j + 1];
               if (!nextBucket) buckets[j + 1] = nextBucket = [];
               nextBucket.push(nextNode);
@@ -75708,8 +75730,11 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           // Release processed bucket and station frontier memory immediately
           buckets[b] = null;
           if (b >= 1) {
-            paretoFrontier[(b - 1) << 1] = undefined;
-            paretoFrontier[((b - 1) << 1) | 1] = undefined;
+            const baseKey = (b - 1) << 2;
+            paretoFrontier[baseKey] = undefined;
+            paretoFrontier[baseKey | 1] = undefined;
+            paretoFrontier[baseKey | 2] = undefined;
+            paretoFrontier[baseKey | 3] = undefined;
           }
         }
 
