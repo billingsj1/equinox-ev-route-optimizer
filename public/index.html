@@ -75226,7 +75226,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 for (let dIdx = 0; dIdx < destFrontier.length; dIdx++) {
                   const df = destFrontier[dIdx];
                   // Every route in destFrontier already passed destination feasibility (arrival SoC, DeCamilla, feeding)
-                  if (df.total_hours <= (lbTotalTime + EPS) && df.total_cost <= (lbTotalCost + EPS)) {
+                  if (df.stopsCount <= curr.stopsCount && df.total_hours <= (lbTotalTime + EPS) && df.total_cost <= (lbTotalCost + EPS)) {
                     dominatedByDest = true;
                     break;
                   }
@@ -75272,7 +75272,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                   const EPS = 1e-9;
                   for (let dIdx = 0; dIdx < destFrontier.length; dIdx++) {
                     const df = destFrontier[dIdx];
-                    if (df.total_hours <= (total_time + EPS) && df.total_cost <= (total_cost + EPS)) {
+                    if (df.stopsCount <= curr.stopsCount && df.total_hours <= (total_time + EPS) && df.total_cost <= (total_cost + EPS)) {
                       destDominated = true;
                       break;
                     }
@@ -75282,13 +75282,14 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                     let writeIdx = 0;
                     for (let dIdx = 0; dIdx < destFrontier.length; dIdx++) {
                       const df = destFrontier[dIdx];
-                      if (!(total_time <= (df.total_hours + EPS) && total_cost <= (df.total_cost + EPS))) {
+                      if (!(curr.stopsCount <= df.stopsCount && total_time <= (df.total_hours + EPS) && total_cost <= (df.total_cost + EPS))) {
                         destFrontier[writeIdx++] = df;
                       }
                     }
                     destFrontier.length = writeIdx;
                     destFrontier.push({
                       curr: curr,
+                      stopsCount: curr.stopsCount,
                       total_hours: total_time,
                       total_cost: total_cost,
                       leg_to_dest_hrs: total_leg_hrs,
