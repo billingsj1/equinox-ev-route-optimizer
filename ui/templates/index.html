@@ -75259,7 +75259,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 for (let dIdx = 0; dIdx < destFrontier.length; dIdx++) {
                   const df = destFrontier[dIdx];
                   // Every route in destFrontier already passed destination feasibility (arrival SoC, DeCamilla, feeding)
-                  if (df.stopsCount <= curr.stopsCount && df.total_hours <= (lbTotalTime + EPS) && df.total_cost <= (lbTotalCost + EPS)) {
+                  if (!df.hasOverCapS1 && df.stopsCount <= curr.stopsCount && df.total_hours <= (lbTotalTime + EPS) && df.total_cost <= (lbTotalCost + EPS)) {
                     dominatedByDest = true;
                     break;
                   }
@@ -75302,11 +75302,12 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                   const teslaNetDelta = (!no_memberships && !has_tesla_preowned && teslaGrossSavings >= 6.50) ? (teslaGrossSavings - 6.50) : 0.0;
                   const total_cost = Math.max(0.0, (curr.ch_cost || 0.0) - eaNetDelta - teslaNetDelta) + Math.max(0.0, destToll);
 
+                  const destOverCapS1 = !!curr.has_over_cap_s1_leg || (destLegMins > max_mins);
                   let destDominated = false;
                   const EPS = 1e-9;
                   for (let dIdx = 0; dIdx < destFrontier.length; dIdx++) {
                     const df = destFrontier[dIdx];
-                    if (df.stopsCount <= curr.stopsCount && df.total_hours <= (total_time + EPS) && df.total_cost <= (total_cost + EPS)) {
+                    if ((!df.hasOverCapS1 || destOverCapS1) && df.stopsCount <= curr.stopsCount && df.total_hours <= (total_time + EPS) && df.total_cost <= (total_cost + EPS)) {
                       destDominated = true;
                       break;
                     }
@@ -75316,7 +75317,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                     let writeIdx = 0;
                     for (let dIdx = 0; dIdx < destFrontier.length; dIdx++) {
                       const df = destFrontier[dIdx];
-                      if (!(curr.stopsCount <= df.stopsCount && total_time <= (df.total_hours + EPS) && total_cost <= (df.total_cost + EPS))) {
+                      if (!(curr.stopsCount <= df.stopsCount && total_time <= (df.total_hours + EPS) && total_cost <= (df.total_cost + EPS)) || (destOverCapS1 && !df.hasOverCapS1)) {
                         destFrontier[writeIdx++] = df;
                       }
                     }
@@ -75328,7 +75329,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                       total_cost: total_cost,
                       leg_to_dest_hrs: total_leg_hrs,
                       leg_to_dest_mins: total_leg_mins,
-                      final_soc: final_soc
+                      final_soc: final_soc,
+                      hasOverCapS1: destOverCapS1
                     });
                   }
                 }
@@ -75464,6 +75466,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 parent: curr,
                 has_decamilla: true,
                 is_decamilla: true,
+                has_over_cap_s1_leg: !!curr.has_over_cap_s1_leg || (total_leg_mins > max_mins),
                 last_feed_time_hrs: next_feed_time_hrs,
                 main_time_hrs: (curr.main_time_hrs || 0.0) + main_leg_hrs + ch_hrs,
                 ea_savings: curr.ea_savings || 0.0,
@@ -75691,6 +75694,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 parent: curr,
                 has_decamilla: curr.has_decamilla,
                 is_decamilla: false,
+                has_over_cap_s1_leg: !!curr.has_over_cap_s1_leg || (total_leg_mins > max_mins),
                 last_feed_time_hrs: next_feed_time_hrs,
                 main_time_hrs: (curr.main_time_hrs || 0.0) + main_leg_hrs + (total_stop_mins / 60.0),
                 ea_savings: nextEaSav,
@@ -77016,6 +77020,17 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
         if (!osrmData || !osrmData.legs || osrmData.legs.length !== (cand.stops.length + 1)) {
 
+          if (cand && Array.isArray(cand.stops) && cand.stops.length > 0 && max_leg_mins > 0) {
+            const cap = max_leg_mins + 0.5;
+            for (let i = 0; i < cand.stops.length; i++) {
+              const s = cand.stops[i];
+              const m = (s && s.leg_drive_hrs != null) ? (s.leg_drive_hrs * 60.0) : ((s && s.leg_drive_mins) || 0);
+              if (m > cap) return null;
+            }
+            const fm = (cand.final_leg_hrs != null) ? (cand.final_leg_hrs * 60.0) : (cand.final_leg_mins || 0);
+            if (fm > cap) return null;
+          }
+
           return cand;
 
         }
@@ -78030,7 +78045,20 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
 
-      const finalPool = (polishedCandidates.length > 0) ? polishedCandidates : stage1_candidates;
+      const isStage1CapCompliant = (c) => {
+        if (!c || !Array.isArray(c.stops) || c.stops.length === 0 || max_leg_mins <= 0) return true;
+        const cap = max_leg_mins + 0.5;
+        for (let i = 0; i < c.stops.length; i++) {
+          const s = c.stops[i];
+          const m = (s && s.leg_drive_hrs != null) ? (s.leg_drive_hrs * 60.0) : ((s && s.leg_drive_mins) || 0);
+          if (m > cap) return false;
+        }
+        const fm = (c.final_leg_hrs != null) ? (c.final_leg_hrs * 60.0) : (c.final_leg_mins || 0);
+        return fm <= cap;
+      };
+      const finalPool = (polishedCandidates.length > 0)
+        ? polishedCandidates
+        : (combinedTop.length > 0 ? [] : stage1_candidates.filter(isStage1CapCompliant));
 
       window.lastEvaluatedPool = finalPool;
 
