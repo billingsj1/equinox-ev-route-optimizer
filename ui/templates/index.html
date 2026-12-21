@@ -65849,6 +65849,8 @@
 
       let cum_ff_h = 0.0;
 
+      let cum_min_h = 0.0;
+
       let cum_delay_h = 0.0;
 
       let cum_k = 0.0;
@@ -65892,6 +65894,8 @@
 
         cum_free_flow_hours: 0.0,
 
+        cum_min_hours: 0.0,
+
         cum_delay_hours: 0.0,
 
         cum_kwh: 0.0,
@@ -65903,6 +65907,8 @@
         step_hours: 0.0,
 
         step_free_flow_hours: 0.0,
+
+        step_min_hours: 0.0,
 
         step_delay_hours: 0.0,
 
@@ -66488,6 +66494,13 @@
 
         const slice_ff_hours = step_len / Math.max(10.0, unobstructed_speed);
 
+        const uncongested_target_mph = is_plaza
+          ? 20.0
+          : (is_ramp
+            ? Math.min(posted_speed, 25.0 + Math.min(Math.max(0, speed_offset), 5.0))
+            : Math.max(10.0, Math.min(Math.max(Math.min(posted_speed + speed_offset, max_cap), free_flow_mph), max_cap)));
+        const slice_min_hours = step_len / Math.max(10.0, Math.max(target_mph, uncongested_target_mph));
+
         const slice_delay_hours = (target_mph < unobstructed_speed)
 
           ? Math.max(0.0, slice_hours - slice_ff_hours)
@@ -66761,6 +66774,8 @@
 
         const step_tot_ff_hours = slice_ff_hours + (idle_hours * 0.25) + maneuver_delay_hours;
 
+        const step_tot_min_hours = Math.min(step_tot_hours, slice_min_hours + (idle_hours * 0.25) + maneuver_delay_hours);
+
         const step_tot_delay_hours = slice_delay_hours + traffic_delay_hours;
 
         if (elevSubSegs.length > 0) {
@@ -66770,6 +66785,7 @@
             const frac = subLen / step_len;
             const subHours = frac * step_tot_hours;
             const subFfHours = frac * step_tot_ff_hours;
+            const subMinHours = frac * step_tot_min_hours;
             const subDelayHours = frac * step_tot_delay_hours;
             const subKinetic = frac * kinetic_kwh;
             const subAux = frac * aux_kwh;
@@ -66778,6 +66794,7 @@
             cum_m += subLen;
             cum_h += subHours;
             cum_ff_h += subFfHours;
+            cum_min_h += subMinHours;
             cum_delay_h += subDelayHours;
             cum_k += subKwh;
             cum_w_spd += (target_mph * subLen);
@@ -66786,12 +66803,14 @@
               mile: cum_m,
               cum_hours: cum_h,
               cum_free_flow_hours: cum_ff_h,
+              cum_min_hours: cum_min_h,
               cum_delay_hours: cum_delay_h,
               cum_kwh: cum_k,
               cum_weighted_spd: cum_w_spd,
               step_len: subLen,
               step_hours: subHours,
               step_free_flow_hours: subFfHours,
+              step_min_hours: subMinHours,
               step_delay_hours: subDelayHours,
               step_kwh: subKwh,
               step_speed: target_mph
@@ -66803,6 +66822,7 @@
           cum_m += step_len;
           cum_h += step_tot_hours;
           cum_ff_h += step_tot_ff_hours;
+          cum_min_h += step_tot_min_hours;
           cum_delay_h += step_tot_delay_hours;
           cum_k += slice_total_kwh;
           cum_w_spd += (target_mph * step_len);
@@ -66811,12 +66831,14 @@
             mile: cum_m,
             cum_hours: cum_h,
             cum_free_flow_hours: cum_ff_h,
+            cum_min_hours: cum_min_h,
             cum_delay_hours: cum_delay_h,
             cum_kwh: cum_k,
             cum_weighted_spd: cum_w_spd,
             step_len: step_len,
             step_hours: step_tot_hours,
             step_free_flow_hours: step_tot_ff_hours,
+            step_min_hours: step_tot_min_hours,
             step_delay_hours: step_tot_delay_hours,
             step_kwh: slice_total_kwh,
             step_speed: target_mph
@@ -66837,6 +66859,8 @@
 
         total_free_flow_hours: cum_ff_h,
 
+        total_min_hours: cum_min_h,
+
         total_delay_hours: cum_delay_h,
 
         total_kwh: cum_k
@@ -66851,17 +66875,17 @@
 
       const recs = lut.records;
 
-      if (recs.length <= 1) return { hours: 0, free_flow_hours: 0, traffic_delay_mins: 0, kwh: 0, target_mph: 65.0 };
+      if (recs.length <= 1) return { hours: 0, free_flow_hours: 0, min_hours: 0, traffic_delay_mins: 0, kwh: 0, target_mph: 65.0 };
 
 
 
       function getPoint(m) {
 
-        if (m <= 0.0) return { h: 0.0, ff_h: 0.0, delay_h: 0.0, k: 0.0, w: 0.0 };
+        if (m <= 0.0) return { h: 0.0, ff_h: 0.0, min_h: 0.0, delay_h: 0.0, k: 0.0, w: 0.0 };
 
         const last = recs[recs.length - 1];
 
-        if (m >= last.mile) return { h: last.cum_hours, ff_h: last.cum_free_flow_hours || last.cum_hours, delay_h: last.cum_delay_hours || 0.0, k: last.cum_kwh, w: last.cum_weighted_spd };
+        if (m >= last.mile) return { h: last.cum_hours, ff_h: last.cum_free_flow_hours || last.cum_hours, min_h: last.cum_min_hours != null ? last.cum_min_hours : last.cum_hours, delay_h: last.cum_delay_hours || 0.0, k: last.cum_kwh, w: last.cum_weighted_spd };
 
 
 
@@ -66887,7 +66911,7 @@
 
 
 
-        if (idx >= recs.length - 1) return { h: last.cum_hours, ff_h: last.cum_free_flow_hours || last.cum_hours, delay_h: last.cum_delay_hours || 0.0, k: last.cum_kwh, w: last.cum_weighted_spd };
+        if (idx >= recs.length - 1) return { h: last.cum_hours, ff_h: last.cum_free_flow_hours || last.cum_hours, min_h: last.cum_min_hours != null ? last.cum_min_hours : last.cum_hours, delay_h: last.cum_delay_hours || 0.0, k: last.cum_kwh, w: last.cum_weighted_spd };
 
         const next = recs[idx + 1];
 
@@ -66902,6 +66926,8 @@
           h: recs[idx].cum_hours + frac * next.step_hours,
 
           ff_h: (recs[idx].cum_free_flow_hours || recs[idx].cum_hours) + frac * (next.step_free_flow_hours || next.step_hours),
+
+          min_h: (recs[idx].cum_min_hours != null ? recs[idx].cum_min_hours : recs[idx].cum_hours) + frac * (next.step_min_hours != null ? next.step_min_hours : next.step_hours),
 
           delay_h: (recs[idx].cum_delay_hours || 0.0) + frac * (next.step_delay_hours || 0.0),
 
@@ -66925,6 +66951,8 @@
 
       const ff_drive = Math.max(0.0001, (p1.ff_h || p1.h) - (p0.ff_h || p0.h));
 
+      const min_drive = Math.max(0.0001, (p1.min_h != null ? p1.min_h : p1.h) - (p0.min_h != null ? p0.min_h : p0.h));
+
       const delay_hrs = Math.max(0.0, (p1.delay_h || 0.0) - (p0.delay_h || 0.0));
 
       const delay_mins = Math.max(0, Math.round(delay_hrs * 60.0));
@@ -66936,6 +66964,8 @@
         hours: h_drive,
 
         free_flow_hours: ff_drive,
+
+        min_hours: min_drive,
 
         traffic_delay_mins: delay_mins,
 
@@ -67118,6 +67148,8 @@
         hours: total_hours,
 
         free_flow_hours: res.free_flow_hours,
+
+        min_hours: res.min_hours,
 
         traffic_delay_mins: res.traffic_delay_mins,
 
@@ -74867,8 +74899,9 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           const destLegSim = destLegPerStation[j];
           if (destLegSim) {
             const destLegMins = destLegSim.hours * 60.0;
+            const destLegFreeFlowMins = ((destLegSim.min_hours != null ? destLegSim.min_hours : destLegSim.hours)) * 60.0;
             const okMin = (j === decamillaIdx) || (destLegMins >= min_mins);
-            if (okMin && destLegMins <= max_mins) canReachDest[j] = 1;
+            if (okMin && destLegFreeFlowMins <= max_mins) canReachDest[j] = 1;
           }
           if (!canReachDest[j]) {
             const succs = validSuccessors[j + 1] || [];
@@ -75226,7 +75259,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 for (let dIdx = 0; dIdx < destFrontier.length; dIdx++) {
                   const df = destFrontier[dIdx];
                   // Every route in destFrontier already passed destination feasibility (arrival SoC, DeCamilla, feeding)
-                  if (df.stopsCount <= curr.stopsCount && df.total_hours <= (lbTotalTime + EPS) && df.total_cost <= (lbTotalCost + EPS)) {
+                  if (!df.hasOverCapS1 && df.stopsCount <= curr.stopsCount && df.total_hours <= (lbTotalTime + EPS) && df.total_cost <= (lbTotalCost + EPS)) {
                     dominatedByDest = true;
                     break;
                   }
@@ -75239,8 +75272,9 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             const destLegSim = destLegPerStation[curr.stationIdx];
             if (destLegSim) {
               const destLegMins = destLegSim.hours * 60.0;
+              const destLegFreeFlowMins = ((destLegSim.min_hours != null ? destLegSim.min_hours : destLegSim.hours)) * 60.0;
               const satisfiesDestMinMins = curr.is_decamilla || (destLegMins >= min_mins);
-              if (satisfiesDestMinMins && destLegMins <= max_mins) {
+              if (satisfiesDestMinMins && destLegFreeFlowMins <= max_mins) {
                 const prevDetour = stationDetours[curr.stationIdx];
                 const halfDetourBackEnergy = prevDetour.last_exit_kwh;
                 const halfDetourBackHours = (prevDetour.detour_mins / 2.0) / 60.0;
@@ -75268,11 +75302,12 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                   const teslaNetDelta = (!no_memberships && !has_tesla_preowned && teslaGrossSavings >= 6.50) ? (teslaGrossSavings - 6.50) : 0.0;
                   const total_cost = Math.max(0.0, (curr.ch_cost || 0.0) - eaNetDelta - teslaNetDelta) + Math.max(0.0, destToll);
 
+                  const destOverCapS1 = !!curr.has_over_cap_s1_leg || (destLegMins > max_mins);
                   let destDominated = false;
                   const EPS = 1e-9;
                   for (let dIdx = 0; dIdx < destFrontier.length; dIdx++) {
                     const df = destFrontier[dIdx];
-                    if (df.stopsCount <= curr.stopsCount && df.total_hours <= (total_time + EPS) && df.total_cost <= (total_cost + EPS)) {
+                    if ((!df.hasOverCapS1 || destOverCapS1) && df.stopsCount <= curr.stopsCount && df.total_hours <= (total_time + EPS) && df.total_cost <= (total_cost + EPS)) {
                       destDominated = true;
                       break;
                     }
@@ -75282,7 +75317,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                     let writeIdx = 0;
                     for (let dIdx = 0; dIdx < destFrontier.length; dIdx++) {
                       const df = destFrontier[dIdx];
-                      if (!(curr.stopsCount <= df.stopsCount && total_time <= (df.total_hours + EPS) && total_cost <= (df.total_cost + EPS))) {
+                      if (!(curr.stopsCount <= df.stopsCount && total_time <= (df.total_hours + EPS) && total_cost <= (df.total_cost + EPS)) || (destOverCapS1 && !df.hasOverCapS1)) {
                         destFrontier[writeIdx++] = df;
                       }
                     }
@@ -75294,7 +75329,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                       total_cost: total_cost,
                       leg_to_dest_hrs: total_leg_hrs,
                       leg_to_dest_mins: total_leg_mins,
-                      final_soc: final_soc
+                      final_soc: final_soc,
+                      hasOverCapS1: destOverCapS1
                     });
                   }
                 }
@@ -75359,9 +75395,11 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           const total_leg_energy = adjusted_leg_kwh + halfDetourOriginEnergy + halfDetourDestEnergy + precond_kwh + (curr.stationIdx === -1 ? coldCabinWarmupKwh : 0.0);
             const total_leg_hrs = main_leg_hrs + halfDetourOriginHours + halfDetourDestHours;
             const total_leg_mins = total_leg_hrs * 60.0;
+            const main_leg_ff_hrs = (legSim.min_hours != null) ? legSim.min_hours : main_leg_hrs;
+            const total_leg_ff_mins = (main_leg_ff_hrs + halfDetourOriginHours + halfDetourDestHours) * 60.0;
 
             const satisfiesMinMins = isToOrFromDecamilla || (total_leg_mins >= min_mins);
-            if (!satisfiesMinMins || total_leg_mins > max_mins) continue;
+            if (!satisfiesMinMins || total_leg_ff_mins > max_mins) continue;
 
             const rem_soc = curr.soc - (total_leg_energy / 85.0);
             if (rem_soc < min_buffer_soc) continue;
@@ -75428,6 +75466,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 parent: curr,
                 has_decamilla: true,
                 is_decamilla: true,
+                has_over_cap_s1_leg: !!curr.has_over_cap_s1_leg || (total_leg_mins > max_mins),
                 last_feed_time_hrs: next_feed_time_hrs,
                 main_time_hrs: (curr.main_time_hrs || 0.0) + main_leg_hrs + ch_hrs,
                 ea_savings: curr.ea_savings || 0.0,
@@ -75501,6 +75540,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             const destLegFromSt = destLegPerStation[j];
             let dest_needed_soc = 0.0;
             let dest_mins_from_st = 0.0;
+            let dest_ff_mins_from_st = Infinity;
             if (destLegFromSt) {
               const prevDetourJ = stationDetours[j];
               const halfDetourBackEnergy = prevDetourJ.last_exit_kwh;
@@ -75508,6 +75548,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
               const totalEnergyToDest = destLegFromSt.kwh + halfDetourBackEnergy;
               dest_needed_soc = (totalEnergyToDest / 85.0) + min_buffer_soc;
               dest_mins_from_st = (destLegFromSt.hours + halfDetourBackHours) * 60.0;
+              const dest_ff_hrs = (destLegFromSt.min_hours != null) ? destLegFromSt.min_hours : destLegFromSt.hours;
+              dest_ff_mins_from_st = (dest_ff_hrs + halfDetourBackHours) * 60.0;
             }
 
             // 1. Minimum charge floor (2% resolution)
@@ -75515,7 +75557,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             if (floorStep <= 0.90) addTarget(floorStep);
 
             // 2. Exact finish target to destination
-            if (dest_mins_from_st <= max_mins && dest_needed_soc <= 0.90) {
+            if (destLegFromSt && dest_ff_mins_from_st <= max_mins && dest_needed_soc <= 0.90) {
               const tgtFinish = Math.ceil(Math.max(min_target_allowed, dest_needed_soc) * 50.0) / 50.0;
               if (tgtFinish <= 0.90) addTarget(tgtFinish);
             }
@@ -75652,6 +75694,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 parent: curr,
                 has_decamilla: curr.has_decamilla,
                 is_decamilla: false,
+                has_over_cap_s1_leg: !!curr.has_over_cap_s1_leg || (total_leg_mins > max_mins),
                 last_feed_time_hrs: next_feed_time_hrs,
                 main_time_hrs: (curr.main_time_hrs || 0.0) + main_leg_hrs + (total_stop_mins / 60.0),
                 ea_savings: nextEaSav,
@@ -75779,9 +75822,10 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             const nextLegSim = stationToStationLegs[j][k];
             if (!nextLegSim) continue;
             const nextLegMins = nextLegSim.hours * 60.0;
+            const nextLegFreeFlowMins = ((nextLegSim.min_hours != null ? nextLegSim.min_hours : nextLegSim.hours)) * 60.0;
             const isToOrFromDecamillaK = st.is_decamilla || routeStations[k].is_decamilla;
             const satisfiesMinMins = isToOrFromDecamillaK || (nextLegMins >= min_mins);
-            if (satisfiesMinMins && nextLegMins <= max_mins) {
+            if (satisfiesMinMins && nextLegFreeFlowMins <= max_mins) {
               const nextDetour = cData.stationDetours[k];
               const totalEnergyToK = nextLegSim.kwh + (nextDetour.kwh / 2.0);
               const exactTgtKRaw = Math.ceil(((totalEnergyToK / 85.0) + min_buffer_soc) * 50.0) / 50.0;
@@ -75802,9 +75846,10 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           const legSim = startToStationLegs[j];
           if (!legSim) continue;
           const legMins = legSim.hours * 60.0;
+          const legFreeFlowMins = ((legSim.min_hours != null ? legSim.min_hours : legSim.hours)) * 60.0;
           const isToDecamilla = routeStations[j].is_decamilla;
           const satisfiesMinMins = isToDecamilla || (legMins >= min_mins);
-          if (satisfiesMinMins && legMins <= max_mins) {
+          if (satisfiesMinMins && legFreeFlowMins <= max_mins) {
             if (isFeedingActivePre) {
               const firstArrHrs = legSim.hours + ((cData.stationDetours[j].detour_mins / 2.0) / 60.0);
               if (firstArrHrs > maxFirstStopElapsedHrs) continue;
@@ -75825,8 +75870,9 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             const legSim = stationToStationLegs[fromIdx] ? stationToStationLegs[fromIdx][j] : null;
             if (!legSim) continue;
             const legMins = legSim.hours * 60.0;
+            const legFreeFlowMins = ((legSim.min_hours != null ? legSim.min_hours : legSim.hours)) * 60.0;
             const satisfiesMinMins = isToOrFromDecamilla || (legMins >= min_mins);
-            if (satisfiesMinMins && legMins <= max_mins) {
+            if (satisfiesMinMins && legFreeFlowMins <= max_mins) {
               succs.push(j);
             }
           }
@@ -75840,8 +75886,9 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           const destLegSim = destLegPerStation[j];
           if (destLegSim) {
             const destLegMins = destLegSim.hours * 60.0;
+            const destLegFreeFlowMins = ((destLegSim.min_hours != null ? destLegSim.min_hours : destLegSim.hours)) * 60.0;
             const satisfiesDestMinMins = routeStations[j].is_decamilla || (destLegMins >= min_mins);
-            if (satisfiesDestMinMins && destLegMins <= max_mins) {
+            if (satisfiesDestMinMins && destLegFreeFlowMins <= max_mins) {
               const destReachHrs = destLegSim.hours + halfDetourJ;
               if (destReachHrs < minReach) minReach = destReachHrs;
             }
@@ -75853,9 +75900,11 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             if (!legJK) continue;
             const halfDetourK = (cData.stationDetours[k].detour_mins / 2.0) / 60.0;
             const reachHrs = legJK.hours + halfDetourJ + halfDetourK;
+            const legJKFreeFlowHrs = (legJK.min_hours != null) ? legJK.min_hours : legJK.hours;
+            const reachFreeFlowMins = (legJKFreeFlowHrs + halfDetourJ + halfDetourK) * 60.0;
             const isToOrFromDecJK = routeStations[j].is_decamilla || routeStations[k].is_decamilla;
             const reachMins = reachHrs * 60.0;
-            if ((isToOrFromDecJK || reachMins >= min_mins) && reachMins <= max_mins && reachHrs < minReach) {
+            if ((isToOrFromDecJK || reachMins >= min_mins) && reachFreeFlowMins <= max_mins && reachHrs < minReach) {
               minReach = reachHrs;
             }
           }
@@ -76963,12 +77012,24 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           feeding_interval,
           feeding_duration,
           evgo_credit = 0.0,
+          max_leg_mins = 0,
           isManualWeather
         } = ctx;
 
 
 
         if (!osrmData || !osrmData.legs || osrmData.legs.length !== (cand.stops.length + 1)) {
+
+          if (cand && Array.isArray(cand.stops) && cand.stops.length > 0 && max_leg_mins > 0) {
+            const cap = max_leg_mins + 0.5;
+            for (let i = 0; i < cand.stops.length; i++) {
+              const s = cand.stops[i];
+              const m = (s && s.leg_drive_hrs != null) ? (s.leg_drive_hrs * 60.0) : ((s && s.leg_drive_mins) || 0);
+              if (m > cap) return null;
+            }
+            const fm = (cand.final_leg_hrs != null) ? (cand.final_leg_hrs * 60.0) : (cand.final_leg_mins || 0);
+            if (fm > cap) return null;
+          }
 
           return cand;
 
@@ -77023,6 +77084,11 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
           const legSim = simulateLegFromSteps(leg.steps, 0, leg.distance_miles, payload_lbs, temp_f, wind_speed, wind_dir, road_cond, testSpeedOffset, testMaxCap, cand.route.speed_mph, current_leg_clock);
+
+          if (max_leg_mins > 0 && (legSim.hours * 60.0) > (max_leg_mins + 0.5)) {
+            valid = false;
+            break;
+          }
 
           total_drive_hrs += legSim.hours;
 
@@ -77255,6 +77321,10 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         const finalLeg = osrmData.legs[osrmData.legs.length - 1];
 
         const finalLegSim = simulateLegFromSteps(finalLeg.steps, 0, finalLeg.distance_miles, payload_lbs, temp_f, wind_speed, wind_dir, road_cond, testSpeedOffset, testMaxCap, cand.route.speed_mph, current_leg_clock);
+
+        if (cand.stops.length > 0 && max_leg_mins > 0 && (finalLegSim.hours * 60.0) > (max_leg_mins + 0.5)) {
+          return null;
+        }
 
         total_drive_hrs += finalLegSim.hours;
 
@@ -77631,6 +77701,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         feeding_interval,
         feeding_duration,
         evgo_credit,
+        max_leg_mins,
         isManualWeather: (typeof document !== 'undefined' ? (document.getElementById('manualWeatherOverride')?.checked || false) : false)
       };
 
@@ -77974,7 +78045,20 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
 
-      const finalPool = (polishedCandidates.length > 0) ? polishedCandidates : stage1_candidates;
+      const isStage1CapCompliant = (c) => {
+        if (!c || !Array.isArray(c.stops) || c.stops.length === 0 || max_leg_mins <= 0) return true;
+        const cap = max_leg_mins + 0.5;
+        for (let i = 0; i < c.stops.length; i++) {
+          const s = c.stops[i];
+          const m = (s && s.leg_drive_hrs != null) ? (s.leg_drive_hrs * 60.0) : ((s && s.leg_drive_mins) || 0);
+          if (m > cap) return false;
+        }
+        const fm = (c.final_leg_hrs != null) ? (c.final_leg_hrs * 60.0) : (c.final_leg_mins || 0);
+        return fm <= cap;
+      };
+      const finalPool = (polishedCandidates.length > 0)
+        ? polishedCandidates
+        : (combinedTop.length > 0 ? [] : stage1_candidates.filter(isStage1CapCompliant));
 
       window.lastEvaluatedPool = finalPool;
 
