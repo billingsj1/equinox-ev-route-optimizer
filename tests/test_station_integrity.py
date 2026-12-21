@@ -119,6 +119,8 @@ class TestStationCatalogIntegrity(unittest.TestCase):
         for rel in [
             ("data/active_stations_cache.json", "public/data/active_stations_cache.json"),
             ("data/scraped_prices.json", "public/data/scraped_prices.json"),
+            ("data/prices.json", "public/data/prices.json"),
+            ("data/prices.db", "public/data/prices.db"),
             ("index.html", "public/index.html"),
             ("index.html", "ui/templates/index.html"),
         ]:

@@ -8,6 +8,7 @@ Never uses synthetic flat network tariffs.
 import asyncio
 import json
 import os
+import shutil
 import sqlite3
 import logging
 import tempfile
@@ -896,10 +897,15 @@ class PricingScraperPipeline:
 
         final_list = list(existing.values())
         _safe_write_json(PRICES_JSON, final_list)
+        pub_data_dir = os.path.join(os.path.dirname(DATA_DIR), "public", "data")
+        if os.path.exists(pub_data_dir):
+            _safe_write_json(os.path.join(pub_data_dir, "prices.json"), final_list)
         try:
             self._save_to_sqlite(final_list)
-        except sqlite3.OperationalError as e:
-            logger.warning(f"Skipping SQLite update (read-only or unavailable): {e}")
+            if os.path.exists(pub_data_dir) and os.path.exists(PRICES_DB):
+                shutil.copy2(PRICES_DB, os.path.join(pub_data_dir, "prices.db"))
+        except (sqlite3.OperationalError, OSError) as e:
+            logger.warning(f"Skipping SQLite update/mirror (read-only or unavailable): {e}")
         logger.info(
             f"Price refresh complete: {updated_count} station prices updated/changed, {unchanged_count} unchanged ({refreshed_count} total verified)."
         )

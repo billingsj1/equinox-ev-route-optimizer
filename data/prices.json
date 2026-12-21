@@ -162,7 +162,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/406608",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "10:00",
+        "on": 0.35,
+        "off": 0.35,
+        "mem_on": 0.26,
+        "mem_off": 0.26,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "10:00",
+        "end": "22:00",
+        "on": 0.51,
+        "off": 0.51,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.35,
+        "off": 0.35,
+        "mem_on": 0.26,
+        "mem_off": 0.26,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-59209",
@@ -190,7 +219,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/59209",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.32,
+        "off": 0.32,
+        "mem_on": 0.23,
+        "mem_off": 0.23,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.62,
+        "off": 0.62,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.43,
+        "off": 0.43,
+        "mem_on": 0.31,
+        "mem_off": 0.31,
+        "label": "Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-cherryhillnjhaddonfieldroadsupercharger",
@@ -218,7 +276,27 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/cherryhillnjhaddonfieldroadsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Low Congestion (<20%)"
+      },
+      {
+        "start": "08:00",
+        "end": "24:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.48,
+        "mem_off": 0.48,
+        "label": "Normal Congestion (20-60%)"
+      }
+    ]
   },
   {
     "id": "tesla-26769",
@@ -246,7 +324,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/26769",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "12:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Low Congestion (<20%)"
+      },
+      {
+        "start": "12:00",
+        "end": "20:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.48,
+        "mem_off": 0.48,
+        "label": "Normal Congestion (20-60%)"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Low Congestion (<20%)"
+      }
+    ]
   },
   {
     "id": "tesla-pittsburgh-freeport-pa",
@@ -274,7 +381,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/20506",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "09:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "09:00",
+        "end": "22:00",
+        "on": 0.59,
+        "off": 0.59,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-33951",
@@ -302,7 +438,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/33951",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "04:00",
+        "on": 0.28,
+        "off": 0.28,
+        "mem_on": 0.21,
+        "mem_off": 0.21,
+        "label": "Night Off-Peak"
+      },
+      {
+        "start": "04:00",
+        "end": "09:00",
+        "on": 0.34,
+        "off": 0.34,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Morning Off-Peak"
+      },
+      {
+        "start": "09:00",
+        "end": "20:00",
+        "on": 0.55,
+        "off": 0.55,
+        "mem_on": 0.4,
+        "mem_off": 0.4,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.46,
+        "off": 0.46,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Evening Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-402407",
@@ -330,7 +504,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/402407",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "09:00",
+        "on": 0.34,
+        "off": 0.34,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "09:00",
+        "end": "22:00",
+        "on": 0.49,
+        "off": 0.49,
+        "mem_on": 0.36,
+        "mem_off": 0.36,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.34,
+        "off": 0.34,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-35027",
@@ -358,7 +561,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/35027",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "04:00",
+        "on": 0.28,
+        "off": 0.28,
+        "mem_on": 0.2,
+        "mem_off": 0.2,
+        "label": "Night Off-Peak"
+      },
+      {
+        "start": "04:00",
+        "end": "08:00",
+        "on": 0.4,
+        "off": 0.4,
+        "mem_on": 0.28,
+        "mem_off": 0.28,
+        "label": "Morning Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.4,
+        "mem_off": 0.4,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.4,
+        "off": 0.4,
+        "mem_on": 0.28,
+        "mem_off": 0.28,
+        "label": "Evening Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-shrewsbury-pa",
@@ -386,7 +627,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/36287",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "22:00",
+        "on": 0.68,
+        "off": 0.68,
+        "mem_on": 0.49,
+        "mem_off": 0.49,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-timonium-md",
@@ -414,7 +684,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/33688",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-401410",
@@ -470,7 +778,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/19516",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "17:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Low Congestion (<20%)"
+      },
+      {
+        "start": "17:00",
+        "end": "19:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.48,
+        "mem_off": 0.48,
+        "label": "Normal Congestion (20-60%)"
+      },
+      {
+        "start": "19:00",
+        "end": "24:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Low Congestion (<20%)"
+      }
+    ]
   },
   {
     "id": "tesla-424861",
@@ -498,7 +835,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/424861",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Low Congestion (<20%)"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.48,
+        "mem_off": 0.48,
+        "label": "Normal Congestion (20-60%)"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Low Congestion (<20%)"
+      }
+    ]
   },
   {
     "id": "tesla-59126",
@@ -526,7 +892,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/59126",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.73,
+        "off": 0.73,
+        "mem_on": 0.52,
+        "mem_off": 0.52,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "cp-frostburg-md",
@@ -6458,7 +6853,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/19507",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "09:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "09:00",
+        "end": "22:00",
+        "on": 0.59,
+        "off": 0.59,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-lancasterpasupercharger",
@@ -6485,7 +6909,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/lancasterpasupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "22:00",
+        "on": 0.68,
+        "off": 0.68,
+        "mem_on": 0.49,
+        "mem_off": 0.49,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-15015",
@@ -6513,7 +6966,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/15015",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-412306",
@@ -6540,7 +7022,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/412306",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-33580",
@@ -6567,7 +7087,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/33580",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.52,
+        "off": 0.52,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-27409",
@@ -6595,7 +7144,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/27409",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-13542",
@@ -6622,7 +7200,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/13542",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-woodclifflakenjsupercharger",
@@ -6650,7 +7266,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/WoodcliffLakeNJsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-williamsportpasupercharger",
@@ -6705,7 +7350,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/eastonmdsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-freeholdnjsupercharger",
@@ -6732,7 +7406,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/freeholdnjsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-34939",
@@ -6759,7 +7462,27 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/34939",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Off-Peak (12am-8am)"
+      },
+      {
+        "start": "08:00",
+        "end": "24:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.48,
+        "mem_off": 0.48,
+        "label": "Peak (8am-12am)"
+      }
+    ]
   },
   {
     "id": "tesla-whitemarshmdsupercharger",
@@ -6786,7 +7509,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/whitemarshmdsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-409159",
@@ -6814,7 +7575,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/409159",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-459273",
@@ -6841,7 +7640,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/459273",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.52,
+        "off": 0.52,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-chillicotheohsupercharger",
@@ -6868,7 +7696,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/chillicotheohsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.52,
+        "off": 0.52,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-grovecitypasupercharger",
@@ -6895,7 +7752,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/grovecitypasupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "09:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "09:00",
+        "end": "22:00",
+        "on": 0.59,
+        "off": 0.59,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-gettysburgpasupercharger",
@@ -6922,7 +7808,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/gettysburgpasupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "22:00",
+        "on": 0.68,
+        "off": 0.68,
+        "mem_on": 0.49,
+        "mem_off": 0.49,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-oceancitymdsupercharger",
@@ -6949,7 +7864,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/oceancitymdsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-452152",
@@ -6976,7 +7920,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/452152",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-26773",
@@ -7030,7 +8012,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/19533",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-hamburgpasupercharger",
@@ -7057,7 +8077,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/HamburgPAsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "22:00",
+        "on": 0.68,
+        "off": 0.68,
+        "mem_on": 0.49,
+        "mem_off": 0.49,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-washingtonpasupercharger",
@@ -7084,7 +8133,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/washingtonpasupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "09:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "09:00",
+        "end": "22:00",
+        "on": 0.59,
+        "off": 0.59,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-26702",
@@ -7111,7 +8189,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/26702",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "09:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "09:00",
+        "end": "22:00",
+        "on": 0.59,
+        "off": 0.59,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-26846",
@@ -7139,7 +8246,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/26846",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-439552",
@@ -7166,7 +8311,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/439552",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-salisburysupercharger",
@@ -7194,7 +8377,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/salisburysupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-407479",
@@ -7221,7 +8433,27 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/407479",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Off-Peak (12am-8am)"
+      },
+      {
+        "start": "08:00",
+        "end": "24:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.48,
+        "mem_off": 0.48,
+        "label": "Peak (8am-12am)"
+      }
+    ]
   },
   {
     "id": "tesla-4007754",
@@ -7249,7 +8481,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/4007754",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-457204",
@@ -7277,7 +8538,7 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/457204",
-    "price_verified": true
+    "price_verified": false
   },
   {
     "id": "tesla-26692",
@@ -7304,7 +8565,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/26692",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "22:00",
+        "on": 0.68,
+        "off": 0.68,
+        "mem_on": 0.49,
+        "mem_off": 0.49,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-urbanamdsupercharger",
@@ -7331,7 +8621,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/UrbanaMDsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-58845",
@@ -7358,7 +8686,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/58845",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-27467",
@@ -7385,7 +8751,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/27467",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "04:00",
+        "on": 0.28,
+        "off": 0.28,
+        "mem_on": 0.21,
+        "mem_off": 0.21,
+        "label": "Night Off-Peak"
+      },
+      {
+        "start": "04:00",
+        "end": "09:00",
+        "on": 0.34,
+        "off": 0.34,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Morning Off-Peak"
+      },
+      {
+        "start": "09:00",
+        "end": "20:00",
+        "on": 0.55,
+        "off": 0.55,
+        "mem_on": 0.4,
+        "mem_off": 0.4,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.46,
+        "off": 0.46,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Evening Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-4006212",
@@ -7412,7 +8816,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/4006212",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.45,
+        "off": 0.45,
+        "mem_on": 0.3,
+        "mem_off": 0.3,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.65,
+        "off": 0.65,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.45,
+        "off": 0.45,
+        "mem_on": 0.3,
+        "mem_off": 0.3,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-19520",
@@ -7494,7 +8927,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/33715",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.52,
+        "off": 0.52,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-waldorfmdsupercharger",
@@ -7521,7 +8983,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/WaldorfMDsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-glenmillspasupercharger",
@@ -7548,7 +9048,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/glenmillspasupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "04:00",
+        "on": 0.28,
+        "off": 0.28,
+        "mem_on": 0.2,
+        "mem_off": 0.2,
+        "label": "Night Off-Peak"
+      },
+      {
+        "start": "04:00",
+        "end": "08:00",
+        "on": 0.4,
+        "off": 0.4,
+        "mem_on": 0.28,
+        "mem_off": 0.28,
+        "label": "Morning Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.4,
+        "mem_off": 0.4,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.4,
+        "off": 0.4,
+        "mem_on": 0.28,
+        "mem_off": 0.28,
+        "label": "Evening Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-rehobothbeachdesupercharger",
@@ -7575,7 +9113,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/rehobothbeachdesupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-clarksburgnjsupercharger",
@@ -7602,7 +9169,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/clarksburgnjsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-statecollegepasupercharger",
@@ -7656,7 +9252,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/FlemingtonNJsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-californiamdsupercharger",
@@ -7683,7 +9308,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/CaliforniaMDsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-edgewatermdsupercharger",
@@ -7710,7 +9373,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/EdgewaterMDsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-towsonmdsupercharger",
@@ -7737,7 +9438,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/TowsonMDsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-doylestownpasupercharger",
@@ -7764,7 +9503,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/DoylestownPAsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.32,
+        "off": 0.32,
+        "mem_on": 0.23,
+        "mem_off": 0.23,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.62,
+        "off": 0.62,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.43,
+        "off": 0.43,
+        "mem_on": 0.31,
+        "mem_off": 0.31,
+        "label": "Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-middletowndesupercharger",
@@ -7791,7 +9559,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/MiddletownDEsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-twinsburgohsupercharger",
@@ -7818,7 +9615,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/TwinsburgOHSupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.52,
+        "off": 0.52,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-cranfordnjsupercharger",
@@ -7845,7 +9671,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/CranfordNJSupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-columbianjsupercharger",
@@ -7872,7 +9727,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/ColumbiaNJsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-oldbridgenjsupercharger",
@@ -7899,7 +9783,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/OldBridgeNJSupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-newcastledesupercharger",
@@ -7926,7 +9839,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/NewCastleDESupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-belairmdsupercharger",
@@ -7953,7 +9895,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/BelAirMDSupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-27521",
@@ -7980,7 +9960,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/27521",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-15343",
@@ -8034,7 +10043,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/33752",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.52,
+        "off": 0.52,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-16540",
@@ -8089,7 +10127,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/34872",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-malaganjsupercharger",
@@ -8116,7 +10183,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/malaganjsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.45,
+        "off": 0.45,
+        "mem_on": 0.3,
+        "mem_off": 0.3,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.65,
+        "off": 0.65,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.45,
+        "off": 0.45,
+        "mem_on": 0.3,
+        "mem_off": 0.3,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-26866",
@@ -8143,7 +10239,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/26866",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-ephratapasupercharger",
@@ -8170,7 +10295,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/EphrataPASupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "22:00",
+        "on": 0.68,
+        "off": 0.68,
+        "mem_on": 0.49,
+        "mem_off": 0.49,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-seaforddesupercharger",
@@ -8197,7 +10351,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/SeafordDESupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-readingpasupercharger",
@@ -8224,7 +10407,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/ReadingPASupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "22:00",
+        "on": 0.68,
+        "off": 0.68,
+        "mem_on": 0.49,
+        "mem_off": 0.49,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-monroetownshipnjsupercharger",
@@ -8251,7 +10463,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/MonroeTownshipNJSupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-fairmontwvsupercharger",
@@ -8305,7 +10546,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/18952",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-girardohsupercharger",
@@ -8332,7 +10602,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/GirardOHSupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.52,
+        "off": 0.52,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-whiteplainsmdsupercharger",
@@ -8359,7 +10658,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/whiteplainsmdsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-eastonpaq322",
@@ -8386,7 +10723,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/EastonPAQ322",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.32,
+        "off": 0.32,
+        "mem_on": 0.23,
+        "mem_off": 0.23,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.62,
+        "off": 0.62,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.43,
+        "off": 0.43,
+        "mem_on": 0.31,
+        "mem_off": 0.31,
+        "label": "Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-langhornepasupercharger",
@@ -8413,7 +10779,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/LanghornePASupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.32,
+        "off": 0.32,
+        "mem_on": 0.23,
+        "mem_off": 0.23,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.62,
+        "off": 0.62,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.43,
+        "off": 0.43,
+        "mem_on": 0.31,
+        "mem_off": 0.31,
+        "label": "Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-27020",
@@ -8440,7 +10835,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/27020",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.32,
+        "off": 0.32,
+        "mem_on": 0.23,
+        "mem_off": 0.23,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.62,
+        "off": 0.62,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.43,
+        "off": 0.43,
+        "mem_on": 0.31,
+        "mem_off": 0.31,
+        "label": "Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-18730",
@@ -8467,7 +10891,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/18730",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.52,
+        "off": 0.52,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-20549",
@@ -8494,7 +10947,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/20549",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.32,
+        "off": 0.32,
+        "mem_on": 0.23,
+        "mem_off": 0.23,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.62,
+        "off": 0.62,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.43,
+        "off": 0.43,
+        "mem_on": 0.31,
+        "mem_off": 0.31,
+        "label": "Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-augustanjq322",
@@ -8521,7 +11003,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/AugustaNJQ322",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-34290",
@@ -8548,7 +11059,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/34290",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-34179",
@@ -8575,7 +11124,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/34179",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-avenelnjsupercharger",
@@ -8603,7 +11190,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/AvenelNJSupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-400678",
@@ -8630,7 +11246,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/400678",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-462857",
@@ -8658,7 +11303,27 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/462857",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Off-Peak (12am-8am)"
+      },
+      {
+        "start": "08:00",
+        "end": "24:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.48,
+        "mem_off": 0.48,
+        "label": "Peak (8am-12am)"
+      }
+    ]
   },
   {
     "id": "tesla-downingtownpaq322",
@@ -8685,7 +11350,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/DowningtownPAQ322",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "04:00",
+        "on": 0.28,
+        "off": 0.28,
+        "mem_on": 0.2,
+        "mem_off": 0.2,
+        "label": "Night Off-Peak"
+      },
+      {
+        "start": "04:00",
+        "end": "08:00",
+        "on": 0.4,
+        "off": 0.4,
+        "mem_on": 0.28,
+        "mem_off": 0.28,
+        "label": "Morning Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.4,
+        "mem_off": 0.4,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.4,
+        "off": 0.4,
+        "mem_on": 0.28,
+        "mem_off": 0.28,
+        "label": "Evening Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-18647",
@@ -8712,7 +11415,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/18647",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.52,
+        "off": 0.52,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-459663",
@@ -8739,7 +11471,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/459663",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.32,
+        "off": 0.32,
+        "mem_on": 0.23,
+        "mem_off": 0.23,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.62,
+        "off": 0.62,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.43,
+        "off": 0.43,
+        "mem_on": 0.31,
+        "mem_off": 0.31,
+        "label": "Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-littleferrynjq322",
@@ -8767,7 +11528,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/LittleFerryNJQ322",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-19506",
@@ -8794,7 +11584,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/19506",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "22:00",
+        "on": 0.68,
+        "off": 0.68,
+        "mem_on": 0.49,
+        "mem_off": 0.49,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-28629",
@@ -8821,7 +11640,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/28629",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "04:00",
+        "on": 0.28,
+        "off": 0.28,
+        "mem_on": 0.21,
+        "mem_off": 0.21,
+        "label": "Night Off-Peak"
+      },
+      {
+        "start": "04:00",
+        "end": "09:00",
+        "on": 0.34,
+        "off": 0.34,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Morning Off-Peak"
+      },
+      {
+        "start": "09:00",
+        "end": "20:00",
+        "on": 0.55,
+        "off": 0.55,
+        "mem_on": 0.4,
+        "mem_off": 0.4,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.46,
+        "off": 0.46,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Evening Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-18461",
@@ -8848,7 +11705,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/18461",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-howelltownshipnjq322",
@@ -8875,7 +11770,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/HowellTownshipNJQ322",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-59210",
@@ -8902,7 +11826,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/59210",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.32,
+        "off": 0.32,
+        "mem_on": 0.23,
+        "mem_off": 0.23,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.62,
+        "off": 0.62,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.43,
+        "off": 0.43,
+        "mem_on": 0.31,
+        "mem_off": 0.31,
+        "label": "Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-19530",
@@ -8929,7 +11882,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/19530",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-32869",
@@ -8956,7 +11947,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/32869",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-32887",
@@ -8983,7 +12012,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/32887",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "04:00",
+        "on": 0.28,
+        "off": 0.28,
+        "mem_on": 0.2,
+        "mem_off": 0.2,
+        "label": "Night Off-Peak"
+      },
+      {
+        "start": "04:00",
+        "end": "08:00",
+        "on": 0.4,
+        "off": 0.4,
+        "mem_on": 0.28,
+        "mem_off": 0.28,
+        "label": "Morning Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.4,
+        "mem_off": 0.4,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.4,
+        "off": 0.4,
+        "mem_on": 0.28,
+        "mem_off": 0.28,
+        "label": "Evening Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-pottstownpaq322",
@@ -9010,7 +12077,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/PottstownPAQ322",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "04:00",
+        "on": 0.28,
+        "off": 0.28,
+        "mem_on": 0.2,
+        "mem_off": 0.2,
+        "label": "Night Off-Peak"
+      },
+      {
+        "start": "04:00",
+        "end": "08:00",
+        "on": 0.4,
+        "off": 0.4,
+        "mem_on": 0.28,
+        "mem_off": 0.28,
+        "label": "Morning Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.4,
+        "mem_off": 0.4,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.4,
+        "off": 0.4,
+        "mem_on": 0.28,
+        "mem_off": 0.28,
+        "label": "Evening Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-33849",
@@ -9037,7 +12142,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/33849",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-26777",
@@ -9064,7 +12207,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/26777",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.32,
+        "off": 0.32,
+        "mem_on": 0.23,
+        "mem_off": 0.23,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.62,
+        "off": 0.62,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.43,
+        "off": 0.43,
+        "mem_on": 0.31,
+        "mem_off": 0.31,
+        "label": "Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-19521",
@@ -9091,7 +12263,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/19521",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "04:00",
+        "on": 0.28,
+        "off": 0.28,
+        "mem_on": 0.2,
+        "mem_off": 0.2,
+        "label": "Night Off-Peak"
+      },
+      {
+        "start": "04:00",
+        "end": "08:00",
+        "on": 0.4,
+        "off": 0.4,
+        "mem_on": 0.28,
+        "mem_off": 0.28,
+        "label": "Morning Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.4,
+        "mem_off": 0.4,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.4,
+        "off": 0.4,
+        "mem_on": 0.28,
+        "mem_off": 0.28,
+        "label": "Evening Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-59020",
@@ -9118,7 +12328,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/59020",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.52,
+        "off": 0.52,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-32161",
@@ -9145,7 +12384,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/32161",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-26776",
@@ -9172,7 +12449,27 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/26776",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Off-Peak (12am-8am)"
+      },
+      {
+        "start": "08:00",
+        "end": "24:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.48,
+        "mem_off": 0.48,
+        "label": "Peak (8am-12am)"
+      }
+    ]
   },
   {
     "id": "tesla-19245",
@@ -9199,7 +12496,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/19245",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-19514",
@@ -9226,7 +12552,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/19514",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.32,
+        "off": 0.32,
+        "mem_on": 0.23,
+        "mem_off": 0.23,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.62,
+        "off": 0.62,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.43,
+        "off": 0.43,
+        "mem_on": 0.31,
+        "mem_off": 0.31,
+        "label": "Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-26861",
@@ -9253,7 +12608,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/26861",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-12795",
@@ -9280,7 +12673,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/12795",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "09:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "09:00",
+        "end": "22:00",
+        "on": 0.59,
+        "off": 0.59,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-32911",
@@ -9307,7 +12729,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/32911",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "04:00",
+        "on": 0.28,
+        "off": 0.28,
+        "mem_on": 0.2,
+        "mem_off": 0.2,
+        "label": "Night Off-Peak"
+      },
+      {
+        "start": "04:00",
+        "end": "08:00",
+        "on": 0.4,
+        "off": 0.4,
+        "mem_on": 0.28,
+        "mem_off": 0.28,
+        "label": "Morning Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.4,
+        "mem_off": 0.4,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.4,
+        "off": 0.4,
+        "mem_on": 0.28,
+        "mem_off": 0.28,
+        "label": "Evening Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-hagerstownmdventuredrivesupercharger",
@@ -9334,7 +12794,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/hagerstownmdventuredrivesupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-4008208",
@@ -9362,7 +12860,27 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/4008208",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Off-Peak (12am-8am)"
+      },
+      {
+        "start": "08:00",
+        "end": "24:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.48,
+        "mem_off": 0.48,
+        "label": "Peak (8am-12am)"
+      }
+    ]
   },
   {
     "id": "tesla-claysburgpaq42022",
@@ -9416,7 +12934,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/34555",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "04:00",
+        "on": 0.28,
+        "off": 0.28,
+        "mem_on": 0.2,
+        "mem_off": 0.2,
+        "label": "Night Off-Peak"
+      },
+      {
+        "start": "04:00",
+        "end": "08:00",
+        "on": 0.4,
+        "off": 0.4,
+        "mem_on": 0.28,
+        "mem_off": 0.28,
+        "label": "Morning Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.4,
+        "mem_off": 0.4,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.4,
+        "off": 0.4,
+        "mem_on": 0.28,
+        "mem_off": 0.28,
+        "label": "Evening Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-17301",
@@ -9443,7 +12999,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/17301",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-487470",
@@ -9470,7 +13064,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/487470",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-blakesleepaq322",
@@ -9497,7 +13120,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/BlakesleePAQ322",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "22:00",
+        "on": 0.68,
+        "off": 0.68,
+        "mem_on": 0.49,
+        "mem_off": 0.49,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-bartonsvillepasupercharger",
@@ -9524,7 +13176,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/BartonsvillePASupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "22:00",
+        "on": 0.68,
+        "off": 0.68,
+        "mem_on": 0.49,
+        "mem_off": 0.49,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-59230",
@@ -9552,7 +13233,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/59230",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-26134",
@@ -9580,7 +13299,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/26134",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-493954",
@@ -9608,7 +13365,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/493954",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.52,
+        "off": 0.52,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-59145",
@@ -9636,7 +13422,27 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/59145",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Off-Peak (12am-8am)"
+      },
+      {
+        "start": "08:00",
+        "end": "24:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.48,
+        "mem_off": 0.48,
+        "label": "Peak (8am-12am)"
+      }
+    ]
   },
   {
     "id": "tesla-35810",
@@ -9664,7 +13470,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/35810",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-4008768",
@@ -9692,7 +13527,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/4008768",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-32729",
@@ -9719,7 +13583,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/32729",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-438003",
@@ -9746,7 +13648,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/438003",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-439417",
@@ -9773,7 +13704,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/439417",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-405054",
@@ -9800,7 +13760,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/405054",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-417261",
@@ -9827,7 +13816,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/417261",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "22:00",
+        "on": 0.68,
+        "off": 0.68,
+        "mem_on": 0.49,
+        "mem_off": 0.49,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-407772",
@@ -9854,7 +13872,27 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/407772",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Off-Peak (12am-8am)"
+      },
+      {
+        "start": "08:00",
+        "end": "24:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.48,
+        "mem_off": 0.48,
+        "label": "Peak (8am-12am)"
+      }
+    ]
   },
   {
     "id": "tesla-26703",
@@ -9881,7 +13919,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/26703",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "22:00",
+        "on": 0.68,
+        "off": 0.68,
+        "mem_on": 0.49,
+        "mem_off": 0.49,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-407617",
@@ -9908,7 +13975,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/407617",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.32,
+        "off": 0.32,
+        "mem_on": 0.23,
+        "mem_off": 0.23,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.62,
+        "off": 0.62,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.43,
+        "off": 0.43,
+        "mem_on": 0.31,
+        "mem_off": 0.31,
+        "label": "Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-eastrutherfordnjsupercharger",
@@ -9936,7 +14032,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/EastRutherfordNJSupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-4005904",
@@ -9991,7 +14116,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/45408",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-450566",
@@ -10018,7 +14172,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/450566",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "04:00",
+        "on": 0.28,
+        "off": 0.28,
+        "mem_on": 0.2,
+        "mem_off": 0.2,
+        "label": "Night Off-Peak"
+      },
+      {
+        "start": "04:00",
+        "end": "08:00",
+        "on": 0.4,
+        "off": 0.4,
+        "mem_on": 0.28,
+        "mem_off": 0.28,
+        "label": "Morning Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.4,
+        "mem_off": 0.4,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.4,
+        "off": 0.4,
+        "mem_on": 0.28,
+        "mem_off": 0.28,
+        "label": "Evening Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-18634",
@@ -10045,7 +14237,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/18634",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.52,
+        "off": 0.52,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-445652",
@@ -10072,7 +14293,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/445652",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.32,
+        "off": 0.32,
+        "mem_on": 0.23,
+        "mem_off": 0.23,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.62,
+        "off": 0.62,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.43,
+        "off": 0.43,
+        "mem_on": 0.31,
+        "mem_off": 0.31,
+        "label": "Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-19525",
@@ -10099,7 +14349,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/19525",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-453502",
@@ -10127,7 +14406,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/453502",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.45,
+        "off": 0.45,
+        "mem_on": 0.3,
+        "mem_off": 0.3,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.65,
+        "off": 0.65,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.45,
+        "off": 0.45,
+        "mem_on": 0.3,
+        "mem_off": 0.3,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-19498",
@@ -10155,7 +14463,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/19498",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-453452",
@@ -10183,7 +14520,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/453452",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.45,
+        "off": 0.45,
+        "mem_on": 0.3,
+        "mem_off": 0.3,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.65,
+        "off": 0.65,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.45,
+        "off": 0.45,
+        "mem_on": 0.3,
+        "mem_off": 0.3,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-442207",
@@ -10210,7 +14576,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/442207",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-26708",
@@ -10237,7 +14632,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/26708",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "04:00",
+        "on": 0.28,
+        "off": 0.28,
+        "mem_on": 0.21,
+        "mem_off": 0.21,
+        "label": "Night Off-Peak"
+      },
+      {
+        "start": "04:00",
+        "end": "09:00",
+        "on": 0.34,
+        "off": 0.34,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Morning Off-Peak"
+      },
+      {
+        "start": "09:00",
+        "end": "20:00",
+        "on": 0.55,
+        "off": 0.55,
+        "mem_on": 0.4,
+        "mem_off": 0.4,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.46,
+        "off": 0.46,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Evening Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-59229",
@@ -10264,7 +14697,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/59229",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-28554",
@@ -10291,7 +14762,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/28554",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "09:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "09:00",
+        "end": "22:00",
+        "on": 0.59,
+        "off": 0.59,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-4008968",
@@ -10319,7 +14819,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/4008968",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-33689",
@@ -10347,7 +14876,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/33689",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-33863",
@@ -10374,7 +14932,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/33863",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-edisonnjsupercharger2",
@@ -10402,7 +14998,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/EdisonNJSupercharger2",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-springfieldnjclevelandplacesupercharger",
@@ -10429,7 +15054,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/springfieldnjclevelandplacesupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-claymontdephiladelphiapikesupercharger",
@@ -10456,7 +15110,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/claymontdephiladelphiapikesupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-elkridgemdsupercharger",
@@ -10483,7 +15166,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/elkridgemdsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-26688",
@@ -10510,7 +15231,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/26688",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "04:00",
+        "on": 0.28,
+        "off": 0.28,
+        "mem_on": 0.21,
+        "mem_off": 0.21,
+        "label": "Night Off-Peak"
+      },
+      {
+        "start": "04:00",
+        "end": "09:00",
+        "on": 0.34,
+        "off": 0.34,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Morning Off-Peak"
+      },
+      {
+        "start": "09:00",
+        "end": "20:00",
+        "on": 0.55,
+        "off": 0.55,
+        "mem_on": 0.4,
+        "mem_off": 0.4,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.46,
+        "off": 0.46,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Evening Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-425863",
@@ -10538,7 +15297,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/425863",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-404653",
@@ -10565,7 +15353,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/404653",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-436854",
@@ -10592,7 +15409,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/436854",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "22:00",
+        "on": 0.68,
+        "off": 0.68,
+        "mem_on": 0.49,
+        "mem_off": 0.49,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-412310",
@@ -10619,7 +15465,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/412310",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-409196",
@@ -10646,7 +15530,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/409196",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-59091",
@@ -10673,7 +15586,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/59091",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.32,
+        "off": 0.32,
+        "mem_on": 0.23,
+        "mem_off": 0.23,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.62,
+        "off": 0.62,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.43,
+        "off": 0.43,
+        "mem_on": 0.31,
+        "mem_off": 0.31,
+        "label": "Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-32750",
@@ -10700,7 +15642,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/32750",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-westamptonnjrancocasrdsupercharger",
@@ -10727,7 +15707,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/westamptonnjrancocasrdsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "12:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Low Congestion (<20%)"
+      },
+      {
+        "start": "12:00",
+        "end": "20:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.48,
+        "mem_off": 0.48,
+        "label": "Normal Congestion (20-60%)"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Low Congestion (<20%)"
+      }
+    ]
   },
   {
     "id": "tesla-32677",
@@ -10754,7 +15763,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/32677",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-triadelphiawvsupercharger",
@@ -10808,7 +15846,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/36332",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-26859",
@@ -10835,7 +15902,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/26859",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-morgantownwvsupercharger",
@@ -10916,7 +16021,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/LaurelMDSupercharger2",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-abingdonmdsupercharger2",
@@ -10943,7 +16086,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/AbingdonMDsupercharger2",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-frederickmdsupercharger2",
@@ -10970,7 +16151,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/FrederickMDSupercharger2",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-salisburymdsupercharger",
@@ -10997,7 +16216,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/SalisburyMDSupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-19540",
@@ -11024,7 +16272,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/19540",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-32690",
@@ -11051,7 +16337,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/32690",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-breezewoodpasupercharger",
@@ -11105,7 +16420,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/18707",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.52,
+        "off": 0.52,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-27491",
@@ -11132,7 +16476,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/27491",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.52,
+        "off": 0.52,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-26120",
@@ -11160,7 +16533,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/26120",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-26863",
@@ -11187,7 +16589,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/26863",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-20520",
@@ -11214,7 +16645,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/20520",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-26620",
@@ -11241,7 +16701,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/26620",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.45,
+        "off": 0.45,
+        "mem_on": 0.3,
+        "mem_off": 0.3,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.65,
+        "off": 0.65,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.45,
+        "off": 0.45,
+        "mem_on": 0.3,
+        "mem_off": 0.3,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-19511",
@@ -11269,7 +16758,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/19511",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-31808",
@@ -11297,7 +16815,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/31808",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-32055",
@@ -11325,7 +16872,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/32055",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-32910",
@@ -11352,7 +16928,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/32910",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "04:00",
+        "on": 0.28,
+        "off": 0.28,
+        "mem_on": 0.21,
+        "mem_off": 0.21,
+        "label": "Night Off-Peak"
+      },
+      {
+        "start": "04:00",
+        "end": "09:00",
+        "on": 0.34,
+        "off": 0.34,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Morning Off-Peak"
+      },
+      {
+        "start": "09:00",
+        "end": "20:00",
+        "on": 0.55,
+        "off": 0.55,
+        "mem_on": 0.4,
+        "mem_off": 0.4,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.46,
+        "off": 0.46,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Evening Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-59304",
@@ -11379,7 +16993,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/59304",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-32906",
@@ -11406,7 +17058,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/32906",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.32,
+        "off": 0.32,
+        "mem_on": 0.23,
+        "mem_off": 0.23,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.62,
+        "off": 0.62,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.43,
+        "off": 0.43,
+        "mem_on": 0.31,
+        "mem_off": 0.31,
+        "label": "Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-4160",
@@ -11434,7 +17115,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/4160",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-27400",
@@ -11462,7 +17172,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/27400",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-438546",
@@ -11489,7 +17228,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/438546",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-452652",
@@ -11516,7 +17293,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/452652",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-somersetsupercharger",
@@ -11572,7 +17387,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/36228",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-20029",
@@ -11599,7 +17443,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/20029",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-beardeq322",
@@ -11626,7 +17508,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/BearDEQ322",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-philadelphiapasupercharger",
@@ -11653,7 +17564,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/philadelphiapasupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.32,
+        "off": 0.32,
+        "mem_on": 0.23,
+        "mem_off": 0.23,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.62,
+        "off": 0.62,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.43,
+        "off": 0.43,
+        "mem_on": 0.31,
+        "mem_off": 0.31,
+        "label": "Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-bridgewaternjsupercharger",
@@ -11681,7 +17621,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/BridgewaterNJsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-bowiemdsupercharger",
@@ -11708,7 +17677,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/BowieMDsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-bensalempasupercharger",
@@ -11735,7 +17742,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/bensalempasupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.32,
+        "off": 0.32,
+        "mem_on": 0.23,
+        "mem_off": 0.23,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.62,
+        "off": 0.62,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.43,
+        "off": 0.43,
+        "mem_on": 0.31,
+        "mem_off": 0.31,
+        "label": "Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-14427",
@@ -11763,7 +17799,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/14427",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-18646",
@@ -11790,7 +17855,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/18646",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.52,
+        "off": 0.52,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-33713",
@@ -11817,7 +17911,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/33713",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.52,
+        "off": 0.52,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-34052",
@@ -11844,7 +17967,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/34052",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.45,
+        "off": 0.45,
+        "mem_on": 0.3,
+        "mem_off": 0.3,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.65,
+        "off": 0.65,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.45,
+        "off": 0.45,
+        "mem_on": 0.3,
+        "mem_off": 0.3,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-26759",
@@ -11872,7 +18024,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/26759",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-18460",
@@ -11899,7 +18080,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/18460",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.56,
+        "off": 0.56,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-34183",
@@ -11953,7 +18163,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/36131",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "09:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "09:00",
+        "end": "22:00",
+        "on": 0.59,
+        "off": 0.59,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-northbergennjq322",
@@ -11981,7 +18220,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/NorthBergenNJQ322",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-16610",
@@ -12008,7 +18276,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/16610",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.52,
+        "off": 0.52,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-18484",
@@ -12035,7 +18332,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/18484",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-18737",
@@ -12062,7 +18397,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/18737",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.52,
+        "off": 0.52,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-allentownshantzpasupercharger",
@@ -12089,7 +18453,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/allentownshantzpasupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.32,
+        "off": 0.32,
+        "mem_on": 0.23,
+        "mem_off": 0.23,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.62,
+        "off": 0.62,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.43,
+        "off": 0.43,
+        "mem_on": 0.31,
+        "mem_off": 0.31,
+        "label": "Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-bethelparkpaq322",
@@ -12116,7 +18509,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/BethelParkPAQ322",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "09:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "09:00",
+        "end": "22:00",
+        "on": 0.59,
+        "off": 0.59,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "22:00",
+        "end": "24:00",
+        "on": 0.3,
+        "off": 0.3,
+        "mem_on": 0.22,
+        "mem_off": 0.22,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-19499",
@@ -12143,7 +18565,27 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/19499",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.34,
+        "mem_off": 0.34,
+        "label": "Off-Peak (12am-8am)"
+      },
+      {
+        "start": "08:00",
+        "end": "24:00",
+        "on": 0.72,
+        "off": 0.72,
+        "mem_on": 0.48,
+        "mem_off": 0.48,
+        "label": "Peak (8am-12am)"
+      }
+    ]
   },
   {
     "id": "tesla-26763",
@@ -12170,7 +18612,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/26763",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.45,
+        "off": 0.45,
+        "mem_on": 0.3,
+        "mem_off": 0.3,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.65,
+        "off": 0.65,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.45,
+        "off": 0.45,
+        "mem_on": 0.3,
+        "mem_off": 0.3,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-18683",
@@ -12197,7 +18668,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/18683",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.52,
+        "off": 0.52,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-18630",
@@ -12224,7 +18724,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/18630",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.52,
+        "off": 0.52,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-19515",
@@ -12251,7 +18780,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/19515",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.45,
+        "off": 0.45,
+        "mem_on": 0.3,
+        "mem_off": 0.3,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.65,
+        "off": 0.65,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.45,
+        "off": 0.45,
+        "mem_on": 0.3,
+        "mem_off": 0.3,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-20974",
@@ -12279,7 +18837,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/20974",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-59071",
@@ -12306,7 +18893,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/59071",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.32,
+        "off": 0.32,
+        "mem_on": 0.23,
+        "mem_off": 0.23,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "20:00",
+        "on": 0.62,
+        "off": 0.62,
+        "mem_on": 0.44,
+        "mem_off": 0.44,
+        "label": "Peak"
+      },
+      {
+        "start": "20:00",
+        "end": "24:00",
+        "on": 0.43,
+        "off": 0.43,
+        "mem_on": 0.31,
+        "mem_off": 0.31,
+        "label": "Mid-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-400651",
@@ -12334,7 +18950,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/400651",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-19491",
@@ -12388,7 +19033,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/27531",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.52,
+        "off": 0.52,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.25,
+        "mem_off": 0.25,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-34256",
@@ -12415,7 +19089,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/34256",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-36222",
@@ -12442,7 +19154,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/36222",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-33777",
@@ -12469,7 +19210,45 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/33777",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "19:00",
+        "on": 0.6,
+        "off": 0.6,
+        "mem_on": 0.43,
+        "mem_off": 0.43,
+        "label": "Day Peak"
+      },
+      {
+        "start": "19:00",
+        "end": "23:00",
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.38,
+        "mem_off": 0.38,
+        "label": "Evening Mid-Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.38,
+        "off": 0.38,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-3520",
@@ -12496,7 +19275,36 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/3520",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.7,
+        "off": 0.7,
+        "mem_on": 0.47,
+        "mem_off": 0.47,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "ag-lawn-pa",
