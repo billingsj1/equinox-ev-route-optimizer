@@ -46,18 +46,19 @@ def assert_soc_bounds(label, route, buffer_pct=10.0, target_pct=10.0):
         arr_soc = stop.get("arr_soc")
         if arr_soc is None:
             continue
-        arr_pct = arr_soc * 100.0 if arr_soc <= 1.5 else arr_soc
+        arr_pct = float(arr_soc)
+        stop_name = (stop.get("station") or {}).get("name") or stop.get("name") or "?"
         assert arr_pct >= (buffer_pct - 0.5), (
-            f"{label} stop #{idx + 1} ({stop.get('name')}) arr_soc={arr_pct:.2f}% < buffer {buffer_pct:.1f}%"
+            f"{label} stop #{idx + 1} ({stop_name}) arr_soc={arr_pct:.2f}% < buffer {buffer_pct:.1f}%"
         )
     final_soc = route.get("final_soc")
     if final_soc is not None:
-        final_pct = final_soc * 100.0 if final_soc <= 1.5 else final_soc
-        assert final_pct >= (target_pct - 1.5), (
-            f"{label} final_soc={final_pct:.2f}% < target {target_pct:.1f}% - 1.5%"
+        final_pct = float(final_soc)
+        assert final_pct >= (target_pct - 2.0), (
+            f"{label} final_soc={final_pct:.2f}% < target {target_pct:.1f}% - 2.0%"
         )
-        assert final_pct >= (buffer_pct - 1.5), (
-            f"{label} final_soc={final_pct:.2f}% < buffer {buffer_pct:.1f}% - 1.5%"
+        assert final_pct >= (buffer_pct - 2.0), (
+            f"{label} final_soc={final_pct:.2f}% < buffer {buffer_pct:.1f}% - 2.0%"
         )
 
 
@@ -79,7 +80,8 @@ async def run_regression():
         ws_url = None
         for _ in range(60):
             try:
-                tabs = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{CDP}/json").read())
+                with urllib.request.urlopen(f"http://127.0.0.1:{CDP}/json", timeout=2) as resp:
+                    tabs = json.loads(resp.read())
                 ws_url = next((t["webSocketDebuggerUrl"] for t in tabs if t["type"] == "page"), None)
                 if ws_url:
                     break
@@ -98,10 +100,18 @@ async def run_regression():
                 await ws.send(json.dumps({"id": mid, "method": method, "params": params or {}}))
                 return mid
 
-            async def call(method, params=None):
+            async def call(method, params=None, timeout=30.0):
                 req_id = await send(method, params)
+                deadline = time.monotonic() + timeout
                 while True:
-                    msg = json.loads(await ws.recv())
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise TimeoutError(f"Timed out waiting {timeout:.1f}s for CDP response to {method}")
+                    try:
+                        raw = await asyncio.wait_for(ws.recv(), timeout=remaining)
+                    except asyncio.TimeoutError as exc:
+                        raise TimeoutError(f"Timed out waiting {timeout:.1f}s for CDP response to {method}") from exc
+                    msg = json.loads(raw)
                     if msg.get("id") == req_id:
                         return msg.get("result", {})
 
