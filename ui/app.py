@@ -361,6 +361,7 @@ async def run_optimization(req: OptimizationRequest):
 from pipeline.scraper import (
     PricingScraperPipeline,
     TeslaBackgroundRefreshManager,
+    _DB_COMMIT_LOCK,
     is_serverless_runtime,
 )
 
@@ -382,6 +383,25 @@ class RefreshPricesRequest(BaseModel):
     origin_lat: float = 39.9612
     origin_lon: float = -83.0007
     force: bool = False
+    include_tesla: bool = False
+
+class TouRateRow(BaseModel):
+    start: str
+    end: str
+    on: float
+    off: Optional[float] = None
+    mem_on: float
+    mem_off: Optional[float] = None
+    label: str = ""
+
+class ManualTeslaPriceRequest(BaseModel):
+    slug: str
+    is_tou: bool = False
+    rate_on: Optional[float] = None
+    rate_off: Optional[float] = None
+    mem_on: Optional[float] = None
+    mem_off: Optional[float] = None
+    tou_rates: List[TouRateRow] = Field(default_factory=list)
 
 class ScrapeTeslaRequest(BaseModel):
     slugs: List[str] = Field(default_factory=list)
@@ -412,6 +432,7 @@ async def refresh_prices(req: Optional[RefreshPricesRequest] = None):
             active_route_key=body.active_route_key,
             origin_coords=(body.origin_lat, body.origin_lon),
             force=body.force,
+            include_tesla=body.include_tesla,
         )
         station_manager.load_stations()
 
@@ -450,6 +471,87 @@ async def refresh_status():
 async def refresh_cancel():
     await bg_refresh_manager.cancel()
     return {"status": "cancelled", **bg_refresh_manager.get_status()}
+
+@app.post("/api/stations/scrape-tesla-wave")
+async def scrape_tesla_wave_endpoint(req: Optional[RefreshPricesRequest] = None):
+    if is_serverless_runtime():
+        return JSONResponse(status_code=501, content=_SERVERLESS_UNSUPPORTED_PAYLOAD)
+
+    body = req or RefreshPricesRequest()
+    async with _refresh_admission_lock:
+        await bg_refresh_manager.cancel()
+        pipeline = PricingScraperPipeline()
+        result = await pipeline.scrape_tesla_priority_wave1(
+            networks=body.networks,
+            active_route_key=body.active_route_key,
+            origin_coords=(body.origin_lat, body.origin_lon),
+            force=body.force,
+        )
+        station_manager.load_stations()
+
+        remaining_waves = result.get("remaining_waves") or []
+        background_active = bool(remaining_waves) and not bool(result.get("rate_limited"))
+        if background_active:
+            bg_refresh_manager.start_remaining_waves(
+                pipeline=pipeline,
+                remaining_waves=remaining_waves,
+                wave1_scraped=int(result.get("wave1_scraped") or 0),
+                total_queued=int(result.get("total_queued") or 0),
+                total_waves=int(result.get("total_waves") or 1),
+                on_wave_saved=station_manager.load_stations,
+            )
+
+    stations = result.get("stations") or []
+    return {
+        "status": "ok",
+        "count": len(stations),
+        "stations": stations,
+        "wave1_scraped": int(result.get("wave1_scraped") or 0),
+        "total_queued": int(result.get("total_queued") or 0),
+        "total_waves": int(result.get("total_waves") or 0),
+        "background_active": background_active,
+        "rate_limited": bool(result.get("rate_limited")),
+        "error": result.get("error"),
+    }
+
+@app.get("/api/stations/tesla-queue")
+async def get_tesla_queue(
+    networks: Optional[str] = None,
+    active_route_key: Optional[str] = None,
+    origin_lat: float = 39.9612,
+    origin_lon: float = -83.0007,
+):
+    net_list: Optional[List[str]] = None
+    if networks is not None:
+        net_list = [part.strip() for part in networks.split(",") if part.strip()]
+    pipeline = PricingScraperPipeline()
+    return pipeline.get_tesla_manual_queue(
+        networks=net_list,
+        active_route_key=active_route_key,
+        origin_coords=(origin_lat, origin_lon),
+    )
+
+@app.post("/api/stations/manual-tesla-price")
+async def save_manual_tesla_price_endpoint(req: ManualTeslaPriceRequest):
+    if is_serverless_runtime():
+        return JSONResponse(status_code=501, content=_SERVERLESS_UNSUPPORTED_PAYLOAD)
+
+    pipeline = PricingScraperPipeline()
+    try:
+        async with _DB_COMMIT_LOCK:
+            updated_record = pipeline.save_manual_tesla_price(
+                slug=req.slug,
+                is_tou=req.is_tou,
+                rate_on=req.rate_on,
+                rate_off=req.rate_off,
+                mem_on=req.mem_on,
+                mem_off=req.mem_off,
+                tou_rates=[r.model_dump() for r in req.tou_rates],
+            )
+    except ValueError as exc:
+        return JSONResponse(status_code=400, content={"status": "error", "message": str(exc)})
+    station_manager.load_stations()
+    return {"status": "ok", "record": updated_record}
 
 @app.post("/api/stations/scrape-tesla")
 async def scrape_tesla_targets(req: ScrapeTeslaRequest):

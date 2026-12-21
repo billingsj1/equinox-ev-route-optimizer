@@ -1334,11 +1334,31 @@
 
               </button>
 
-              <button type="button" id="btnRefreshPrices" onclick="handleRefreshPrices()" class="bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg px-2 py-1.5 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer shadow">
+              <button type="button" id="btnRefreshPrices" onclick="handleRefreshPrices()" class="bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg px-2 py-1.5 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer shadow" title="Refresh Electrify America, IONNA, Mercedes-Benz, EVgo, etc. (skips Tesla)">
 
                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
 
                 <span>Refresh Prices</span>
+
+              </button>
+
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5">
+
+              <button type="button" id="btnScrapeTesla" onclick="handleScrapeTesla()" class="bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 rounded-lg px-2 py-1.5 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer" title="Sequentially scrape Tesla Supercharger prices using a normal Chrome window">
+
+                <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i>
+
+                <span>Scrape Tesla</span>
+
+              </button>
+
+              <button type="button" id="btnManualTesla" onclick="openManualTeslaModal()" class="bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 rounded-lg px-2 py-1.5 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer" title="Manually enter or verify Tesla Supercharger prices in priority order">
+
+                <i data-lucide="clipboard-edit" class="w-3.5 h-3.5 text-cyan-400"></i>
+
+                <span>Manual Tesla</span>
 
               </button>
 
@@ -82506,7 +82526,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
             <i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i>
 
-            <span>Live scraping selected networks (${enabledNetworks.length} enabled) &amp; priority Tesla Wave 1...</span>
+            <span>Live scraping non-Tesla networks (${enabledNetworks.filter(n => !n.startsWith('Tesla')).length} enabled; skipping Tesla)...</span>
 
           </div>
 
@@ -82544,7 +82564,9 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
               origin_lon: originLon,
 
-              force: false
+              force: false,
+
+              include_tesla: false
 
             }),
 
@@ -82847,6 +82869,541 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
     }
 
 
+
+    // BUTTON 3: Scrape Tesla (Sequential Page.navigate Wave 1 + Background Waves)
+    async function handleScrapeTesla() {
+      purgeBlockedStations();
+      stopTeslaBackgroundPoll();
+      const btn = document.getElementById('btnScrapeTesla');
+      const statusBox = document.getElementById('scraperStatusBox');
+
+      const enabledNetworks = Array.from(getEnabledNetworks());
+      const teslaNets = enabledNetworks.filter(n => n === 'Tesla' || n === 'Tesla CCS1' || n === 'Tesla NACS');
+      if (teslaNets.length === 0) {
+        if (statusBox) {
+          statusBox.classList.remove('hidden');
+          statusBox.innerHTML = `<div class="text-[11px] text-amber-300 bg-amber-950/50 border border-amber-700/60 rounded px-2 py-1.5">Check at least one Tesla network (<b>Tesla CCS1</b> or <b>Tesla NACS</b>) before scraping Tesla prices.</div>`;
+        }
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i><span>Scraping...</span>`;
+        if (window.lucide) lucide.createIcons();
+      }
+
+      const activeRouteKey = _getActiveRouteCacheKey();
+      const originObj = (activeRoutesData && activeRoutesData[0] && activeRoutesData[0].origin) || null;
+      const originLat = (originObj && originObj.lat != null) ? originObj.lat : 39.9612;
+      const originLon = (originObj && originObj.lon != null) ? originObj.lon : -83.0007;
+
+      if (statusBox) {
+        statusBox.classList.remove('hidden');
+        statusBox.innerHTML = `
+          <div class="flex items-center gap-2 text-amber-300 font-medium text-xs">
+            <i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i>
+            <span>Sequentially scraping priority Tesla Wave 1 (${teslaNets.join(', ')})...</span>
+          </div>
+        `;
+        if (window.lucide) lucide.createIcons();
+      }
+
+      try {
+        let backendData = null;
+        let noticeHtml = '';
+        const openManualBtnHtml = `<button type="button" onclick="openManualTeslaModal()" class="mt-1.5 inline-flex items-center gap-1 px-2 py-1 rounded bg-cyan-600/20 hover:bg-cyan-600/30 border border-cyan-500/40 text-cyan-200 text-[11px] font-semibold cursor-pointer">Open Manual Tesla</button>`;
+
+        try {
+          const resp = await fetch('/api/stations/scrape-tesla-wave', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              networks: teslaNets,
+              active_route_key: activeRouteKey,
+              origin_lat: originLat,
+              origin_lon: originLon,
+              force: false
+            }),
+            signal: AbortSignal.timeout(180000)
+          });
+
+          if (resp.ok) {
+            backendData = await resp.json();
+            if (backendData && (backendData.error === 'akamai_challenge' || backendData.error === 'seed_access_denied')) {
+              noticeHtml = `<div class="text-[11px] text-amber-300 bg-amber-950/50 border border-amber-700/60 rounded px-2 py-1.5 mt-1"><div>Tesla returned an Akamai anti-bot challenge (${backendData.error}); scraping paused immediately. Saved prices remain intact.</div>${openManualBtnHtml}</div>`;
+            } else if (backendData && backendData.rate_limited) {
+              noticeHtml = `<div class="text-[11px] text-amber-300 bg-amber-950/50 border border-amber-700/60 rounded px-2 py-1.5 mt-1"><div>Tesla rate-limit or rolling budget reached; saved results have been loaded.</div>${openManualBtnHtml}</div>`;
+            } else if (backendData && backendData.error) {
+              noticeHtml = `<div class="text-[11px] text-amber-300 bg-amber-950/50 border border-amber-700/60 rounded px-2 py-1.5 mt-1"><div>Tesla scrape stopped early (${backendData.error}).</div>${openManualBtnHtml}</div>`;
+            }
+          } else if (resp.status === 501) {
+            noticeHtml = `<div class="text-[11px] text-amber-300 bg-amber-950/50 border border-amber-700/60 rounded px-2 py-1.5 mt-1">Live Tesla scraping requires running locally via <b>start.bat</b> or <b>python run.py</b>.</div>`;
+          } else {
+            noticeHtml = `<div class="text-[11px] text-amber-300 bg-amber-950/50 border border-amber-700/60 rounded px-2 py-1.5 mt-1"><div>Tesla scraper returned HTTP ${resp.status}.</div>${openManualBtnHtml}</div>`;
+          }
+        } catch (fetchErr) {
+          noticeHtml = `<div class="text-[11px] text-amber-300 bg-amber-950/50 border border-amber-700/60 rounded px-2 py-1.5 mt-1"><div>Tesla scraper unreachable or timed out.</div>${openManualBtnHtml}</div>`;
+        }
+
+        SCRAPED_DATABASE = null;
+        const db = await loadScrapedDatabase();
+        const { updatedCount, unchangedCount, verifiedCount } = _applyScrapedDbToAllStations(db);
+        saveStationsToStorage();
+        updateStationManagerBadge();
+
+        const bgActive = Boolean(backendData && backendData.background_active);
+        const bgProgressHtml = bgActive
+          ? `<div id="teslaBgProgress" class="mt-1.5 pt-1.5 border-t border-slate-800">
+              <div class="flex items-center justify-between gap-2 text-[11px] text-cyan-300">
+                <span class="flex items-center gap-1.5">
+                  <i data-lucide="loader" class="w-3 h-3 animate-spin"></i>
+                  Checking remaining Tesla stations in background (Wave 2/${backendData.total_waves}, ${backendData.wave1_scraped}/${backendData.total_queued} checked)...
+                </span>
+                <button type="button" onclick="cancelBackgroundPriceRefresh()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[10px] font-semibold cursor-pointer">Cancel</button>
+              </div>
+            </div>`
+          : '';
+
+        if (statusBox) {
+          const scrapedCnt = backendData ? (backendData.wave1_scraped || 0) : 0;
+          statusBox.innerHTML = `
+            <div class="text-emerald-400 font-semibold flex items-center gap-1.5 text-xs">
+              <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+              <span>Tesla Wave Complete: <b>${scrapedCnt} live scraped</b> (${updatedCount} updated, ${unchangedCount} unchanged, ${verifiedCount} total verified)</span>
+            </div>
+            ${noticeHtml}
+            ${bgProgressHtml}
+          `;
+          if (window.lucide) lucide.createIcons();
+        }
+
+        if (bgActive) {
+          startTeslaBackgroundPoll(backendData.wave1_scraped || 0);
+        }
+
+        try { renderUnverifiedStations(); } catch (rErr) { console.warn(rErr); }
+        try {
+          if (activeRoutesData && activeRoutesData.length > 0) await recomputeCurrentRoute();
+        } catch (cErr) { console.warn(cErr); }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i><span>Scrape Tesla</span>`;
+          if (window.lucide) lucide.createIcons();
+        }
+      }
+    }
+
+    // BUTTON 4: Manual Tesla Pricing Wizard
+    const _MANUAL_TESLA_DEFAULT_TEMPLATES = {
+      by_state: {
+        DE: [{ start: '00:00', end: '08:00', label: 'Off-Peak' }, { start: '08:00', end: '23:00', label: 'Peak' }, { start: '23:00', end: '24:00', label: 'Off-Peak' }],
+        NJ: [{ start: '00:00', end: '08:00', label: 'Off-Peak' }, { start: '08:00', end: '23:00', label: 'Peak' }, { start: '23:00', end: '24:00', label: 'Off-Peak' }],
+        OH: [{ start: '00:00', end: '08:00', label: 'Off-Peak' }, { start: '08:00', end: '23:00', label: 'Peak' }, { start: '23:00', end: '24:00', label: 'Off-Peak' }],
+        MD: [{ start: '00:00', end: '08:00', label: 'Off-Peak' }, { start: '08:00', end: '19:00', label: 'Day Peak' }, { start: '19:00', end: '23:00', label: 'Evening Mid-Peak' }, { start: '23:00', end: '24:00', label: 'Off-Peak' }],
+        PA: [{ start: '00:00', end: '08:00', label: 'Off-Peak' }, { start: '08:00', end: '20:00', label: 'Peak' }, { start: '20:00', end: '24:00', label: 'Mid-Peak' }],
+        DEFAULT: [{ start: '00:00', end: '08:00', label: 'Off-Peak' }, { start: '08:00', end: '23:00', label: 'Peak' }, { start: '23:00', end: '24:00', label: 'Off-Peak' }],
+      },
+      presets: [
+        { id: 'md_4tier', name: 'MD 4-Tier', windows: [{ start: '00:00', end: '08:00', label: 'Off-Peak' }, { start: '08:00', end: '19:00', label: 'Day Peak' }, { start: '19:00', end: '23:00', label: 'Evening Mid-Peak' }, { start: '23:00', end: '24:00', label: 'Off-Peak' }] },
+        { id: 'pa_8_20', name: 'PA 8am–8pm', windows: [{ start: '00:00', end: '08:00', label: 'Off-Peak' }, { start: '08:00', end: '20:00', label: 'Peak' }, { start: '20:00', end: '24:00', label: 'Mid-Peak' }] },
+        { id: 'std_8_22', name: '8am–10pm', windows: [{ start: '00:00', end: '08:00', label: 'Off-Peak' }, { start: '08:00', end: '22:00', label: 'Peak' }, { start: '22:00', end: '24:00', label: 'Off-Peak' }] },
+        { id: 'std_8_23', name: '8am–11pm', windows: [{ start: '00:00', end: '08:00', label: 'Off-Peak' }, { start: '08:00', end: '23:00', label: 'Peak' }, { start: '23:00', end: '24:00', label: 'Off-Peak' }] },
+      ],
+    };
+
+    let _manualTeslaState = {
+      queue: [],
+      tierCounts: {},
+      templates: _MANUAL_TESLA_DEFAULT_TEMPLATES,
+      index: 0,
+      isTou: false,
+      touRows: [],
+      saving: false,
+    };
+
+    function _manualTeslaKeydownHandler(e) {
+      const modal = document.getElementById('manualTeslaModal');
+      if (!modal || modal.classList.contains('hidden')) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeManualTeslaModal();
+      } else if (e.key === 'Enter' && e.target && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') {
+        e.preventDefault();
+        saveManualTeslaCurrent(true);
+      }
+    }
+
+    async function openManualTeslaModal() {
+      const statusBox = document.getElementById('scraperStatusBox');
+      const enabledNetworks = Array.from(getEnabledNetworks());
+      const teslaNets = enabledNetworks.filter(n => n === 'Tesla' || n === 'Tesla CCS1' || n === 'Tesla NACS');
+      if (teslaNets.length === 0) {
+        if (statusBox) {
+          statusBox.classList.remove('hidden');
+          statusBox.innerHTML = `<div class="text-[11px] text-amber-300 bg-amber-950/50 border border-amber-700/60 rounded px-2 py-1.5">Check at least one Tesla network (<b>Tesla CCS1</b> or <b>Tesla NACS</b>) to open the Manual Tesla wizard.</div>`;
+        }
+        return;
+      }
+
+      const activeRouteKey = _getActiveRouteCacheKey();
+      const originObj = (activeRoutesData && activeRoutesData[0] && activeRoutesData[0].origin) || null;
+      const originLat = (originObj && originObj.lat != null) ? originObj.lat : 39.9612;
+      const originLon = (originObj && originObj.lon != null) ? originObj.lon : -83.0007;
+
+      const qs = new URLSearchParams({
+        networks: teslaNets.join(','),
+        origin_lat: String(originLat),
+        origin_lon: String(originLon),
+      });
+      if (activeRouteKey) qs.set('active_route_key', activeRouteKey);
+
+      try {
+        const resp = await fetch(`/api/stations/tesla-queue?${qs.toString()}`);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        _manualTeslaState.queue = Array.isArray(data.queue) ? data.queue : [];
+        _manualTeslaState.tierCounts = data.tier_counts || {};
+        _manualTeslaState.templates = (data.tou_templates && data.tou_templates.by_state) ? data.tou_templates : _MANUAL_TESLA_DEFAULT_TEMPLATES;
+        _manualTeslaState.index = 0;
+
+        if (_manualTeslaState.queue.length === 0) {
+          if (statusBox) {
+            statusBox.classList.remove('hidden');
+            statusBox.innerHTML = `<div class="text-[11px] text-amber-300 bg-amber-950/50 border border-amber-700/60 rounded px-2 py-1.5">No Tesla stations matched the selected networks.</div>`;
+          }
+          return;
+        }
+
+        const modal = document.getElementById('manualTeslaModal');
+        if (modal) modal.classList.remove('hidden');
+        document.addEventListener('keydown', _manualTeslaKeydownHandler);
+        renderManualTeslaStation();
+      } catch (err) {
+        if (statusBox) {
+          statusBox.classList.remove('hidden');
+          statusBox.innerHTML = `<div class="text-[11px] text-rose-300 bg-rose-950/50 border border-rose-700/60 rounded px-2 py-1.5">Could not load Tesla queue (${err.message || err}). Ensure the local server is running.</div>`;
+        }
+      }
+    }
+
+    function closeManualTeslaModal() {
+      const modal = document.getElementById('manualTeslaModal');
+      if (modal) modal.classList.add('hidden');
+      document.removeEventListener('keydown', _manualTeslaKeydownHandler);
+    }
+
+    function _manualTeslaTierBadgeClass(tier) {
+      if (tier === 0) return 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+      if (tier === 1) return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+      if (tier === 2) return 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40';
+      if (tier === 3) return 'bg-blue-500/20 text-blue-300 border-blue-500/40';
+      return 'bg-slate-700/60 text-slate-300 border-slate-600';
+    }
+
+    function _manualTeslaSetError(msg) {
+      const el = document.getElementById('manualTeslaError');
+      if (!el) return;
+      if (!msg) {
+        el.classList.add('hidden');
+        el.textContent = '';
+      } else {
+        el.classList.remove('hidden');
+        el.textContent = msg;
+      }
+    }
+
+    function _manualTeslaApplyTemplate(windows) {
+      _manualTeslaState.touRows = (windows || []).map(w => ({
+        start: w.start || '00:00',
+        end: w.end || '24:00',
+        label: w.label || '',
+        on: '',
+        mem_on: '',
+      }));
+      _renderManualTeslaTouRows();
+    }
+
+    function applyManualTeslaPreset(presetId) {
+      const presets = (_manualTeslaState.templates && _manualTeslaState.templates.presets) || [];
+      const found = presets.find(p => p.id === presetId);
+      if (!found) return;
+      const oldRows = _manualTeslaState.touRows;
+      _manualTeslaState.touRows = (found.windows || []).map((w, i) => ({
+        start: w.start || '00:00',
+        end: w.end || '24:00',
+        label: w.label || '',
+        on: (oldRows[i] && oldRows[i].on !== undefined) ? oldRows[i].on : '',
+        mem_on: (oldRows[i] && oldRows[i].mem_on !== undefined) ? oldRows[i].mem_on : '',
+      }));
+      _renderManualTeslaTouRows();
+    }
+
+    function toggleManualTeslaMode() {
+      _manualTeslaSetError('');
+      const st = _manualTeslaState.queue[_manualTeslaState.index];
+      if (!st) return;
+      _manualTeslaState.isTou = !_manualTeslaState.isTou;
+      if (_manualTeslaState.isTou) {
+        if (!_manualTeslaState.touRows || _manualTeslaState.touRows.length === 0) {
+          const stateKey = String(st.state || '').trim().toUpperCase();
+          const byState = (_manualTeslaState.templates && _manualTeslaState.templates.by_state) || _MANUAL_TESLA_DEFAULT_TEMPLATES.by_state;
+          const tmpl = byState[stateKey] || byState.DEFAULT || _MANUAL_TESLA_DEFAULT_TEMPLATES.by_state.DEFAULT;
+          _manualTeslaApplyTemplate(tmpl);
+        }
+      }
+      _syncManualTeslaModeUI();
+    }
+
+    function _syncManualTeslaModeUI() {
+      const flatWrap = document.getElementById('manualTeslaFlatWrap');
+      const touWrap = document.getElementById('manualTeslaTouWrap');
+      const toggleBtn = document.getElementById('manualTeslaModeToggle');
+      if (flatWrap) flatWrap.classList.toggle('hidden', _manualTeslaState.isTou);
+      if (touWrap) touWrap.classList.toggle('hidden', !_manualTeslaState.isTou);
+      if (toggleBtn) toggleBtn.textContent = _manualTeslaState.isTou ? 'Switch to Flat' : 'Switch to TOU';
+      if (_manualTeslaState.isTou) _renderManualTeslaTouRows();
+    }
+
+    function _updateManualTeslaTouSummary() {
+      const summaryEl = document.getElementById('manualTeslaTouSummary');
+      const warnEl = document.getElementById('manualTeslaTouWarning');
+      const rows = _manualTeslaState.touRows || [];
+      const onVals = rows.map(r => parseFloat(r.on)).filter(v => Number.isFinite(v) && v > 0);
+      const memVals = rows.map(r => parseFloat(r.mem_on)).filter(v => Number.isFinite(v) && v > 0);
+
+      if (summaryEl) {
+        const nmText = onVals.length ? `$${Math.min(...onVals).toFixed(2)} – $${Math.max(...onVals).toFixed(2)}/kWh` : '—';
+        const mText = memVals.length ? `$${Math.min(...memVals).toFixed(2)} – $${Math.max(...memVals).toFixed(2)}/kWh` : '—';
+        summaryEl.innerHTML = `<span>Non-Member: <b class="text-white">${nmText}</b></span><span class="text-slate-600">|</span><span>Member: <b class="text-emerald-300">${mText}</b></span>`;
+      }
+
+      if (warnEl) {
+        const toMins = (t) => {
+          const m = String(t || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+          if (!m) return null;
+          return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+        };
+        const intervals = rows.map(r => [toMins(r.start), toMins(r.end)]).filter(p => p[0] != null && p[1] != null && p[1] > p[0]).sort((a, b) => a[0] - b[0]);
+        let clean = intervals.length > 0 && intervals[0][0] === 0 && intervals[intervals.length - 1][1] === 1440;
+        if (clean) {
+          for (let i = 1; i < intervals.length; i++) {
+            if (intervals[i][0] !== intervals[i - 1][1]) { clean = false; break; }
+          }
+        }
+        warnEl.classList.toggle('hidden', clean);
+      }
+    }
+
+    function _renderManualTeslaTouRows() {
+      const tbody = document.getElementById('manualTeslaTouBody');
+      if (!tbody) return;
+      const rows = _manualTeslaState.touRows || [];
+      tbody.innerHTML = rows.map((r, i) => `
+        <tr class="border-t border-slate-800">
+          <td class="p-1"><input type="text" value="${String(r.start || '').replace(/"/g, '&quot;')}" oninput="_manualTeslaState.touRows[${i}].start=this.value;_updateManualTeslaTouSummary()" class="w-16 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-xs font-mono text-white" placeholder="00:00"></td>
+          <td class="p-1"><input type="text" value="${String(r.end || '').replace(/"/g, '&quot;')}" oninput="_manualTeslaState.touRows[${i}].end=this.value;_updateManualTeslaTouSummary()" class="w-16 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-xs font-mono text-white" placeholder="08:00"></td>
+          <td class="p-1"><input type="text" value="${String(r.label || '').replace(/"/g, '&quot;')}" oninput="_manualTeslaState.touRows[${i}].label=this.value" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-xs text-slate-200" placeholder="Off-Peak"></td>
+          <td class="p-1"><input type="number" step="0.01" min="0" value="${r.on !== undefined && r.on !== null ? r.on : ''}" oninput="_manualTeslaState.touRows[${i}].on=this.value;_updateManualTeslaTouSummary()" class="w-20 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-xs font-mono text-white" placeholder="0.50"></td>
+          <td class="p-1"><input type="number" step="0.01" min="0" value="${r.mem_on !== undefined && r.mem_on !== null ? r.mem_on : ''}" oninput="_manualTeslaState.touRows[${i}].mem_on=this.value;_updateManualTeslaTouSummary()" class="w-20 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-xs font-mono text-emerald-300" placeholder="0.33"></td>
+          <td class="p-1 text-center"><button type="button" onclick="removeManualTeslaTouRow(${i})" class="text-slate-400 hover:text-rose-400 text-sm font-bold px-1.5 cursor-pointer" title="Remove row">&times;</button></td>
+        </tr>
+      `).join('');
+      _updateManualTeslaTouSummary();
+    }
+
+    function addManualTeslaTouRow() {
+      _manualTeslaState.touRows.push({ start: '', end: '', label: '', on: '', mem_on: '' });
+      _renderManualTeslaTouRows();
+    }
+
+    function removeManualTeslaTouRow(idx) {
+      _manualTeslaState.touRows.splice(idx, 1);
+      _renderManualTeslaTouRows();
+    }
+
+    function renderManualTeslaStation() {
+      const q = _manualTeslaState.queue;
+      const idx = _manualTeslaState.index;
+      const st = q[idx];
+      if (!st) return;
+      _manualTeslaSetError('');
+
+      const nameEl = document.getElementById('manualTeslaName');
+      const netEl = document.getElementById('manualTeslaNetworkPill');
+      const tierEl = document.getElementById('manualTeslaTierBadge');
+      const progEl = document.getElementById('manualTeslaProgress');
+      const verEl = document.getElementById('manualTeslaLastVerified');
+      const linkEl = document.getElementById('manualTeslaExternalLink');
+      const backBtn = document.getElementById('manualTeslaBackBtn');
+      const presetWrap = document.getElementById('manualTeslaPresets');
+
+      if (nameEl) nameEl.textContent = st.name || `Tesla Supercharger - ${st.slug}`;
+      if (netEl) netEl.textContent = (st.network === 'Tesla NACS') ? 'NACS Adapter' : 'CCS1';
+      if (tierEl) {
+        tierEl.className = `px-2 py-0.5 rounded border text-[10px] font-semibold ${_manualTeslaTierBadgeClass(st.tier)}`;
+        tierEl.textContent = st.tier_label || `Tier ${st.tier}`;
+      }
+
+      const sameTierList = q.filter(item => item.tier === st.tier);
+      const posInTier = sameTierList.findIndex(item => item.slug === st.slug) + 1;
+      if (progEl) progEl.textContent = `Station ${posInTier} of ${sameTierList.length} in ${st.tier_label} · ${idx + 1} / ${q.length} total`;
+
+      if (verEl) {
+        let verStr = 'Never verified';
+        if (st.last_scraped) {
+          const d = new Date(st.last_scraped);
+          if (!Number.isNaN(d.getTime())) {
+            verStr = `Last verified: ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+          }
+        }
+        const intHint = st.refresh_days > 0 ? ` (Re-verify every ${st.refresh_days} days)` : '';
+        verEl.textContent = verStr + intHint;
+      }
+
+      if (linkEl) linkEl.href = st.url || `https://www.tesla.com/findus/location/supercharger/${st.slug}`;
+      if (backBtn) backBtn.disabled = idx <= 0;
+
+      if (presetWrap) {
+        const presets = (_manualTeslaState.templates && _manualTeslaState.templates.presets) || [];
+        presetWrap.innerHTML = presets.map(p =>
+          `<button type="button" onclick="applyManualTeslaPreset('${p.id}')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[10px] font-semibold cursor-pointer">${p.name}</button>`
+        ).join('');
+      }
+
+      const flatOn = document.getElementById('manualTeslaFlatOn');
+      const flatMem = document.getElementById('manualTeslaFlatMem');
+      if (flatOn) flatOn.value = (st.rate_on != null && st.rate_on > 0) ? st.rate_on : '';
+      if (flatMem) flatMem.value = (st.mem_on != null && st.mem_on > 0) ? st.mem_on : '';
+
+      if (Array.isArray(st.tou_rates) && st.tou_rates.length > 0) {
+        _manualTeslaState.isTou = true;
+        _manualTeslaState.touRows = st.tou_rates.map(r => ({
+          start: r.start || '00:00',
+          end: r.end || '24:00',
+          label: r.label || '',
+          on: r.on != null ? r.on : '',
+          mem_on: r.mem_on != null ? r.mem_on : '',
+        }));
+      } else {
+        _manualTeslaState.isTou = false;
+        _manualTeslaState.touRows = [];
+      }
+      _syncManualTeslaModeUI();
+    }
+
+    function navManualTesla(delta) {
+      const next = _manualTeslaState.index + delta;
+      if (next >= 0 && next < _manualTeslaState.queue.length) {
+        _manualTeslaState.index = next;
+        renderManualTeslaStation();
+      }
+    }
+
+    async function saveManualTeslaCurrent(advanceNext) {
+      if (_manualTeslaState.saving) return;
+      const st = _manualTeslaState.queue[_manualTeslaState.index];
+      if (!st) return;
+      _manualTeslaSetError('');
+
+      let payload = { slug: st.slug, is_tou: _manualTeslaState.isTou, tou_rates: [] };
+      if (_manualTeslaState.isTou) {
+        const rows = _manualTeslaState.touRows || [];
+        if (rows.length === 0) {
+          _manualTeslaSetError('Add at least one TOU rate window.');
+          return;
+        }
+        const cleanedRows = [];
+        for (let i = 0; i < rows.length; i++) {
+          const r = rows[i];
+          const onVal = parseFloat(r.on);
+          const memVal = parseFloat(r.mem_on);
+          if (!String(r.start || '').trim() || !String(r.end || '').trim()) {
+            _manualTeslaSetError(`Row ${i + 1}: start and end times are required.`);
+            return;
+          }
+          if (!Number.isFinite(onVal) || onVal <= 0 || onVal >= 5) {
+            _manualTeslaSetError(`Row ${i + 1}: non-member rate must be > $0.00 and < $5.00.`);
+            return;
+          }
+          if (!Number.isFinite(memVal) || memVal <= 0 || memVal >= 5) {
+            _manualTeslaSetError(`Row ${i + 1}: member rate must be > $0.00 and < $5.00.`);
+            return;
+          }
+          cleanedRows.push({
+            start: String(r.start).trim(),
+            end: String(r.end).trim(),
+            label: String(r.label || '').trim(),
+            on: onVal,
+            off: onVal,
+            mem_on: memVal,
+            mem_off: memVal,
+          });
+        }
+        payload.tou_rates = cleanedRows;
+      } else {
+        const onVal = parseFloat((document.getElementById('manualTeslaFlatOn') || {}).value);
+        const memVal = parseFloat((document.getElementById('manualTeslaFlatMem') || {}).value);
+        if (!Number.isFinite(onVal) || onVal <= 0 || onVal >= 5) {
+          _manualTeslaSetError('Non-member $/kWh must be > $0.00 and < $5.00.');
+          return;
+        }
+        if (!Number.isFinite(memVal) || memVal <= 0 || memVal >= 5) {
+          _manualTeslaSetError('Member $/kWh must be > $0.00 and < $5.00.');
+          return;
+        }
+        payload.rate_on = onVal;
+        payload.rate_off = onVal;
+        payload.mem_on = memVal;
+        payload.mem_off = memVal;
+      }
+
+      _manualTeslaState.saving = true;
+      try {
+        const resp = await fetch('/api/stations/manual-tesla-price', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          _manualTeslaSetError(data.message || `Save failed (HTTP ${resp.status}).`);
+          return;
+        }
+        const saved = data.record;
+        if (saved) {
+          Object.assign(st, saved);
+          if (!SCRAPED_DATABASE) {
+            await loadScrapedDatabase();
+          }
+          if (SCRAPED_DATABASE) {
+            if (!Array.isArray(SCRAPED_DATABASE.tesla)) SCRAPED_DATABASE.tesla = [];
+            const exIdx = SCRAPED_DATABASE.tesla.findIndex(t => String(t.slug || '').toLowerCase() === String(saved.slug || '').toLowerCase());
+            if (exIdx >= 0) {
+              SCRAPED_DATABASE.tesla[exIdx] = saved;
+            } else {
+              SCRAPED_DATABASE.tesla.push(saved);
+            }
+            _applyScrapedDbToAllStations(SCRAPED_DATABASE);
+            saveStationsToStorage();
+            updateStationManagerBadge();
+            try { renderUnverifiedStations(); } catch (_) {}
+          }
+        }
+
+        if (advanceNext && _manualTeslaState.index + 1 < _manualTeslaState.queue.length) {
+          _manualTeslaState.index++;
+          renderManualTeslaStation();
+        } else {
+          closeManualTeslaModal();
+        }
+      } catch (err) {
+        _manualTeslaSetError(`Save failed: ${err.message || err}`);
+      } finally {
+        _manualTeslaState.saving = false;
+      }
+    }
 
     function renderUnverifiedStations() {
 
@@ -84230,6 +84787,85 @@ EXECUTION TIMINGS & BOTTLENECK PROFILING:
   </div>
 
 
+
+  <!-- Manual Tesla Pricing Wizard Modal -->
+  <div id="manualTeslaModal" class="hidden fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[90vh] shadow-2xl flex flex-col overflow-hidden text-slate-200">
+      <div class="p-4 border-b border-slate-800 bg-slate-950/60 space-y-2">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 id="manualTeslaName" class="text-sm font-bold text-white truncate">Tesla Supercharger</h3>
+              <span id="manualTeslaNetworkPill" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-[10px] font-semibold text-slate-200">CCS1</span>
+              <span id="manualTeslaTierBadge" class="px-2 py-0.5 rounded border text-[10px] font-semibold">Tier</span>
+            </div>
+            <div id="manualTeslaProgress" class="text-[11px] text-slate-400 mt-1 font-mono">Station 1 of 1</div>
+            <div id="manualTeslaLastVerified" class="text-[11px] text-slate-400">Never verified</div>
+          </div>
+          <a id="manualTeslaExternalLink" href="https://www.tesla.com/findus" target="_blank" rel="noopener noreferrer" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-cyan-500/40 text-cyan-300 text-xs font-semibold transition">Open on Tesla.com &#8599;</a>
+        </div>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-3 flex-1">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-slate-300">Pricing Mode</span>
+          <button type="button" id="manualTeslaModeToggle" onclick="toggleManualTeslaMode()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-emerald-300 cursor-pointer">Switch to TOU</button>
+        </div>
+
+        <div id="manualTeslaFlatWrap" class="grid grid-cols-2 gap-3">
+          <label class="block space-y-1">
+            <span class="text-[11px] text-slate-400">Non-Member $/kWh</span>
+            <input id="manualTeslaFlatOn" type="number" step="0.01" min="0" placeholder="0.56" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono text-white focus:border-emerald-500 outline-none">
+          </label>
+          <label class="block space-y-1">
+            <span class="text-[11px] text-slate-400">Member $/kWh</span>
+            <input id="manualTeslaFlatMem" type="number" step="0.01" min="0" placeholder="0.41" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono text-emerald-300 focus:border-emerald-500 outline-none">
+          </label>
+        </div>
+
+        <div id="manualTeslaTouWrap" class="hidden space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-[11px] text-slate-400">Presets:</span>
+            <div id="manualTeslaPresets" class="flex items-center gap-1.5 flex-wrap"></div>
+          </div>
+          <div class="border border-slate-800 rounded-lg overflow-x-auto bg-slate-950/40">
+            <table class="w-full text-left border-collapse">
+              <thead class="text-[10px] uppercase text-slate-400 bg-slate-950/70">
+                <tr>
+                  <th class="p-1.5">Start</th>
+                  <th class="p-1.5">End</th>
+                  <th class="p-1.5">Label</th>
+                  <th class="p-1.5">Non-Mem $/kWh</th>
+                  <th class="p-1.5">Member $/kWh</th>
+                  <th class="p-1.5 w-8"></th>
+                </tr>
+              </thead>
+              <tbody id="manualTeslaTouBody"></tbody>
+            </table>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="addManualTeslaTouRow()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold cursor-pointer">+ Add Row</button>
+            <div id="manualTeslaTouSummary" class="text-[11px] font-mono text-slate-300 flex items-center gap-2"></div>
+          </div>
+          <div id="manualTeslaTouWarning" class="hidden text-[11px] text-amber-300 bg-amber-950/50 border border-amber-700/60 rounded px-2.5 py-1.5">Note: TOU windows do not cleanly span 00:00 to 24:00 without gaps or overlaps. You can still save if intentional.</div>
+        </div>
+
+        <div id="manualTeslaError" class="hidden text-xs text-rose-300 bg-rose-950/60 border border-rose-700/70 rounded-lg px-3 py-2"></div>
+      </div>
+
+      <div class="p-3 border-t border-slate-800 bg-slate-950/60 flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="closeManualTeslaModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold cursor-pointer">Quit</button>
+          <button type="button" id="manualTeslaBackBtn" onclick="navManualTesla(-1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold cursor-pointer disabled:opacity-40">Back</button>
+          <button type="button" onclick="navManualTesla(1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold cursor-pointer">Skip</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="saveManualTeslaCurrent(false)" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold cursor-pointer">Done</button>
+          <button type="button" onclick="saveManualTeslaCurrent(true)" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer shadow">Save &amp; Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
 </body>
 

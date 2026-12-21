@@ -25,7 +25,10 @@ from pipeline.networks.tesla import (
     TeslaSuperchargerAdapter,
     TESLA_REQUEST_BUDGET,
     TESLA_WAVE_SIZE,
+    TOU_NAMED_PRESETS,
+    TOU_TEMPLATES_BY_STATE,
     build_priority_tesla_queue,
+    prioritize_tesla_stations,
 )
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -854,8 +857,7 @@ class PricingScraperPipeline:
                         ex["membership_rate"] = {}
                     ex["membership_rate"]["on_peak"] = new_mem_on
                     ex["membership_rate"]["off_peak"] = new_mem_off
-                    if t_match.get("tou_rates"):
-                        ex["tou_rates"] = t_match["tou_rates"]
+                    ex["tou_rates"] = t_match.get("tou_rates") or []
                     ex["price_verified"] = True
                     if t_match.get("url"):
                         ex["plugshare_url"] = t_match["url"]
@@ -1063,13 +1065,17 @@ class PricingScraperPipeline:
         active_route_key: Optional[str] = None,
         origin_coords: Tuple[float, float] = (39.9612, -83.0007),
         force: bool = False,
+        include_tesla: bool = False,
     ) -> Dict[str, Any]:
         """
-        Runs selected non-Tesla scrapers plus Tesla Wave 1 (up to 45 stations, reduced
-        by the rolling 5-minute Akamai request budget) and saves immediately so the UI
-        can return Ready while remaining Tesla waves continue in the background.
+        Runs selected non-Tesla scrapers (skipping Tesla by default so routine price
+        refreshes are fast and never launch Chrome). When include_tesla=True, also runs
+        Tesla Wave 1 and returns remaining waves for background execution.
         """
         plan = self._resolve_selected_adapters(networks)
+        if not include_tesla:
+            plan["run_tesla"] = False
+            plan["tesla_networks"] = []
         scraped_db = self.load_scraped_database()
         await self._scrape_non_tesla_selected(plan, scraped_db)
 
@@ -1213,6 +1219,358 @@ class PricingScraperPipeline:
 
         self._save_scraped_database(scraped_db)
         return self._sync_prices_from_scraped_db(scraped_db)
+
+    async def scrape_tesla_priority_wave1(
+        self,
+        networks: Optional[List[str]] = None,
+        active_route_key: Optional[str] = None,
+        origin_coords: Tuple[float, float] = (39.9612, -83.0007),
+        force: bool = False,
+    ) -> Dict[str, Any]:
+        """
+        Runs only the Tesla priority/wave scraper (Wave 1 foreground, returning
+        remaining waves for background continuation) without touching non-Tesla CPOs.
+        """
+        if networks is None:
+            tesla_nets = ["Tesla CCS1", "Tesla NACS"]
+        else:
+            selected = {str(n).strip() for n in networks if n and str(n).strip()}
+            tesla_nets = []
+            if "Tesla" in selected:
+                tesla_nets = ["Tesla CCS1", "Tesla NACS"]
+            else:
+                if "Tesla CCS1" in selected:
+                    tesla_nets.append("Tesla CCS1")
+                if "Tesla NACS" in selected:
+                    tesla_nets.append("Tesla NACS")
+
+        scraped_db = self.load_scraped_database()
+        if not tesla_nets:
+            return {
+                "stations": list(self.load_existing_stations().values()),
+                "remaining_waves": [],
+                "wave1_scraped": 0,
+                "total_queued": 0,
+                "total_waves": 0,
+                "rate_limited": False,
+                "error": "no_tesla_network_selected",
+            }
+
+        existing_tesla = scraped_db.get("tesla", [])
+        site_targets = await asyncio.to_thread(
+            self.tesla_adapter.discover_corridor_site_targets,
+            existing_tesla,
+            None,
+            tesla_nets,
+        )
+        waves = build_priority_tesla_queue(
+            site_targets=site_targets,
+            existing_records=existing_tesla,
+            allowed_networks=tesla_nets,
+            active_route_key=active_route_key,
+            origin_coords=origin_coords,
+            force=force,
+            wave_size=TESLA_WAVE_SIZE,
+        )
+        total_queued = sum(len(w) for w in waves)
+        if not waves:
+            return {
+                "stations": list(self.load_existing_stations().values()),
+                "remaining_waves": [],
+                "wave1_scraped": 0,
+                "total_queued": 0,
+                "total_waves": 0,
+                "rate_limited": False,
+                "error": None,
+            }
+
+        flat_targets = [st for w in waves for st in w]
+        budget_rem = TESLA_REQUEST_BUDGET.remaining(TESLA_WAVE_SIZE)
+        if budget_rem < 5:
+            wait_s = TESLA_REQUEST_BUDGET.seconds_until_available(min_needed=5, limit=TESLA_WAVE_SIZE)
+            if wait_s > 0:
+                logger.info(f"Waiting {wait_s:.1f}s for rolling Tesla Akamai budget before Wave 1...")
+                await asyncio.sleep(wait_s)
+            budget_rem = TESLA_REQUEST_BUDGET.remaining(TESLA_WAVE_SIZE)
+        wave1_cap = max(1, min(TESLA_WAVE_SIZE, max(1, budget_rem - 1)))
+        wave1 = flat_targets[:wave1_cap]
+        leftover = flat_targets[wave1_cap:]
+        remaining_waves = [
+            leftover[i : i + TESLA_WAVE_SIZE]
+            for i in range(0, len(leftover), TESLA_WAVE_SIZE)
+        ]
+        total_waves = 1 + len(remaining_waves)
+
+        logger.info(
+            f"Scraping Tesla priority Wave 1/{total_waves} ({len(wave1)}/{total_queued} stations, budget_rem={budget_rem})..."
+        )
+        wave_res = await self.tesla_adapter.scrape_tesla_wave(wave1, existing_records=existing_tesla)
+        wave_records = wave_res.get("records") or []
+        wave1_scraped = int(wave_res.get("scraped_count") or 0)
+        rate_limited = bool(wave_res.get("rate_limited"))
+        error_msg = wave_res.get("error")
+
+        if wave_records:
+            final_list = await self._commit_tesla_records(wave_records)
+        else:
+            final_list = list(self.load_existing_stations().values())
+
+        return {
+            "stations": final_list,
+            "remaining_waves": remaining_waves,
+            "wave1_scraped": wave1_scraped,
+            "total_queued": total_queued,
+            "total_waves": total_waves,
+            "rate_limited": rate_limited,
+            "error": error_msg,
+        }
+
+    def get_tesla_manual_queue(
+        self,
+        networks: Optional[List[str]] = None,
+        active_route_key: Optional[str] = None,
+        origin_coords: Tuple[float, float] = (39.9612, -83.0007),
+    ) -> Dict[str, Any]:
+        """
+        Pure local read (no Chrome, no network calls) returning the priority-ordered
+        Tesla station queue with tiered staleness and empirical state TOU templates.
+        """
+        scraped_db = self.load_scraped_database()
+        tesla_records = scraped_db.get("tesla", []) or []
+
+        site_targets: List[Dict[str, Any]] = []
+        seen_slugs = set()
+        records_by_slug: Dict[str, Dict[str, Any]] = {}
+
+        for rec in tesla_records:
+            slug = str(rec.get("slug") or "").strip()
+            if not slug:
+                continue
+            slug_l = slug.lower()
+            if slug_l in seen_slugs:
+                continue
+            seen_slugs.add(slug_l)
+            records_by_slug[slug_l] = rec
+            site_targets.append({
+                "slug": slug,
+                "id": rec.get("id") or f"tesla-{slug}",
+                "name": rec.get("name") or f"Tesla Supercharger - {slug}",
+                "city": rec.get("city") or "",
+                "state": rec.get("state") or "",
+                "lat": rec.get("lat"),
+                "lon": rec.get("lon"),
+                "kw": rec.get("power_kw") or 250,
+                "stalls": rec.get("stalls") or 8,
+                "network": rec.get("network") or "Tesla CCS1",
+                "url": rec.get("url") or f"https://www.tesla.com/findus/location/supercharger/{slug}",
+            })
+
+        # Also include any unverified Tesla stations present in prices.json not yet in scraped_prices.json
+        existing_stations = self.load_existing_stations()
+        for ex in existing_stations.values():
+            net = ex.get("network") or ""
+            if net not in ("Tesla", "Tesla CCS1", "Tesla NACS"):
+                continue
+            slug = str(ex.get("tesla_slug") or "").strip()
+            if not slug:
+                m_slug = re.search(r"tesla\.com/findus/location/supercharger/([^/?#]+)", ex.get("plugshare_url") or "")
+                if m_slug:
+                    slug = m_slug.group(1).strip()
+            if not slug:
+                ex_id = str(ex.get("id") or "")
+                if ex_id.startswith("tesla-"):
+                    slug = ex_id[len("tesla-"):].strip()
+            if not slug:
+                continue
+            slug_l = slug.lower()
+            if slug_l in seen_slugs:
+                continue
+            seen_slugs.add(slug_l)
+            norm_net = "Tesla CCS1" if net == "Tesla" else net
+            site_targets.append({
+                "slug": slug,
+                "id": ex.get("id") or f"tesla-{slug}",
+                "name": ex.get("name") or f"Tesla Supercharger - {slug}",
+                "city": ex.get("city") or "",
+                "state": ex.get("state") or "",
+                "lat": ex.get("latitude"),
+                "lon": ex.get("longitude"),
+                "kw": ex.get("power_kw") or 250,
+                "stalls": ex.get("stalls") or 8,
+                "network": norm_net,
+                "url": ex.get("plugshare_url") or f"https://www.tesla.com/findus/location/supercharger/{slug}",
+            })
+
+        allowed_nets = networks
+        if allowed_nets is not None:
+            cleaned = [str(n).strip() for n in allowed_nets if str(n).strip()]
+            allowed_nets = cleaned
+
+        prioritized = prioritize_tesla_stations(
+            site_targets=site_targets,
+            existing_records=tesla_records,
+            allowed_networks=allowed_nets,
+            active_route_key=active_route_key,
+            origin_coords=origin_coords,
+            freshness_ttl_hours=None,
+            force=True,
+        )
+
+        tier_counts: Dict[str, int] = {}
+        stale_or_unverified_count = 0
+        queue: List[Dict[str, Any]] = []
+
+        for entry in prioritized:
+            st = entry["station"]
+            tier = int(entry["tier"])
+            tier_key = str(tier)
+            tier_counts[tier_key] = tier_counts.get(tier_key, 0) + 1
+            if entry["is_stale"] or tier == 0:
+                stale_or_unverified_count += 1
+
+            slug = st["slug"]
+            rec = records_by_slug.get(slug.lower()) or {}
+            queue.append({
+                "slug": slug,
+                "id": rec.get("id") or st.get("id") or f"tesla-{slug}",
+                "name": rec.get("name") or st.get("name") or f"Tesla Supercharger - {slug}",
+                "city": rec.get("city") or st.get("city") or "",
+                "state": rec.get("state") or st.get("state") or "",
+                "network": rec.get("network") or st.get("network") or "Tesla CCS1",
+                "url": rec.get("url") or st.get("url") or f"https://www.tesla.com/findus/location/supercharger/{slug}",
+                "tier": tier,
+                "tier_label": entry["tier_label"],
+                "is_stale": bool(entry["is_stale"]),
+                "refresh_days": int(entry["refresh_days"]),
+                "last_scraped": entry["last_scraped"],
+                "rate_on": rec.get("rate_on"),
+                "rate_off": rec.get("rate_off"),
+                "mem_on": rec.get("mem_on"),
+                "mem_off": rec.get("mem_off"),
+                "tou_rates": rec.get("tou_rates") or [],
+            })
+
+        return {
+            "total": len(queue),
+            "stale_or_unverified_count": stale_or_unverified_count,
+            "tier_counts": tier_counts,
+            "tou_templates": {
+                "by_state": TOU_TEMPLATES_BY_STATE,
+                "presets": TOU_NAMED_PRESETS,
+            },
+            "queue": queue,
+        }
+
+    def save_manual_tesla_price(
+        self,
+        slug: str,
+        is_tou: bool = False,
+        rate_on: Optional[float] = None,
+        rate_off: Optional[float] = None,
+        mem_on: Optional[float] = None,
+        mem_off: Optional[float] = None,
+        tou_rates: Optional[List[Dict[str, Any]]] = None,
+    ) -> Dict[str, Any]:
+        """
+        Validates and saves manual pricing for a single Tesla Supercharger station.
+        Preserves non-pricing metadata, stamps last_scraped, and persists atomically
+        to data/scraped_prices.json, public/data/scraped_prices.json, prices.json, and SQLite.
+        """
+        clean_slug = str(slug or "").strip()
+        if not clean_slug:
+            raise ValueError("Station slug is required.")
+
+        def _validate_rate(val: Any, label: str) -> float:
+            if val is None:
+                raise ValueError(f"{label} is required.")
+            try:
+                num = float(val)
+            except (TypeError, ValueError):
+                raise ValueError(f"{label} must be a valid number.")
+            if not math.isfinite(num) or num <= 0.0 or num >= 5.0:
+                raise ValueError(f"{label} must be between $0.00 and $5.00/kWh.")
+            return round(num, 4)
+
+        normalized_tou: List[Dict[str, Any]] = []
+        if is_tou:
+            raw_rows = tou_rates or []
+            if not raw_rows:
+                raise ValueError("TOU mode requires at least one rate window.")
+            for idx, row in enumerate(raw_rows, start=1):
+                start = str(row.get("start") or "").strip()
+                end = str(row.get("end") or "").strip()
+                if not start or not end:
+                    raise ValueError(f"TOU row {idx} must include start and end times.")
+                on_val = _validate_rate(row.get("on"), f"TOU row {idx} non-member rate")
+                off_raw = row.get("off")
+                off_val = _validate_rate(off_raw, f"TOU row {idx} non-member off-peak rate") if off_raw is not None else on_val
+                mem_on_val = _validate_rate(row.get("mem_on"), f"TOU row {idx} member rate")
+                mem_off_raw = row.get("mem_off")
+                mem_off_val = _validate_rate(mem_off_raw, f"TOU row {idx} member off-peak rate") if mem_off_raw is not None else mem_on_val
+                normalized_tou.append({
+                    "start": start,
+                    "end": end,
+                    "on": on_val,
+                    "off": off_val,
+                    "mem_on": mem_on_val,
+                    "mem_off": mem_off_val,
+                    "label": str(row.get("label") or "").strip(),
+                })
+            final_rate_on = max(r["on"] for r in normalized_tou)
+            final_rate_off = min(r["off"] for r in normalized_tou)
+            final_mem_on = max(r["mem_on"] for r in normalized_tou)
+            final_mem_off = min(r["mem_off"] for r in normalized_tou)
+        else:
+            final_rate_on = _validate_rate(rate_on, "Non-member rate")
+            final_rate_off = _validate_rate(rate_off, "Non-member off-peak rate") if rate_off is not None else final_rate_on
+            final_mem_on = _validate_rate(mem_on, "Member rate")
+            final_mem_off = _validate_rate(mem_off, "Member off-peak rate") if mem_off is not None else final_mem_on
+            normalized_tou = []
+
+        now_iso = datetime.now(timezone.utc).isoformat()
+        latest_db = self.load_scraped_database()
+        tesla_list = list(latest_db.get("tesla") or [])
+        slug_lower = clean_slug.lower()
+        updated_record: Optional[Dict[str, Any]] = None
+
+        for idx, rec in enumerate(tesla_list):
+            if str(rec.get("slug") or "").strip().lower() == slug_lower:
+                updated_record = dict(rec)
+                updated_record["rate_on"] = final_rate_on
+                updated_record["rate_off"] = final_rate_off
+                updated_record["mem_on"] = final_mem_on
+                updated_record["mem_off"] = final_mem_off
+                updated_record["tou_rates"] = normalized_tou
+                updated_record["last_scraped"] = now_iso
+                tesla_list[idx] = updated_record
+                break
+
+        if updated_record is None:
+            updated_record = {
+                "id": f"tesla-{clean_slug}",
+                "network": "Tesla CCS1",
+                "name": f"Tesla Supercharger - {clean_slug}",
+                "slug": clean_slug,
+                "city": "",
+                "state": "",
+                "lat": None,
+                "lon": None,
+                "power_kw": 250,
+                "stalls": 8,
+                "rate_on": final_rate_on,
+                "rate_off": final_rate_off,
+                "mem_on": final_mem_on,
+                "mem_off": final_mem_off,
+                "tou_rates": normalized_tou,
+                "url": f"https://www.tesla.com/findus/location/supercharger/{clean_slug}",
+                "last_scraped": now_iso,
+            }
+            tesla_list.append(updated_record)
+
+        latest_db["tesla"] = tesla_list
+        self._save_scraped_database(latest_db)
+        self._sync_prices_from_scraped_db(latest_db)
+        return updated_record
 
     def update_single_station_price(self, station_id: str, new_price: float) -> Optional[Dict[str, Any]]:
         # Update scraped_prices.json if present (e.g. for dcfc stations)

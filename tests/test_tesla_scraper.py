@@ -12,9 +12,12 @@ from unittest.mock import AsyncMock, patch
 
 from pipeline.networks.tesla import (
     TESLA_WAVE_SIZE,
+    TOU_TEMPLATES_BY_STATE,
     TeslaRequestBudget,
     TeslaSuperchargerAdapter,
     build_priority_tesla_queue,
+    get_tou_template_for_state,
+    prioritize_tesla_stations,
 )
 from pipeline.scraper import (
     PricingScraperPipeline,
@@ -311,6 +314,212 @@ class TestServerlessSafety(unittest.TestCase):
             r3 = client.get("/api/stations/refresh-status")
             self.assertEqual(r3.status_code, 200)
             self.assertEqual(r3.json(), {"active": False, "serverless": True})
+
+            r4 = client.post("/api/stations/scrape-tesla-wave", json={"networks": ["Tesla CCS1"]})
+            self.assertEqual(r4.status_code, 501)
+            self.assertEqual(r4.json()["status"], "unsupported_runtime")
+
+            r5 = client.post("/api/stations/manual-tesla-price", json={"slug": "452453", "is_tou": False, "rate_on": 0.55, "mem_on": 0.40})
+            self.assertEqual(r5.status_code, 501)
+            self.assertEqual(r5.json()["status"], "unsupported_runtime")
+
+
+class TestSplitScrapeAndManualPricing(unittest.TestCase):
+    def _make_site(self, slug, lat, lon, network="Tesla CCS1", state="PA"):
+        return {
+            "slug": slug,
+            "network": network,
+            "lat": lat,
+            "lon": lon,
+            "name": f"Site {slug}",
+            "city": "Test",
+            "state": state,
+            "kw": 250,
+            "stalls": 8,
+        }
+
+    def test_prioritize_tesla_stations_tiered_staleness(self):
+        corridors = {
+            "marlton_direct": [
+                {"coordinates": [[-80.0 + i * 0.05, 40.0] for i in range(41)]},
+            ],
+        }
+        origin = (39.9612, -83.0007)
+        now = datetime.now(timezone.utc)
+        stale_8d = (now - timedelta(days=8)).isoformat()
+        fresh_2d = (now - timedelta(days=2)).isoformat()
+        distant_10d = (now - timedelta(days=10)).isoformat()
+
+        sites = [
+            self._make_site("distant_fresh_10d", 38.2, -82.0),   # Tier 6, 14d threshold -> fresh
+            self._make_site("tier1_fresh_2d", 40.01, -79.0),     # Tier 1, 7d threshold -> fresh
+            self._make_site("tier1_stale_8d", 40.01, -79.1),     # Tier 1, 7d threshold -> STALE
+            self._make_site("tier0_unverified", 38.2, -82.5),    # Tier 0 -> always first
+        ]
+        existing = [
+            {"slug": "distant_fresh_10d", "rate_on": 0.55, "last_scraped": distant_10d},
+            {"slug": "tier1_fresh_2d", "rate_on": 0.55, "last_scraped": fresh_2d},
+            {"slug": "tier1_stale_8d", "rate_on": 0.55, "last_scraped": stale_8d},
+            {"slug": "tier0_unverified", "rate_on": None},
+        ]
+
+        ordered = prioritize_tesla_stations(
+            site_targets=sites,
+            existing_records=existing,
+            allowed_networks=["Tesla CCS1"],
+            active_route_key="marlton_direct",
+            origin_coords=origin,
+            corridor_routes=corridors,
+        )
+        slugs = [e["station"]["slug"] for e in ordered]
+        self.assertEqual(
+            slugs,
+            ["tier0_unverified", "tier1_stale_8d", "tier1_fresh_2d", "distant_fresh_10d"],
+        )
+        self.assertTrue(ordered[0]["is_stale"])
+        self.assertTrue(ordered[1]["is_stale"])
+        self.assertFalse(ordered[2]["is_stale"])
+        self.assertFalse(ordered[3]["is_stale"])
+
+    def test_tou_templates_by_state(self):
+        self.assertEqual(len(get_tou_template_for_state("MD")), 4)
+        self.assertEqual(get_tou_template_for_state("PA")[1]["end"], "20:00")
+        for st in ("DE", "NJ", "OH"):
+            tmpl = get_tou_template_for_state(st)
+            self.assertEqual(len(tmpl), 3)
+            self.assertEqual(tmpl[1]["end"], "23:00")
+        self.assertIn("MD", TOU_TEMPLATES_BY_STATE)
+
+    def test_refresh_prices_skips_tesla_by_default(self):
+        pipeline = PricingScraperPipeline()
+        fake_db = {
+            "dcfc": [],
+            "ionna": [],
+            "mercedes": [],
+            "tesla": [{"id": "tesla-15015", "slug": "15015", "network": "Tesla CCS1", "rate_on": 0.70, "rate_off": 0.50}],
+        }
+        with patch.object(pipeline, "load_scraped_database", return_value=fake_db), \
+             patch.object(pipeline, "_save_scraped_database"), \
+             patch.object(pipeline, "_sync_prices_from_scraped_db", return_value=[]), \
+             patch.object(pipeline.tesla_adapter, "discover_corridor_site_targets") as mock_disc, \
+             patch.object(pipeline.tesla_adapter, "scrape_tesla_wave", new_callable=AsyncMock) as mock_tesla:
+            res = asyncio.run(pipeline.refresh_prices_wave1(networks=["Tesla CCS1", "Tesla NACS"]))
+            mock_disc.assert_not_called()
+            mock_tesla.assert_not_awaited()
+            self.assertEqual(res["total_queued"], 0)
+
+    def test_manual_tesla_save_validation_tou_derivation_and_dual_write(self):
+        import pipeline.scraper as scraper_mod
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            data_dir = os.path.join(tmpdir, "data")
+            pub_data_dir = os.path.join(tmpdir, "public", "data")
+            os.makedirs(data_dir, exist_ok=True)
+            os.makedirs(pub_data_dir, exist_ok=True)
+            scraped_path = os.path.join(data_dir, "scraped_prices.json")
+            prices_path = os.path.join(data_dir, "prices.json")
+            pub_scraped_path = os.path.join(pub_data_dir, "scraped_prices.json")
+
+            seed_db = {
+                "dcfc": [],
+                "ionna": [],
+                "mercedes": [],
+                "tesla": [
+                    {
+                        "id": "tesla-test1",
+                        "slug": "test1",
+                        "network": "Tesla CCS1",
+                        "name": "Tesla Test 1",
+                        "city": "Test",
+                        "state": "MD",
+                        "lat": 39.0,
+                        "lon": -76.9,
+                        "power_kw": 325,
+                        "stalls": 16,
+                        "rate_on": None,
+                        "rate_off": None,
+                        "mem_on": None,
+                        "mem_off": None,
+                        "tou_rates": [],
+                        "url": "https://www.tesla.com/findus/location/supercharger/test1",
+                    }
+                ],
+            }
+            with open(scraped_path, "w", encoding="utf-8") as f:
+                json.dump(seed_db, f)
+            with open(prices_path, "w", encoding="utf-8") as f:
+                json.dump([
+                    {
+                        "id": "tesla-test1",
+                        "network": "Tesla CCS1",
+                        "name": "Tesla Test 1",
+                        "city": "Test",
+                        "state": "MD",
+                        "latitude": 39.0,
+                        "longitude": -76.9,
+                        "power_kw": 325,
+                        "rate_regular": {"on_peak": None, "off_peak": None},
+                        "membership_rate": {"on_peak": None, "off_peak": None},
+                        "price_verified": False,
+                    }
+                ], f)
+
+            pipeline = PricingScraperPipeline()
+            with patch.object(scraper_mod, "DATA_DIR", data_dir), \
+                 patch.object(scraper_mod, "SCRAPED_PRICES_JSON", scraped_path), \
+                 patch.object(scraper_mod, "PRICES_JSON", prices_path), \
+                 patch.object(pipeline, "_save_to_sqlite"):
+
+                with self.assertRaises(ValueError):
+                    pipeline.save_manual_tesla_price(slug="test1", is_tou=False, rate_on=-0.1, mem_on=0.3)
+
+                saved = pipeline.save_manual_tesla_price(
+                    slug="test1",
+                    is_tou=True,
+                    tou_rates=[
+                        {"start": "00:00", "end": "08:00", "on": 0.38, "mem_on": 0.27, "label": "Off-Peak"},
+                        {"start": "08:00", "end": "24:00", "on": 0.60, "mem_on": 0.43, "label": "Peak"},
+                    ],
+                )
+                self.assertEqual(saved["rate_on"], 0.60)
+                self.assertEqual(saved["rate_off"], 0.38)
+                self.assertEqual(saved["mem_on"], 0.43)
+                self.assertEqual(saved["mem_off"], 0.27)
+                self.assertEqual(saved["stalls"], 16)
+                self.assertEqual(saved["power_kw"], 325)
+                self.assertTrue(bool(saved.get("last_scraped")))
+
+                self.assertTrue(os.path.exists(pub_scraped_path))
+                with open(scraped_path, "r", encoding="utf-8") as f1, open(pub_scraped_path, "r", encoding="utf-8") as f2:
+                    self.assertEqual(json.load(f1), json.load(f2))
+
+                # Switch back to Flat clears tou_rates
+                flat_saved = pipeline.save_manual_tesla_price(
+                    slug="test1",
+                    is_tou=False,
+                    rate_on=0.52,
+                    mem_on=0.37,
+                )
+                self.assertEqual(flat_saved["tou_rates"], [])
+                self.assertEqual(flat_saved["rate_on"], 0.52)
+                self.assertEqual(flat_saved["rate_off"], 0.52)
+
+    def test_tesla_queue_endpoint_no_chrome(self):
+        from fastapi.testclient import TestClient
+        import ui.app as app_module
+
+        client = TestClient(app_module.app)
+        with patch.object(TeslaSuperchargerAdapter, "scrape_tesla_wave", new_callable=AsyncMock) as mock_scrape:
+            resp = client.get("/api/stations/tesla-queue?networks=Tesla%20CCS1")
+            self.assertEqual(resp.status_code, 200)
+            data = resp.json()
+            self.assertIn("queue", data)
+            self.assertIn("tou_templates", data)
+            self.assertIn("by_state", data["tou_templates"])
+            self.assertIn("presets", data["tou_templates"])
+            self.assertGreater(data["total"], 0)
+            self.assertIn("tier_label", data["queue"][0])
+            mock_scrape.assert_not_awaited()
 
 
 if __name__ == "__main__":
