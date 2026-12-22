@@ -65811,7 +65811,7 @@
 
     // reducing thousands of leg calculations from seconds of UI freeze down to under 5ms.
 
-    function precomputeStepsPhysicsLUT(steps, payload_lbs, temp_f, wind_speed, wind_dir, road_cond, speed_offset, max_cap, fallback_speed, traffic_profile, start_clock_hours, depDateVal = null, decamillaStopVal = null, depVal = null, preheated = true) {
+    function precomputeStepsPhysicsLUT(steps, payload_lbs, temp_f, wind_speed, wind_dir, road_cond, speed_offset, max_cap, fallback_speed, traffic_profile, start_clock_hours, depDateVal = null, decamillaStopVal = null, depVal = null, preheated = true, fullLegOnly = false) {
 
       const curb_kg = 2233.0;
 
@@ -66616,7 +66616,11 @@
 
 
         let tractive_planar_kwh = 0.0;
-        const elevSubSegs = [];
+        const elevSubSegs = fullLegOnly ? null : [];
+        let posTractiveKwh = 0.0;
+        let posSubLen = 0.0;
+        let negTractiveKwh = 0.0;
+        let negSubLen = 0.0;
         const step_road_cond = (smartWp && smartWp.road_condition) ? smartWp.road_condition : road_cond;
         const step_regen_eff = (step_road_cond === "snow_slush" || step_road_cond === "ice" || step_road_cond === "snow_ice") ? 0.65 : 0.85;
         if (elevProf && elevProf.length >= 2) {
@@ -66652,7 +66656,17 @@
                 sub_tractive_kwh = -(regen_kw * sub_hours * step_regen_eff);
               }
               tractive_planar_kwh += sub_tractive_kwh;
-              elevSubSegs.push([subLenMi, sub_tractive_kwh]);
+              if (fullLegOnly) {
+                if (sub_tractive_kwh >= 0.0) {
+                  posTractiveKwh += sub_tractive_kwh;
+                  posSubLen += subLenMi;
+                } else {
+                  negTractiveKwh += sub_tractive_kwh;
+                  negSubLen += subLenMi;
+                }
+              } else {
+                elevSubSegs.push([subLenMi, sub_tractive_kwh]);
+              }
             }
             prevM = nextM;
             prevE = nextE;
@@ -66798,7 +66812,29 @@
 
         const step_tot_delay_hours = slice_delay_hours + traffic_delay_hours;
 
-        if (elevSubSegs.length > 0) {
+        if (fullLegOnly) {
+          if (elevProf && elevProf.length >= 2 && (posSubLen + negSubLen) > 0) {
+            const totalSubLen = posSubLen + negSubLen;
+            const fracTot = totalSubLen / step_len;
+            const stepKwh = ((posTractiveKwh + (posSubLen / step_len) * kinetic_kwh) / batt_eff) + (negTractiveKwh + (negSubLen / step_len) * kinetic_kwh) + (fracTot * aux_kwh);
+            cum_m += totalSubLen;
+            cum_h += fracTot * step_tot_hours;
+            cum_ff_h += fracTot * step_tot_ff_hours;
+            cum_min_h += fracTot * step_tot_min_hours;
+            cum_delay_h += fracTot * step_tot_delay_hours;
+            cum_k += stepKwh;
+            cum_w_spd += target_mph * totalSubLen;
+          } else {
+            const slice_total_kwh = ((tractive_planar_kwh + kinetic_kwh) / (tractive_planar_kwh >= 0 ? batt_eff : 1.0)) + aux_kwh;
+            cum_m += step_len;
+            cum_h += step_tot_hours;
+            cum_ff_h += step_tot_ff_hours;
+            cum_min_h += step_tot_min_hours;
+            cum_delay_h += step_tot_delay_hours;
+            cum_k += slice_total_kwh;
+            cum_w_spd += target_mph * step_len;
+          }
+        } else if (elevSubSegs.length > 0) {
           for (let ei = 0; ei < elevSubSegs.length; ei++) {
             const subLen = elevSubSegs[ei][0];
             const subTractive = elevSubSegs[ei][1];
@@ -66865,6 +66901,25 @@
           });
         }
 
+      }
+
+      if (fullLegOnly && cum_m > 0) {
+        records.push({
+          mile: cum_m,
+          cum_hours: cum_h,
+          cum_free_flow_hours: cum_ff_h,
+          cum_min_hours: cum_min_h,
+          cum_delay_hours: cum_delay_h,
+          cum_kwh: cum_k,
+          cum_weighted_spd: cum_w_spd,
+          step_len: cum_m,
+          step_hours: cum_h,
+          step_free_flow_hours: cum_ff_h,
+          step_min_hours: cum_min_h,
+          step_delay_hours: cum_delay_h,
+          step_kwh: cum_k,
+          step_speed: fallback_speed || 70.0
+        });
       }
 
 
@@ -67095,9 +67150,11 @@
       if (!steps._stepsSig) {
         let h1 = 0x811c9dc5;
         let h2 = 0x811c9dc5;
+        let totalMi = 0;
         for (let si = 0; si < steps.length; si++) {
           const s = steps[si];
           const m = s.maneuver;
+          totalMi += (s.distance_miles || 0);
           const dQ = Math.round((s.distance_miles || 0) * 1000) | 0;
           const spdQ = Math.round((s.posted_speed || 0) * 10) | 0;
           const latQ = Math.round((s.mid_lat || 0) * 1e4) | 0;
@@ -67120,25 +67177,34 @@
           }
         }
         steps._stepsSig = `${steps.length}_${(h1 >>> 0).toString(36)}_${(h2 >>> 0).toString(36)}`;
+        steps._totalMiles = totalMi;
       }
       const stepsSig = steps._stepsSig;
-      const globalLutKey = `${stepsSig}__${lutKey}`;
+      const isFullLegQuery = (start_mile <= 0.0 && end_mile >= ((steps._totalMiles || 0) - 1e-4));
+      const fullKey = `${stepsSig}__${lutKey}`;
+      const flKey = `FL__${stepsSig}__${lutKey}`;
       const gScope = (typeof self !== 'undefined') ? self : window;
       gScope._globalStepLutsCache = gScope._globalStepLutsCache || new Map();
-      const cachedGlobalLut = gScope._globalStepLutsCache.get(globalLutKey);
+      let hitKey = fullKey;
+      let cachedGlobalLut = gScope._globalStepLutsCache.get(fullKey);
+      if (!cachedGlobalLut && isFullLegQuery) {
+        hitKey = flKey;
+        cachedGlobalLut = gScope._globalStepLutsCache.get(flKey);
+      }
       if (cachedGlobalLut) {
         if (gScope._lutStats) gScope._lutStats.hits++;
-        gScope._globalStepLutsCache.delete(globalLutKey);
-        gScope._globalStepLutsCache.set(globalLutKey, cachedGlobalLut);
+        gScope._globalStepLutsCache.delete(hitKey);
+        gScope._globalStepLutsCache.set(hitKey, cachedGlobalLut);
         activeLut = cachedGlobalLut;
       } else {
         if (gScope._lutStats) gScope._lutStats.misses++;
-        const computedLut = precomputeStepsPhysicsLUT(steps, payload_lbs, temp_f, wind_speed, wind_dir, road_cond, speed_offset, max_cap, fallback_speed, traffic_profile, quantizedClockHours, depDateVal, decamillaStopVal, depVal, isPreheated);
-        while (gScope._globalStepLutsCache.size >= 384) {
+        const computedLut = precomputeStepsPhysicsLUT(steps, payload_lbs, temp_f, wind_speed, wind_dir, road_cond, speed_offset, max_cap, fallback_speed, traffic_profile, quantizedClockHours, depDateVal, decamillaStopVal, depVal, isPreheated, isFullLegQuery);
+        const maxCacheSize = gScope._globalStepLutsMaxSize || 384;
+        while (gScope._globalStepLutsCache.size >= maxCacheSize) {
           const oldestKey = gScope._globalStepLutsCache.keys().next().value;
           gScope._globalStepLutsCache.delete(oldestKey);
         }
-        gScope._globalStepLutsCache.set(globalLutKey, computedLut);
+        gScope._globalStepLutsCache.set(isFullLegQuery ? flKey : fullKey, computedLut);
         activeLut = computedLut;
       }
 
@@ -78013,6 +78079,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             let HOLIDAY_OFFSETS_DB = null;
             let POLISH_CTX = {};
             self._lutStats = { hits: 0, misses: 0 };
+            self._globalStepLutsMaxSize = 2048;
 
             ${calcBearingDeg.toString()}
             ${getUltiumBmsPower.toString()}
@@ -78068,6 +78135,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 self.postMessage({ type: 'ready' });
               } else if (msg.type === 'polish_bucket') {
                 try {
+                  if (self._globalStepLutsCache) self._globalStepLutsCache.clear();
                   const { seqKey, osrmDataPayload, tasks, depHourOffsets: bucketDepHourOffsets, departure_hours } = msg.bucket;
                   if (osrmDataPayload && osrmDataPayload.legs) {
                     for (let li = 0; li < osrmDataPayload.legs.length; li++) {
@@ -78081,11 +78149,11 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                   const missesBefore = self._lutStats.misses;
                   const t0 = performance.now();
                   const out = [];
-                  for (let ti = 0; ti < tasks.length; ti++) {
-                    const { cand, regimes } = tasks[ti];
-                    for (let dIdx = 0; dIdx < bucketDepHourOffsets.length; dIdx++) {
-                      const offsetHours = bucketDepHourOffsets[dIdx];
-                      const testDepHour = (departure_hours + offsetHours + 24.0) % 24.0;
+                  for (let dIdx = 0; dIdx < bucketDepHourOffsets.length; dIdx++) {
+                    const offsetHours = bucketDepHourOffsets[dIdx];
+                    const testDepHour = (departure_hours + offsetHours + 24.0) % 24.0;
+                    for (let ti = 0; ti < tasks.length; ti++) {
+                      const { cand, regimes } = tasks[ti];
                       for (let rIdx = 0; rIdx < regimes.length; rIdx++) {
                         const { offset: testSpeedOffset, cap: testMaxCap } = regimes[rIdx];
                         const asChosen = executePolishOne(cand, false, testDepHour, testSpeedOffset, testMaxCap, osrmDataPayload, POLISH_CTX);
