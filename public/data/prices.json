@@ -150,15 +150,15 @@
       "MagicDock"
     ],
     "rate_regular": {
-      "off_peak": 0.35,
-      "on_peak": 0.51
+      "off_peak": 0.36,
+      "on_peak": 0.53
     },
     "gm_discount_eligible": false,
     "gm_discount_pct": 0.0,
     "ea_pass_eligible": false,
     "membership_rate": {
-      "off_peak": 0.26,
-      "on_peak": 0.38
+      "off_peak": 0.27,
+      "on_peak": 0.39
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/406608",
@@ -167,28 +167,28 @@
       {
         "start": "00:00",
         "end": "10:00",
-        "on": 0.35,
-        "off": 0.35,
-        "mem_on": 0.26,
-        "mem_off": 0.26,
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
         "label": "Off-Peak"
       },
       {
         "start": "10:00",
         "end": "22:00",
-        "on": 0.51,
-        "off": 0.51,
-        "mem_on": 0.38,
-        "mem_off": 0.38,
+        "on": 0.53,
+        "off": 0.53,
+        "mem_on": 0.39,
+        "mem_off": 0.39,
         "label": "Peak"
       },
       {
         "start": "22:00",
         "end": "24:00",
-        "on": 0.35,
-        "off": 0.35,
-        "mem_on": 0.26,
-        "mem_off": 0.26,
+        "on": 0.36,
+        "off": 0.36,
+        "mem_on": 0.27,
+        "mem_off": 0.27,
         "label": "Off-Peak"
       }
     ]
@@ -271,8 +271,8 @@
     "gm_discount_pct": 0.0,
     "ea_pass_eligible": false,
     "membership_rate": {
-      "off_peak": 0.34,
-      "on_peak": 0.48
+      "off_peak": 0.48,
+      "on_peak": 0.55
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/cherryhillnjhaddonfieldroadsupercharger",
@@ -283,8 +283,8 @@
         "end": "08:00",
         "on": 0.72,
         "off": 0.72,
-        "mem_on": 0.34,
-        "mem_off": 0.34,
+        "mem_on": 0.48,
+        "mem_off": 0.48,
         "label": "Low Congestion (<20%)"
       },
       {
@@ -292,8 +292,8 @@
         "end": "24:00",
         "on": 0.72,
         "off": 0.72,
-        "mem_on": 0.48,
-        "mem_off": 0.48,
+        "mem_on": 0.55,
+        "mem_off": 0.55,
         "label": "Normal Congestion (20-60%)"
       }
     ]
@@ -493,14 +493,14 @@
     ],
     "rate_regular": {
       "off_peak": 0.34,
-      "on_peak": 0.49
+      "on_peak": 0.5
     },
     "gm_discount_eligible": false,
     "gm_discount_pct": 0.0,
     "ea_pass_eligible": false,
     "membership_rate": {
       "off_peak": 0.25,
-      "on_peak": 0.36
+      "on_peak": 0.37
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/402407",
@@ -518,10 +518,10 @@
       {
         "start": "09:00",
         "end": "22:00",
-        "on": 0.49,
-        "off": 0.49,
-        "mem_on": 0.36,
-        "mem_off": 0.36,
+        "on": 0.5,
+        "off": 0.5,
+        "mem_on": 0.37,
+        "mem_off": 0.37,
         "label": "Peak"
       },
       {
@@ -738,19 +738,20 @@
       "MagicDock"
     ],
     "rate_regular": {
-      "off_peak": 0.57,
-      "on_peak": 0.57
+      "off_peak": 0.6,
+      "on_peak": 0.6
     },
     "gm_discount_eligible": false,
     "gm_discount_pct": 0.0,
     "ea_pass_eligible": false,
     "membership_rate": {
-      "off_peak": 0.41,
-      "on_peak": 0.41
+      "off_peak": 0.43,
+      "on_peak": 0.43
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/401410",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": []
   },
   {
     "id": "tesla-19516",
@@ -1099,19 +1100,20 @@
       "MagicDock"
     ],
     "rate_regular": {
-      "off_peak": 0.56,
-      "on_peak": 0.56
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "gm_discount_eligible": false,
     "gm_discount_pct": 0.0,
     "ea_pass_eligible": false,
     "membership_rate": {
-      "off_peak": 0.41,
-      "on_peak": 0.41
+      "off_peak": 0.43,
+      "on_peak": 0.43
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/26674",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": []
   },
   {
     "id": "ionna-frederick-md",
@@ -6826,7 +6828,8 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/18487",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": []
   },
   {
     "id": "tesla-19507",
@@ -7322,7 +7325,8 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/williamsportpasupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": []
   },
   {
     "id": "tesla-eastonmdsupercharger",
@@ -7985,7 +7989,8 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/26773",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": []
   },
   {
     "id": "tesla-19533",
@@ -8526,19 +8531,48 @@
       "MagicDock"
     ],
     "rate_regular": {
-      "off_peak": 0.5,
-      "on_peak": 0.7
+      "off_peak": 0.46,
+      "on_peak": 0.76
     },
     "gm_discount_eligible": false,
     "gm_discount_pct": 0.0,
     "ea_pass_eligible": false,
     "membership_rate": {
       "off_peak": 0.33,
-      "on_peak": 0.47
+      "on_peak": 0.55
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/457204",
-    "price_verified": false
+    "price_verified": true,
+    "tou_rates": [
+      {
+        "start": "00:00",
+        "end": "08:00",
+        "on": 0.46,
+        "off": 0.46,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      },
+      {
+        "start": "08:00",
+        "end": "23:00",
+        "on": 0.76,
+        "off": 0.76,
+        "mem_on": 0.55,
+        "mem_off": 0.55,
+        "label": "Peak"
+      },
+      {
+        "start": "23:00",
+        "end": "24:00",
+        "on": 0.46,
+        "off": 0.46,
+        "mem_on": 0.33,
+        "mem_off": 0.33,
+        "label": "Off-Peak"
+      }
+    ]
   },
   {
     "id": "tesla-26692",
@@ -8873,7 +8907,8 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/19520",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": []
   },
   {
     "id": "tesla-32909",
@@ -8900,7 +8935,8 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/32909",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": []
   },
   {
     "id": "tesla-33715",
@@ -9225,7 +9261,8 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/statecollegepasupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": []
   },
   {
     "id": "tesla-flemingtonnjsupercharger",
@@ -10016,7 +10053,8 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/15343",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": []
   },
   {
     "id": "tesla-33752",
@@ -10099,7 +10137,8 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/16540",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": []
   },
   {
     "id": "tesla-34872",
@@ -10519,7 +10558,8 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/FairmontWVSupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": []
   },
   {
     "id": "tesla-18952",
@@ -11291,39 +11331,20 @@
       "MagicDock"
     ],
     "rate_regular": {
-      "off_peak": 0.72,
-      "on_peak": 0.72
+      "off_peak": 0.68,
+      "on_peak": 0.68
     },
     "gm_discount_eligible": false,
     "gm_discount_pct": 0.0,
     "ea_pass_eligible": false,
     "membership_rate": {
-      "off_peak": 0.34,
-      "on_peak": 0.48
+      "off_peak": 0.5,
+      "on_peak": 0.5
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/462857",
     "price_verified": true,
-    "tou_rates": [
-      {
-        "start": "00:00",
-        "end": "08:00",
-        "on": 0.72,
-        "off": 0.72,
-        "mem_on": 0.34,
-        "mem_off": 0.34,
-        "label": "Off-Peak (12am-8am)"
-      },
-      {
-        "start": "08:00",
-        "end": "24:00",
-        "on": 0.72,
-        "off": 0.72,
-        "mem_on": 0.48,
-        "mem_off": 0.48,
-        "label": "Peak (8am-12am)"
-      }
-    ]
+    "tou_rates": []
   },
   {
     "id": "tesla-downingtownpaq322",
@@ -12907,7 +12928,8 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/ClaysburgPAQ42022",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": []
   },
   {
     "id": "tesla-34555",
@@ -13410,39 +13432,20 @@
       "MagicDock"
     ],
     "rate_regular": {
-      "off_peak": 0.72,
-      "on_peak": 0.72
+      "off_peak": 0.78,
+      "on_peak": 0.78
     },
     "gm_discount_eligible": false,
     "gm_discount_pct": 0.0,
     "ea_pass_eligible": false,
     "membership_rate": {
-      "off_peak": 0.34,
-      "on_peak": 0.48
+      "off_peak": 0.5,
+      "on_peak": 0.5
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/59145",
     "price_verified": true,
-    "tou_rates": [
-      {
-        "start": "00:00",
-        "end": "08:00",
-        "on": 0.72,
-        "off": 0.72,
-        "mem_on": 0.34,
-        "mem_off": 0.34,
-        "label": "Off-Peak (12am-8am)"
-      },
-      {
-        "start": "08:00",
-        "end": "24:00",
-        "on": 0.72,
-        "off": 0.72,
-        "mem_on": 0.48,
-        "mem_off": 0.48,
-        "label": "Peak (8am-12am)"
-      }
-    ]
+    "tou_rates": []
   },
   {
     "id": "tesla-35810",
@@ -14088,7 +14091,8 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/4005904",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": []
   },
   {
     "id": "tesla-45408",
@@ -15819,7 +15823,8 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/TriadelphiaWVsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": []
   },
   {
     "id": "tesla-36332",
@@ -15967,7 +15972,8 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/MorgantownWVSupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": []
   },
   {
     "id": "tesla-19536",
@@ -15994,7 +16000,8 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/19536",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": []
   },
   {
     "id": "tesla-laurelmdsupercharger2",
@@ -16393,7 +16400,8 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/BreezewoodPASupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": []
   },
   {
     "id": "tesla-18707",
@@ -17347,19 +17355,20 @@
       "MagicDock"
     ],
     "rate_regular": {
-      "off_peak": 0.56,
-      "on_peak": 0.56
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "gm_discount_eligible": false,
     "gm_discount_pct": 0.0,
     "ea_pass_eligible": false,
     "membership_rate": {
-      "off_peak": 0.41,
-      "on_peak": 0.41
+      "off_peak": 0.43,
+      "on_peak": 0.43
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/somersetsupercharger",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": []
   },
   {
     "id": "tesla-36228",
@@ -18136,7 +18145,8 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/34183",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": []
   },
   {
     "id": "tesla-36131",
@@ -19006,7 +19016,8 @@
     },
     "session_fee": 0.0,
     "plugshare_url": "https://www.tesla.com/findus/location/supercharger/19491",
-    "price_verified": true
+    "price_verified": true,
+    "tou_rates": []
   },
   {
     "id": "tesla-27531",

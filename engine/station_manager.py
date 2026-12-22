@@ -6,15 +6,27 @@ around the route linestring using Shapely (with pure-Python fallback).
 from dataclasses import dataclass
 from typing import List, Dict, Any, Optional
 import json
+import logging
 import os
 import math
+import time
+import urllib.request
 
 try:
     from shapely.geometry import Point, LineString
 except ImportError:
     Point, LineString = None, None
 
+logger = logging.getLogger(__name__)
+
 MILES_TO_DEGREES_APPROX = 1.0 / 69.0  # Approx 1 degree lat = 69 miles
+CLOUD_SYNC_GIST_OWNER = "billingsj1"
+CLOUD_SYNC_GIST_ID = "ee121bf91df4a6f0dbc91627efaa9389"
+_GIST_CACHE_TTL_SECONDS = 90.0
+
+
+def _is_serverless_env() -> bool:
+    return bool(os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"))
 
 @dataclass
 class ChargingStation:
@@ -41,17 +53,59 @@ class ChargingStation:
 class StationManager:
     def __init__(self, data_file_path: Optional[str] = None):
         prices_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "prices.json")
+        self._is_default_data_path = data_file_path is None
         self.data_file_path = data_file_path or prices_path
+        self._gist_cache_data: Optional[Any] = None
+        self._gist_cache_ts: float = 0.0
         self.stations: List[ChargingStation] = []
         self.load_stations()
 
-    def load_stations(self):
-        if not os.path.exists(self.data_file_path):
-            self.stations = []
-            return
+    def _fetch_gist_prices(self) -> Optional[Any]:
+        now = time.monotonic()
+        if (
+            self._gist_cache_data is not None
+            and (now - self._gist_cache_ts) < _GIST_CACHE_TTL_SECONDS
+        ):
+            return self._gist_cache_data
 
-        with open(self.data_file_path, "r", encoding="utf-8") as f:
-            data = json.load(f)
+        gist_id = os.environ.get("CLOUD_SYNC_GIST_ID", CLOUD_SYNC_GIST_ID).strip()
+        if not gist_id:
+            return None
+
+        url = f"https://gist.githubusercontent.com/{CLOUD_SYNC_GIST_OWNER}/{gist_id}/raw/prices.json?t={int(time.time())}"
+        try:
+            req = urllib.request.Request(
+                url,
+                headers={"User-Agent": "EquinoxEVRouteOptimizer/1.0"},
+            )
+            with urllib.request.urlopen(req, timeout=4.0) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            is_valid = (isinstance(data, list) and len(data) > 0) or (
+                isinstance(data, dict)
+                and isinstance(data.get("stations"), list)
+                and len(data.get("stations")) > 0
+            )
+            if is_valid:
+                self._gist_cache_data = data
+                self._gist_cache_ts = now
+                return data
+            logger.warning("Gist prices.json response was empty or invalid; falling back to local file.")
+        except Exception as exc:
+            logger.warning(f"Failed to fetch prices.json from GitHub Gist ({exc}); falling back to local file.")
+        return None
+
+    def load_stations(self):
+        data: Optional[Any] = None
+        if _is_serverless_env() and self._is_default_data_path:
+            data = self._fetch_gist_prices()
+
+        if data is None:
+            if not os.path.exists(self.data_file_path):
+                self.stations = []
+                return
+
+            with open(self.data_file_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
 
         if isinstance(data, list):
             raw_stations = data

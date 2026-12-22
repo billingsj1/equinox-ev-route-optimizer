@@ -10995,13 +10995,13 @@
       "lon": -80.134492,
       "power_kw": 325,
       "stalls": 12,
-      "rate_on": 0.57,
-      "rate_off": 0.57,
-      "mem_on": 0.41,
-      "mem_off": 0.41,
+      "rate_on": 0.6,
+      "rate_off": 0.6,
+      "mem_on": 0.43,
+      "mem_off": 0.43,
       "tou_rates": [],
       "url": "https://www.tesla.com/findus/location/supercharger/401410",
-      "last_scraped": "2026-10-28"
+      "last_scraped": "2026-12-21T17:10:48.653011+00:00"
     },
     {
       "id": "tesla-shrewsbury-pa",
@@ -11164,13 +11164,13 @@
       "lon": -77.960963,
       "power_kw": 325,
       "stalls": 8,
-      "rate_on": 0.56,
-      "rate_off": 0.56,
-      "mem_on": 0.41,
-      "mem_off": 0.41,
+      "rate_on": 0.59,
+      "rate_off": 0.59,
+      "mem_on": 0.43,
+      "mem_off": 0.43,
       "tou_rates": [],
       "url": "https://www.tesla.com/findus/location/supercharger/26674",
-      "last_scraped": "2026-10-28"
+      "last_scraped": "2026-12-21T17:08:04.527145+00:00"
     },
     {
       "id": "tesla-4007754",
@@ -11229,9 +11229,9 @@
       "lon": -75.018431,
       "power_kw": 325,
       "stalls": 32,
-      "rate_on": 0.49,
+      "rate_on": 0.5,
       "rate_off": 0.34,
-      "mem_on": 0.36,
+      "mem_on": 0.37,
       "mem_off": 0.25,
       "tou_rates": [
         {
@@ -11246,10 +11246,10 @@
         {
           "start": "09:00",
           "end": "22:00",
-          "on": 0.49,
-          "off": 0.49,
-          "mem_on": 0.36,
-          "mem_off": 0.36,
+          "on": 0.5,
+          "off": 0.5,
+          "mem_on": 0.37,
+          "mem_off": 0.37,
           "label": "Peak"
         },
         {
@@ -11263,7 +11263,7 @@
         }
       ],
       "url": "https://www.tesla.com/findus/location/supercharger/402407",
-      "last_scraped": "2026-10-28"
+      "last_scraped": "2026-12-21T17:08:41.783075+00:00"
     },
     {
       "id": "tesla-59209",
@@ -11572,31 +11572,13 @@
       "lon": -75.1001,
       "power_kw": 500,
       "stalls": 8,
-      "rate_on": 0.72,
-      "rate_off": 0.72,
-      "mem_on": 0.48,
-      "mem_off": 0.34,
-      "tou_rates": [
-        {
-          "start": "00:00",
-          "end": "08:00",
-          "on": 0.72,
-          "off": 0.72,
-          "mem_on": 0.34,
-          "mem_off": 0.34,
-          "label": "Off-Peak (12am-8am)"
-        },
-        {
-          "start": "08:00",
-          "end": "24:00",
-          "on": 0.72,
-          "off": 0.72,
-          "mem_on": 0.48,
-          "mem_off": 0.48,
-          "label": "Peak (8am-12am)"
-        }
-      ],
-      "url": "https://www.tesla.com/findus/location/supercharger/462857"
+      "rate_on": 0.68,
+      "rate_off": 0.68,
+      "mem_on": 0.5,
+      "mem_off": 0.5,
+      "tou_rates": [],
+      "url": "https://www.tesla.com/findus/location/supercharger/462857",
+      "last_scraped": "2026-12-21T17:06:48.426893+00:00"
     },
     {
       "id": "tesla-littleferrynjq322",
@@ -11725,7 +11707,8 @@
           "label": "Peak (8am-12am)"
         }
       ],
-      "url": "https://www.tesla.com/findus/location/supercharger/4008208"
+      "url": "https://www.tesla.com/findus/location/supercharger/4008208",
+      "last_scraped": "2026-12-21T17:06:25.079107+00:00"
     },
     {
       "id": "tesla-59230",
@@ -11894,31 +11877,13 @@
       "lon": -75.079612,
       "power_kw": 325,
       "stalls": 8,
-      "rate_on": 0.72,
-      "rate_off": 0.72,
-      "mem_on": 0.48,
-      "mem_off": 0.34,
-      "tou_rates": [
-        {
-          "start": "00:00",
-          "end": "08:00",
-          "on": 0.72,
-          "off": 0.72,
-          "mem_on": 0.34,
-          "mem_off": 0.34,
-          "label": "Off-Peak (12am-8am)"
-        },
-        {
-          "start": "08:00",
-          "end": "24:00",
-          "on": 0.72,
-          "off": 0.72,
-          "mem_on": 0.48,
-          "mem_off": 0.48,
-          "label": "Peak (8am-12am)"
-        }
-      ],
-      "url": "https://www.tesla.com/findus/location/supercharger/59145"
+      "rate_on": 0.78,
+      "rate_off": 0.78,
+      "mem_on": 0.5,
+      "mem_off": 0.5,
+      "tou_rates": [],
+      "url": "https://www.tesla.com/findus/location/supercharger/59145",
+      "last_scraped": "2026-12-21T17:07:13.621871+00:00"
     },
     {
       "id": "tesla-35810",
@@ -12047,7 +12012,8 @@
           "label": "Peak (8am-12am)"
         }
       ],
-      "url": "https://www.tesla.com/findus/location/supercharger/59149"
+      "url": "https://www.tesla.com/findus/location/supercharger/59149",
+      "last_scraped": "2026-12-21T17:07:48.904436+00:00"
     },
     {
       "id": "tesla-eastrutherfordnjsupercharger",
@@ -12484,41 +12450,41 @@
       "lon": -74.963232,
       "power_kw": 325,
       "stalls": 40,
-      "rate_on": 0.51,
-      "rate_off": 0.35,
-      "mem_on": 0.38,
-      "mem_off": 0.26,
+      "rate_on": 0.53,
+      "rate_off": 0.36,
+      "mem_on": 0.39,
+      "mem_off": 0.27,
       "tou_rates": [
         {
           "start": "00:00",
           "end": "10:00",
-          "on": 0.35,
-          "off": 0.35,
-          "mem_on": 0.26,
-          "mem_off": 0.26,
+          "on": 0.36,
+          "off": 0.36,
+          "mem_on": 0.27,
+          "mem_off": 0.27,
           "label": "Off-Peak"
         },
         {
           "start": "10:00",
           "end": "22:00",
-          "on": 0.51,
-          "off": 0.51,
-          "mem_on": 0.38,
-          "mem_off": 0.38,
+          "on": 0.53,
+          "off": 0.53,
+          "mem_on": 0.39,
+          "mem_off": 0.39,
           "label": "Peak"
         },
         {
           "start": "22:00",
           "end": "24:00",
-          "on": 0.35,
-          "off": 0.35,
-          "mem_on": 0.26,
-          "mem_off": 0.26,
+          "on": 0.36,
+          "off": 0.36,
+          "mem_on": 0.27,
+          "mem_off": 0.27,
           "label": "Off-Peak"
         }
       ],
       "url": "https://www.tesla.com/findus/location/supercharger/406608",
-      "last_scraped": "2026-10-28"
+      "last_scraped": "2026-12-21T17:09:14.891982+00:00"
     },
     {
       "id": "tesla-425863",
@@ -12704,7 +12670,7 @@
         }
       ],
       "url": "https://www.tesla.com/findus/location/supercharger/26769",
-      "last_scraped": "2026-10-28"
+      "last_scraped": "2026-12-21T17:08:22.640355+00:00"
     },
     {
       "id": "tesla-cherryhillnjhaddonfieldroadsupercharger",
@@ -12719,16 +12685,16 @@
       "stalls": 8,
       "rate_on": 0.72,
       "rate_off": 0.72,
-      "mem_on": 0.48,
-      "mem_off": 0.34,
+      "mem_on": 0.55,
+      "mem_off": 0.48,
       "tou_rates": [
         {
           "start": "00:00",
           "end": "08:00",
           "on": 0.72,
           "off": 0.72,
-          "mem_on": 0.34,
-          "mem_off": 0.34,
+          "mem_on": 0.48,
+          "mem_off": 0.48,
           "label": "Low Congestion (<20%)"
         },
         {
@@ -12736,13 +12702,13 @@
           "end": "24:00",
           "on": 0.72,
           "off": 0.72,
-          "mem_on": 0.48,
-          "mem_off": 0.48,
+          "mem_on": 0.55,
+          "mem_off": 0.55,
           "label": "Normal Congestion (20-60%)"
         }
       ],
       "url": "https://www.tesla.com/findus/location/supercharger/cherryhillnjhaddonfieldroadsupercharger",
-      "last_scraped": "2026-10-28"
+      "last_scraped": "2026-12-21T17:09:40.580816+00:00"
     },
     {
       "id": "tesla-26120",
@@ -13080,13 +13046,13 @@
       "lon": -79.077117,
       "power_kw": 250,
       "stalls": 10,
-      "rate_on": 0.56,
-      "rate_off": 0.56,
-      "mem_on": 0.41,
-      "mem_off": 0.41,
+      "rate_on": 0.59,
+      "rate_off": 0.59,
+      "mem_on": 0.43,
+      "mem_off": 0.43,
       "tou_rates": [],
       "url": "https://www.tesla.com/findus/location/supercharger/somersetsupercharger",
-      "last_scraped": "2026-10-28"
+      "last_scraped": "2026-12-21T17:10:05.268938+00:00"
     },
     {
       "id": "tesla-36228",
@@ -23140,12 +23106,41 @@
       "lon": -74.450698,
       "power_kw": 325,
       "stalls": 16,
-      "rate_on": null,
-      "rate_off": null,
-      "mem_on": null,
-      "mem_off": null,
-      "tou_rates": [],
-      "url": "https://www.tesla.com/findus/location/supercharger/457204"
+      "rate_on": 0.76,
+      "rate_off": 0.46,
+      "mem_on": 0.55,
+      "mem_off": 0.33,
+      "tou_rates": [
+        {
+          "start": "00:00",
+          "end": "08:00",
+          "on": 0.46,
+          "off": 0.46,
+          "mem_on": 0.33,
+          "mem_off": 0.33,
+          "label": "Off-Peak"
+        },
+        {
+          "start": "08:00",
+          "end": "23:00",
+          "on": 0.76,
+          "off": 0.76,
+          "mem_on": 0.55,
+          "mem_off": 0.55,
+          "label": "Peak"
+        },
+        {
+          "start": "23:00",
+          "end": "24:00",
+          "on": 0.46,
+          "off": 0.46,
+          "mem_on": 0.33,
+          "mem_off": 0.33,
+          "label": "Off-Peak"
+        }
+      ],
+      "url": "https://www.tesla.com/findus/location/supercharger/457204",
+      "last_scraped": "2026-12-21T17:05:29.941935+00:00"
     },
     {
       "id": "tesla-456315",
@@ -23194,12 +23189,41 @@
       "lon": -74.308354,
       "power_kw": 500,
       "stalls": 16,
-      "rate_on": null,
-      "rate_off": null,
-      "mem_on": null,
-      "mem_off": null,
-      "tou_rates": [],
-      "url": "https://www.tesla.com/findus/location/supercharger/453158"
+      "rate_on": 0.87,
+      "rate_off": 0.42,
+      "mem_on": 0.61,
+      "mem_off": 0.3,
+      "tou_rates": [
+        {
+          "start": "00:00",
+          "end": "08:00",
+          "on": 0.42,
+          "off": 0.42,
+          "mem_on": 0.3,
+          "mem_off": 0.3,
+          "label": "Off-Peak"
+        },
+        {
+          "start": "08:00",
+          "end": "23:00",
+          "on": 0.87,
+          "off": 0.87,
+          "mem_on": 0.61,
+          "mem_off": 0.61,
+          "label": "Peak"
+        },
+        {
+          "start": "23:00",
+          "end": "24:00",
+          "on": 0.42,
+          "off": 0.42,
+          "mem_on": 0.3,
+          "mem_off": 0.3,
+          "label": "Off-Peak"
+        }
+      ],
+      "url": "https://www.tesla.com/findus/location/supercharger/453158",
+      "last_scraped": "2026-12-21T17:04:36.314945+00:00"
     },
     {
       "id": "tesla-26704",
@@ -23212,12 +23236,13 @@
       "lon": -80.397501,
       "power_kw": 325,
       "stalls": 8,
-      "rate_on": null,
-      "rate_off": null,
-      "mem_on": null,
-      "mem_off": null,
+      "rate_on": 0.58,
+      "rate_off": 0.58,
+      "mem_on": 0.43,
+      "mem_off": 0.43,
       "tou_rates": [],
-      "url": "https://www.tesla.com/findus/location/supercharger/26704"
+      "url": "https://www.tesla.com/findus/location/supercharger/26704",
+      "last_scraped": "2026-12-21T17:03:06.370485+00:00"
     },
     {
       "id": "tesla-476459",

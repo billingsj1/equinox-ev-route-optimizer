@@ -231,6 +231,7 @@ python tests/test_full_suite.py
 2. **Data Cache Parity:**
    - Static assets consumed directly by client-side browser logic are duplicated in `data/` and `public/data/`.
    - When generating or updating core offline database caches (e.g., `active_stations_cache.json`, `corridor_routes_cache.json`, `station_amenities_db.json`), ensure both `data/` and `public/data/` remain in sync.
+   - When committing/pushing changes to `main`, if `data/` and `public/data/` (`prices.json`, `prices.db`, `scraped_prices.json`, `active_stations_cache.json`) have clean local updates with verified SHA-256 parity, include them in the commit (or a quick `chore(data)` follow-up commit) so the committed offline fallback stays fresh alongside the live GitHub Gist.
 
 3. **Scratch & Temporary Artifacts:**
    - Ad-hoc scripts, one-off test runs, or browser test profiles must be stored in `.scratch/` or `C:\temp\`.
