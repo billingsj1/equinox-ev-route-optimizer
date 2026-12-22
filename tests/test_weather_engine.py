@@ -8,6 +8,7 @@ wind aerodynamics, and pavement drying state machine.
 
 import asyncio
 from datetime import datetime, timedelta
+from unittest.mock import patch
 import sys
 import os
 
@@ -196,6 +197,56 @@ async def test_all_scenarios():
     )
     print(f"  Freezing Rain at 30 F: condition={cond3}, wetness={wet3}, crr={crr3}")
     assert cond3 == "ice" and crr3 >= 0.0155, "Freezing rain must register as ice"
+
+    # -------------------------------------------------------------------------
+    # TEST 7: Boundary / Hybrid Rollover (Day 15 20:00 -> crosses into Day 16)
+    # -------------------------------------------------------------------------
+    print("\n[TEST 7] Testing St. Onge Hybrid Rollover - Departure Day +15 at 08:00 PM...")
+    dep_t7 = (datetime.now() + timedelta(days=15)).replace(hour=20, minute=0, second=0, microsecond=0)
+    rollover_md = (dep_t7 + timedelta(days=1)).strftime("%m-%d")
+    real_cache = engine._load_historical_cache()
+    test_cache = {
+        ck: (
+            {**dates_map, rollover_md: next(iter(dates_map.values()))}
+            if rollover_md not in dates_map and dates_map
+            else dict(dates_map)
+        )
+        for ck, dates_map in real_cache.items()
+    }
+    with patch.object(engine, "_load_historical_cache", return_value=test_cache):
+        rep7 = await engine.get_route_weather_report("st_onge", dep_t7)
+
+    fc_count = sum(1 for w in rep7.waypoints if w.is_forecast)
+    hist_count = sum(1 for w in rep7.waypoints if not w.is_forecast)
+    print(f"  Mode: {rep7.mode.upper()} | Forecast waypoints: {fc_count} | Historical rollover waypoints: {hist_count}")
+    assert rep7.mode == "hybrid", f"Expected hybrid mode crossing midnight past day +15, got {rep7.mode}"
+    assert rep7.waypoints[0].is_forecast is True, "First waypoint on day +15 should be forecast"
+    assert hist_count >= 1, "Late waypoints arriving on day +16 must roll over to historical cache"
+
+    # -------------------------------------------------------------------------
+    # TEST 8: Day-16 Pure Historical Mode
+    # -------------------------------------------------------------------------
+    print("\n[TEST 8] Testing St. Onge Pure Historical - Departure Day +16 at 08:00 AM...")
+    dep_t8 = (datetime.now() + timedelta(days=16)).replace(hour=8, minute=0, second=0, microsecond=0)
+    with patch.object(engine, "_save_historical_cache_entry", lambda *a, **kw: None):
+        rep8 = await engine.get_route_weather_report("st_onge", dep_t8)
+
+    print(f"  Mode: {rep8.mode.upper()} | Waypoints: {len(rep8.waypoints)}")
+    assert rep8.mode == "historical", f"Expected historical mode on day +16, got {rep8.mode}"
+    assert all(not w.is_forecast for w in rep8.waypoints), "All day +16 waypoints must have is_forecast=False"
+
+    # -------------------------------------------------------------------------
+    # TEST 9: Timezone Alignment Check (Midday local departure = is_day True)
+    # -------------------------------------------------------------------------
+    print("\n[TEST 9] Testing Timezone Alignment - Tomorrow at 01:00 PM local...")
+    dep_t9 = (datetime.now() + timedelta(days=1)).replace(hour=13, minute=0, second=0, microsecond=0)
+    rep9 = await engine.get_route_weather_report("st_onge", dep_t9)
+
+    w0 = rep9.waypoints[0]
+    expected_clock = dep_t9.strftime("%I:%M %p")
+    print(f"  First WP clock={w0.arrival_time_clock} (expected {expected_clock}) | is_day={w0.is_day} | temp={w0.ambient_temp_f} F")
+    assert w0.arrival_time_clock == expected_clock, f"Clock mismatch: {w0.arrival_time_clock} != {expected_clock}"
+    assert w0.is_day is True, "1:00 PM local time must have is_day=True"
 
     print("\n" + "=" * 70)
     print("SUCCESS: ALL TESTS PASSED! PHASE 1 IS VERIFIED AND FLAWLESS.")

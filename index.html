@@ -68086,6 +68086,8 @@
 
     async function fetchRouteWeatherData(destText, activeRoute) {
 
+      window.activeWeatherError = null;
+
       const isOverride = document.getElementById('manualWeatherOverride')?.checked;
 
       const depDate = document.getElementById('departureDate')?.value;
@@ -68098,7 +68100,9 @@
 
         window.activeWeatherReport = null;
 
-        renderManualWeatherInHUD();
+        window.activeWeatherError = null;
+
+        renderManualWeatherInHUD(false);
 
         return null;
 
@@ -68134,6 +68138,8 @@
 
       let report = null;
 
+      let lastErr = null;
+
       try {
 
         const resp = await fetch('/api/weather/preview', {
@@ -68158,7 +68164,7 @@
 
           }),
 
-          signal: AbortSignal.timeout(1500)
+          signal: AbortSignal.timeout(5000)
 
         });
 
@@ -68170,6 +68176,8 @@
 
       } catch (err) {
 
+        lastErr = err?.message || String(err);
+
         console.warn("Backend /api/weather/preview unreachable, attempting client-side Open-Meteo fallback:", err);
 
       }
@@ -68179,6 +68187,18 @@
       if (!report) {
 
         report = await fetchClientSideRouteWeather(destKey, depDate, depTime, activeRoute, speedOffset, maxCap);
+
+      }
+
+
+
+      if (!report) {
+
+        window.activeWeatherError = window.activeWeatherError || lastErr || "Weather API timeout or unreachable";
+
+      } else {
+
+        window.activeWeatherError = null;
 
       }
 
@@ -68272,6 +68292,12 @@
 
           const arrDt = new Date(depDate.getTime() + elapsedMins * 60000);
 
+          const fmtLocalYmd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+          const localDateStr = fmtLocalYmd(arrDt);
+
+          const wpMmDd = `${String(arrDt.getMonth() + 1).padStart(2, '0')}-${String(arrDt.getDate()).padStart(2, '0')}`;
+
           timeline.push({
 
             ...wp,
@@ -68286,6 +68312,10 @@
 
             iso_date: arrDt.toISOString().slice(0, 10),
 
+            local_date: localDateStr,
+
+            mm_dd: wpMmDd,
+
             clock_str: formatClockTime(arrDt.getHours() + (arrDt.getMinutes() / 60))
 
           });
@@ -68296,47 +68326,51 @@
 
         // Query Open-Meteo
 
+        const fmtLocalYmd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+        const loadHistoricalWeatherCache = async () => {
+          if (window._historicalWeatherCache) return window._historicalWeatherCache;
+          for (const cacheUrl of ['data/historical_weather_cache.json', 'public/data/historical_weather_cache.json']) {
+            try {
+              const cResp = await fetch(cacheUrl, { signal: AbortSignal.timeout(1500) });
+              if (cResp.ok) {
+                window._historicalWeatherCache = await cResp.json();
+                return window._historicalWeatherCache;
+              }
+            } catch (_) {}
+          }
+          return null;
+        };
+
         const lats = timeline.map(w => w.lat.toFixed(4)).join(',');
 
         const lons = timeline.map(w => w.lon.toFixed(4)).join(',');
 
         const today = new Date();
 
-        today.setHours(0,0,0,0);
+        today.setHours(0, 0, 0, 0);
 
-        const diffDays = Math.round((depDate - today) / (1000 * 60 * 60 * 24));
+        const depDayOnly = new Date(depDate.getFullYear(), depDate.getMonth(), depDate.getDate());
 
-        const isForecast = diffDays <= 16;
+        const diffDays = Math.round((depDayOnly - today) / (1000 * 60 * 60 * 24));
+
+        const isForecast = diffDays >= -1 && diffDays <= 15;
 
         let seriesList = null;
 
         if (!isForecast) {
-          const mm = String(depDate.getMonth() + 1).padStart(2, '0');
-          const dd = String(depDate.getDate()).padStart(2, '0');
-          const mmDd = `${mm}-${dd}`;
           try {
-            if (!window._historicalWeatherCache) {
-              for (const cacheUrl of ['data/historical_weather_cache.json', 'public/data/historical_weather_cache.json']) {
-                try {
-                  const cResp = await fetch(cacheUrl, { signal: AbortSignal.timeout(800) });
-                  if (cResp.ok) {
-                    window._historicalWeatherCache = await cResp.json();
-                    break;
-                  }
-                } catch (_) {}
-              }
-            }
-            const hCache = window._historicalWeatherCache;
+            const hCache = await loadHistoricalWeatherCache();
             if (hCache) {
               const allHit = timeline.every(t => {
                 const ck = `${Number(t.lat).toFixed(3)},${Number(t.lon).toFixed(3)}`;
-                return hCache[ck] && hCache[ck][mmDd];
+                return hCache[ck] && hCache[ck][t.mm_dd];
               });
               if (allHit) {
                 seriesList = timeline.map(t => {
                   const ck = `${Number(t.lat).toFixed(3)},${Number(t.lon).toFixed(3)}`;
-                  const e = hCache[ck][mmDd];
-                  const times = Array.from({ length: 24 }, (_, hr) => `${t.iso_date}T${String(hr).padStart(2, '0')}:00`);
+                  const e = hCache[ck][t.mm_dd];
+                  const times = Array.from({ length: 24 }, (_, hr) => `${t.local_date}T${String(hr).padStart(2, '0')}:00`);
                   return {
                     hourly: {
                       time: times,
@@ -68360,7 +68394,17 @@
 
           if (isForecast) {
 
-            apiUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=temperature_2m,relative_humidity_2m,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,is_day&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&past_days=1&forecast_days=16`;
+            const maxForecastDate = new Date(today.getTime() + 15 * 86400000);
+
+            const startDate = new Date(Math.max(today.getTime() - 86400000, depDayOnly.getTime() - 86400000));
+
+            const lastArrDt = timeline[timeline.length - 1].arr_dt;
+
+            const lastArrDay = new Date(lastArrDt.getFullYear(), lastArrDt.getMonth(), lastArrDt.getDate());
+
+            const endDate = new Date(Math.min(maxForecastDate.getTime(), Math.max(startDate.getTime(), depDayOnly.getTime() + 86400000, lastArrDay.getTime())));
+
+            apiUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=temperature_2m,relative_humidity_2m,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,is_day&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&start_date=${fmtLocalYmd(startDate)}&end_date=${fmtLocalYmd(endDate)}&timezone=auto`;
 
           } else {
 
@@ -68370,11 +68414,11 @@
 
             const dd = String(depDate.getDate()).padStart(2, '0');
 
-            apiUrl = `https://archive-api.open-meteo.com/v1/archive?latitude=${lats}&longitude=${lons}&start_date=${pastYr}-${mm}-${dd}&end_date=${pastYr}-${mm}-${dd}&hourly=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch`;
+            apiUrl = `https://archive-api.open-meteo.com/v1/archive?latitude=${lats}&longitude=${lons}&start_date=${pastYr}-${mm}-${dd}&end_date=${pastYr}-${mm}-${dd}&hourly=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto`;
 
           }
 
-          const res = await fetch(apiUrl, { signal: AbortSignal.timeout(2000) });
+          const res = await fetch(apiUrl, { signal: AbortSignal.timeout(8000) });
 
           if (!res.ok) throw new Error("Open-Meteo HTTP " + res.status);
 
@@ -68403,33 +68447,45 @@
 
           let slot = 0;
 
-          const targetHour = (t.utc_hour_idx != null) ? t.utc_hour_idx : t.hour_idx;
+          let wpIsForecast = isForecast;
 
-          const targetPrefix = `${t.iso_date}T${String(targetHour).padStart(2, '0')}`;
+          let usedHistEntry = null;
 
-          if (series.time) {
+          const targetPrefix = `${t.local_date}T${String(t.hour_idx).padStart(2, '0')}`;
 
-            const found = series.time.findIndex(str => str.startsWith(targetPrefix));
+          const found = series.time ? series.time.findIndex(str => str.startsWith(targetPrefix)) : -1;
 
-            slot = found >= 0 ? found : Math.min(targetHour, series.time.length - 1);
-
+          if (isForecast && found < 0) {
+            const hCache = await loadHistoricalWeatherCache();
+            const ck = `${Number(t.lat).toFixed(3)},${Number(t.lon).toFixed(3)}`;
+            usedHistEntry = hCache && hCache[ck] ? hCache[ck][t.mm_dd] : null;
+            if (usedHistEntry) {
+              wpIsForecast = false;
+            } else {
+              slot = series.time ? Math.max(0, series.time.length - 1) : 0;
+              wpIsForecast = true;
+            }
+          } else if (found >= 0) {
+            slot = found;
+          } else {
+            slot = Math.min(t.hour_idx, Math.max(0, (series.time ? series.time.length : 1) - 1));
           }
 
 
 
-          const tempF = series.temperature_2m ? series.temperature_2m[slot] : 68.0;
+          const tempF = usedHistEntry ? (usedHistEntry.t?.[t.hour_idx] ?? 55.0) : (series.temperature_2m ? series.temperature_2m[slot] : 68.0);
 
-          const rh = series.relative_humidity_2m ? series.relative_humidity_2m[slot] : 50.0;
+          const rh = usedHistEntry ? (usedHistEntry.h?.[t.hour_idx] ?? 50.0) : (series.relative_humidity_2m ? series.relative_humidity_2m[slot] : 50.0);
 
-          const precip = series.precipitation ? series.precipitation[slot] : 0.0;
+          const precip = usedHistEntry ? (usedHistEntry.pr?.[t.hour_idx] ?? 0.0) : (series.precipitation ? series.precipitation[slot] : 0.0);
 
-          const wmo = series.weather_code ? series.weather_code[slot] : 0;
+          const wmo = usedHistEntry ? (usedHistEntry.c?.[t.hour_idx] ?? 0) : (series.weather_code ? series.weather_code[slot] : 0);
 
-          const pres = series.surface_pressure ? series.surface_pressure[slot] : 1013.25;
+          const pres = usedHistEntry ? (usedHistEntry.p?.[t.hour_idx] ?? 1013.25) : (series.surface_pressure ? series.surface_pressure[slot] : 1013.25);
 
-          const wSpeed = series.wind_speed_10m ? series.wind_speed_10m[slot] : 5.0;
+          const wSpeed = usedHistEntry ? (usedHistEntry.w?.[t.hour_idx] ?? 7.0) : (series.wind_speed_10m ? series.wind_speed_10m[slot] : 5.0);
 
-          const wDir = series.wind_direction_10m ? series.wind_direction_10m[slot] : 270.0;
+          const wDir = usedHistEntry ? (usedHistEntry.wd?.[t.hour_idx] ?? 270.0) : (series.wind_direction_10m ? series.wind_direction_10m[slot] : 270.0);
 
 
 
@@ -68605,7 +68661,9 @@
 
             battery_eff_factor: Math.round(battEff * 100) / 100,
 
-            battery_preheated: isPreheatedWp
+            battery_preheated: isPreheatedWp,
+
+            is_forecast: wpIsForecast
 
           });
 
@@ -68633,6 +68691,14 @@
 
 
 
+        const forecastCount = outWaypoints.filter(w => w.is_forecast).length;
+
+        const reportMode = (outWaypoints.length > 0 && forecastCount === outWaypoints.length)
+          ? "forecast"
+          : (forecastCount === 0 ? "historical" : "hybrid");
+
+
+
         return {
 
           route_id: destKey,
@@ -68647,7 +68713,7 @@
 
           total_duration_hours: Math.round((elapsedMins / 60) * 10) / 10,
 
-          mode: isForecast ? "forecast" : "historical",
+          mode: reportMode,
 
           waypoints: outWaypoints,
 
@@ -68679,6 +68745,8 @@
 
       } catch (err) {
 
+        window.activeWeatherError = err?.message || String(err);
+
         console.error("Client-side Open-Meteo simulation failed:", err);
 
         return null;
@@ -68699,7 +68767,9 @@
 
       if (!report || !report.summary) {
 
-        renderManualWeatherInHUD();
+        const isOverride = !!document.getElementById('manualWeatherOverride')?.checked;
+
+        renderManualWeatherInHUD(!isOverride);
 
         return;
 
@@ -68737,17 +68807,31 @@
 
       const isForecast = report.mode === 'forecast';
 
+      const isHybrid = report.mode === 'hybrid';
+
 
 
       if (badge) {
 
-        badge.innerText = isForecast ? "Live Forecast (Hourly)" : "ERA5 Reanalysis (Archive)";
+        if (isForecast) {
 
-        badge.className = isForecast 
+          badge.innerText = "Live Forecast (Hourly)";
 
-          ? "text-[10px] font-mono px-2 py-0.5 rounded border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 font-semibold"
+          badge.className = "text-[10px] font-mono px-2 py-0.5 rounded border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 font-semibold";
 
-          : "text-[10px] font-mono px-2 py-0.5 rounded border border-indigo-500/30 bg-indigo-500/10 text-indigo-400 font-semibold";
+        } else if (isHybrid) {
+
+          badge.innerText = "Forecast + ERA5 Hybrid";
+
+          badge.className = "text-[10px] font-mono px-2 py-0.5 rounded border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 font-semibold";
+
+        } else {
+
+          badge.innerText = "ERA5 Reanalysis (Archive)";
+
+          badge.className = "text-[10px] font-mono px-2 py-0.5 rounded border border-indigo-500/30 bg-indigo-500/10 text-indigo-400 font-semibold";
+
+        }
 
       }
 
@@ -68879,7 +68963,11 @@
 
         const tStr = `${Math.round(report.summary.min_temp_f)}–${Math.round(report.summary.max_temp_f)}°F`;
 
-        const rStr = report.summary.wet_miles > 10 ? 'Wet' : 'Dry';
+        const rStr = (report.summary.snow_ice_road_pct > 0)
+
+          ? 'Snow/Ice'
+
+          : (report.summary.wet_road_pct > 0 ? 'Wet' : 'Dry');
 
         quickWeather.innerText = `${tStr} · ${rStr} Asphalt`;
 
@@ -68893,7 +68981,7 @@
 
 
 
-    function renderManualWeatherInHUD() {
+    function renderManualWeatherInHUD(isFallback = false) {
 
       const badge = document.getElementById('routeWeatherModeBadge');
 
@@ -68923,13 +69011,31 @@
 
       if (badge) {
 
-        badge.innerText = "Manual Override Mode";
+        if (isFallback) {
 
-        badge.className = "text-[10px] font-mono px-2 py-0.5 rounded border border-amber-500/30 bg-amber-500/10 text-amber-400 font-semibold";
+          badge.innerText = "Weather Fetch Failed (Fallback)";
+
+          badge.className = "text-[10px] font-mono px-2 py-0.5 rounded border border-rose-500/30 bg-rose-500/10 text-rose-400 font-semibold";
+
+        } else {
+
+          badge.innerText = "Manual Override Mode";
+
+          badge.className = "text-[10px] font-mono px-2 py-0.5 rounded border border-amber-500/30 bg-amber-500/10 text-amber-400 font-semibold";
+
+        }
 
       }
 
-      if (subtext) subtext.innerText = "Manual environmental inputs from Advanced Settings applied across whole route";
+      if (subtext) {
+
+        subtext.innerText = isFallback
+
+          ? `Smart Weather unavailable (${window.activeWeatherError || 'timeout'}) — falling back to manual inputs`
+
+          : "Manual environmental inputs from Advanced Settings applied across whole route";
+
+      }
 
 
 
@@ -84486,6 +84592,25 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
         const roadCond = document.getElementById('roadCond')?.value || "dry";
 
+        const isManualWeather = !!document.getElementById('manualWeatherOverride')?.checked;
+
+        const activeRep = (!isManualWeather && window.activeWeatherReport && window.activeWeatherReport.summary) ? window.activeWeatherReport : null;
+
+        const weatherMode = isManualWeather ? 'manual' : (activeRep ? (activeRep.mode || 'forecast') : 'fallback');
+
+        const weatherSummary = activeRep ? {
+          avg_temp_f: activeRep.summary.avg_temp_f,
+          min_temp_f: activeRep.summary.min_temp_f,
+          max_temp_f: activeRep.summary.max_temp_f,
+          wet_road_pct: activeRep.summary.wet_road_pct,
+          snow_ice_road_pct: activeRep.summary.snow_ice_road_pct,
+          max_headwind_mph: activeRep.summary.max_headwind_mph,
+          max_tailwind_mph: activeRep.summary.max_tailwind_mph,
+          waypoint_count: (activeRep.waypoints || []).length
+        } : null;
+
+        const weatherError = isManualWeather ? null : (window.activeWeatherError || null);
+
 
 
         // Extract key results
@@ -84617,6 +84742,12 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             wind_deg: windDir,
 
             road_cond: roadCond,
+
+            weather_mode: weatherMode,
+
+            weather_summary: weatherSummary,
+
+            weather_error: weatherError,
 
             has_ea_pass: hasEa,
 
@@ -84951,7 +85082,16 @@ INPUTS:
   DeCamilla Stop: ${inp.decamilla_duration} hrs
   Feeding Schedule: ${inp.feeding_interval > 0 ? `Every ${inp.feeding_interval}h (≥${inp.feeding_duration}m)` : 'Disabled'}
 
-  Environment: Payload ${inp.payload_lbs} lbs, Temp ${inp.temp_f}°F, Road ${inp.road_cond}, Wind ${inp.wind_mph} mph @ ${inp.wind_deg}°
+  Environment: ${(() => {
+    const ws = inp.weather_summary;
+    if (ws) {
+      return `Payload ${inp.payload_lbs} lbs | Smart Weather (${inp.weather_mode}): ${ws.avg_temp_f}°F avg (${ws.min_temp_f}–${ws.max_temp_f}°F), Wet ${ws.wet_road_pct}% / Snow ${ws.snow_ice_road_pct}%, Wind +${ws.max_tailwind_mph}/-${ws.max_headwind_mph} mph`;
+    }
+    if (inp.weather_mode === 'fallback') {
+      return `Payload ${inp.payload_lbs} lbs | FALLBACK (Smart Weather failed: ${inp.weather_error || 'timeout'}): Temp ${inp.temp_f}°F, Road ${inp.road_cond}, Wind ${inp.wind_mph} mph @ ${inp.wind_deg}°`;
+    }
+    return `Payload ${inp.payload_lbs} lbs, Temp ${inp.temp_f}°F, Road ${inp.road_cond}, Wind ${inp.wind_mph} mph @ ${inp.wind_deg}°`;
+  })()}
 
   Networks Enabled: ${inp.enabled_networks.join(', ')}
 

@@ -16,7 +16,7 @@ Provides high-resolution along-route weather modeling:
 
 from dataclasses import dataclass, field, asdict
 from typing import List, Dict, Any, Optional, Tuple
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from pathlib import Path
 import json
 import os
@@ -582,27 +582,34 @@ class WeatherEngine:
     ) -> List[WaypointWeather]:
         """
         Fetches hourly weather data for all waypoints via batched Open-Meteo call.
-        If departure is <= 16 days -> calls Forecast API.
-        If departure is > 16 days  -> calls Historical Archive API across past 3 years.
+        If departure is within the 16-day inclusive horizon (day -1..+15) -> calls Forecast API.
+        If departure is beyond day +15 (or older than yesterday) -> calls Historical Archive API across past 3 years.
         """
-        now = datetime.now()
-        horizon_days = (departure_dt.date() - now.date()).days
-        is_forecast_mode = horizon_days <= 16
+        today = datetime.now().date()
+        max_forecast_date = today + timedelta(days=15)
+        horizon_days = (departure_dt.date() - today).days
+        is_forecast_mode = -1 <= horizon_days <= 15
 
         lats = ",".join(f"{wp['lat']:.4f}" for wp in timeline)
         lons = ",".join(f"{wp['lon']:.4f}" for wp in timeline)
 
         if is_forecast_mode:
+            start_date = max(today - timedelta(days=1), departure_dt.date() - timedelta(days=1))
+            last_arrival_date = timeline[-1]["arrival_dt"].date() if timeline else departure_dt.date()
+            end_date = min(
+                max_forecast_date,
+                max(start_date, departure_dt.date() + timedelta(days=1), last_arrival_date)
+            )
             url = (
                 f"https://api.open-meteo.com/v1/forecast?"
                 f"latitude={lats}&longitude={lons}&"
                 f"hourly=temperature_2m,relative_humidity_2m,precipitation,rain,snowfall,"
                 f"weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,is_day&"
                 f"temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&"
-                f"past_days=1&forecast_days=16"
+                f"start_date={start_date.isoformat()}&end_date={end_date.isoformat()}&timezone=auto"
             )
             raw_series = await self._fetch_http_json(url)
-            return self._parse_forecast_response(timeline, raw_series)
+            return self._parse_forecast_response(timeline, raw_series, max_forecast_date=max_forecast_date)
         else:
             return await self._fetch_historical_reanalysis(timeline, departure_dt)
 
@@ -616,46 +623,88 @@ class WeatherEngine:
     def _parse_forecast_response(
         self,
         timeline: List[Dict[str, Any]],
-        raw_series: Any
+        raw_series: Any,
+        max_forecast_date: Optional[date] = None
     ) -> List[WaypointWeather]:
         series_list = raw_series if isinstance(raw_series, list) else [raw_series]
         result_waypoints = []
+        historical_cache: Optional[Dict[str, Any]] = None
 
         for i, wp in enumerate(timeline):
             series = series_list[i if i < len(series_list) else -1]
             hourly = series.get("hourly", {})
             times = hourly.get("time", [])
 
-            target_str = wp["arrival_dt"].strftime("%Y-%m-%dT%H:00")
-            match_idx = -1
-            if target_str in times:
-                match_idx = times.index(target_str)
+            target_dt = wp["arrival_dt"]
+            target_str = target_dt.strftime("%Y-%m-%dT%H:00")
+
+            last_forecast_dt: Optional[datetime] = None
+            if times:
+                try:
+                    last_forecast_dt = datetime.fromisoformat(times[-1])
+                except Exception:
+                    last_forecast_dt = None
+
+            past_horizon = (
+                (max_forecast_date is not None and target_dt.date() > max_forecast_date)
+                or (target_str not in times and last_forecast_dt is not None and target_dt > last_forecast_dt)
+            )
+
+            wp_is_forecast = True
+            used_historical_entry = None
+            if past_horizon:
+                if historical_cache is None:
+                    historical_cache = self._load_historical_cache()
+                ck = f"{wp['lat']:.3f},{wp['lon']:.3f}"
+                wp_mm_dd = target_dt.strftime("%m-%d")
+                used_historical_entry = historical_cache.get(ck, {}).get(wp_mm_dd)
+
+            if used_historical_entry is not None:
+                target_hour = target_dt.hour
+                temp_f = float(used_historical_entry.get("t", [55.0] * 24)[target_hour])
+                humidity = float(used_historical_entry.get("h", [50.0] * 24)[target_hour])
+                pressure = float(used_historical_entry.get("p", [1013.25] * 24)[target_hour])
+                wind_speed = float(used_historical_entry.get("w", [7.0] * 24)[target_hour])
+                wind_dir = float(used_historical_entry.get("wd", [270.0] * 24)[target_hour])
+                precip = float(used_historical_entry.get("pr", [0.0] * 24)[target_hour])
+                weather_code = int(used_historical_entry.get("c", [0] * 24)[target_hour])
+                is_day = 6 <= target_hour <= 19
+                p_past1 = 0.0
+                p_past2 = 0.0
+                wp_is_forecast = False
+                wmo_desc = f"Historical Average ({WMO_DESCRIPTIONS.get(weather_code, 'Fair')})"
             else:
-                best_diff = float("inf")
-                target_dt = wp["arrival_dt"]
-                for t_idx, t_str in enumerate(times):
-                    try:
-                        t_dt = datetime.fromisoformat(t_str)
-                        diff = abs((t_dt - target_dt).total_seconds())
-                        if diff < best_diff:
-                            best_diff = diff
-                            match_idx = t_idx
-                    except Exception:
-                        pass
-                if match_idx == -1:
-                    match_idx = len(times) - 1
+                if past_horizon:
+                    match_idx = max(0, len(times) - 1)
+                elif target_str in times:
+                    match_idx = times.index(target_str)
+                else:
+                    match_idx = -1
+                    best_diff = float("inf")
+                    for t_idx, t_str in enumerate(times):
+                        try:
+                            t_dt = datetime.fromisoformat(t_str)
+                            diff = abs((t_dt - target_dt).total_seconds())
+                            if diff < best_diff:
+                                best_diff = diff
+                                match_idx = t_idx
+                        except Exception:
+                            pass
+                    if match_idx == -1:
+                        match_idx = max(0, len(times) - 1)
 
-            temp_f = float(hourly.get("temperature_2m", [65.0])[match_idx])
-            humidity = float(hourly.get("relative_humidity_2m", [50.0])[match_idx])
-            precip = float(hourly.get("precipitation", [0.0])[match_idx])
-            weather_code = int(hourly.get("weather_code", [0])[match_idx])
-            pressure = float(hourly.get("surface_pressure", [1013.25])[match_idx])
-            wind_speed = float(hourly.get("wind_speed_10m", [5.0])[match_idx])
-            wind_dir = float(hourly.get("wind_direction_10m", [270.0])[match_idx])
-            is_day = bool(hourly.get("is_day", [1])[match_idx])
+                temp_f = float(hourly.get("temperature_2m", [65.0])[match_idx])
+                humidity = float(hourly.get("relative_humidity_2m", [50.0])[match_idx])
+                precip = float(hourly.get("precipitation", [0.0])[match_idx])
+                weather_code = int(hourly.get("weather_code", [0])[match_idx])
+                pressure = float(hourly.get("surface_pressure", [1013.25])[match_idx])
+                wind_speed = float(hourly.get("wind_speed_10m", [5.0])[match_idx])
+                wind_dir = float(hourly.get("wind_direction_10m", [270.0])[match_idx])
+                is_day = bool(hourly.get("is_day", [1])[match_idx])
 
-            p_past1 = float(hourly.get("precipitation", [0.0])[max(0, match_idx - 1)]) if match_idx > 0 else 0.0
-            p_past2 = float(hourly.get("precipitation", [0.0])[max(0, match_idx - 2)]) if match_idx > 1 else 0.0
+                p_past1 = float(hourly.get("precipitation", [0.0])[max(0, match_idx - 1)]) if match_idx > 0 else 0.0
+                p_past2 = float(hourly.get("precipitation", [0.0])[max(0, match_idx - 2)]) if match_idx > 1 else 0.0
+                wmo_desc = WMO_DESCRIPTIONS.get(weather_code, "Cloudy")
 
             road_cond, wetness_factor, crr = self.evaluate_road_moisture_and_drying(
                 current_precip_in_hr=precip,
@@ -691,8 +740,6 @@ class WeatherEngine:
                 crr=crr
             )
 
-            wmo_desc = WMO_DESCRIPTIONS.get(weather_code, "Cloudy")
-
             result_waypoints.append(WaypointWeather(
                 name=wp["name"],
                 lat=wp["lat"],
@@ -727,7 +774,7 @@ class WeatherEngine:
                 estimated_consumption_wh_per_mi=wh_mi,
                 baseline_consumption_wh_per_mi=wh_mi_base,
                 wh_per_mi_delta=round(wh_mi - wh_mi_base, 1),
-                is_forecast=True
+                is_forecast=wp_is_forecast
             ))
 
         return result_waypoints
@@ -780,84 +827,84 @@ class WeatherEngine:
         timeline: List[Dict[str, Any]],
         departure_dt: datetime
     ) -> List[WaypointWeather]:
-        mm_dd = f"{departure_dt.month:02d}-{departure_dt.day:02d}"
         cache = self._load_historical_cache()
 
-        missing_indices = []
+        missing_by_md: Dict[Tuple[int, int], List[int]] = {}
         for i, wp in enumerate(timeline):
             ck = f"{wp['lat']:.3f},{wp['lon']:.3f}"
-            if ck not in cache or mm_dd not in cache[ck]:
-                missing_indices.append(i)
+            wp_mm_dd = wp["arrival_dt"].strftime("%m-%d")
+            if ck not in cache or wp_mm_dd not in cache[ck]:
+                key_md = (wp["arrival_dt"].month, wp["arrival_dt"].day)
+                missing_by_md.setdefault(key_md, []).append(i)
 
-        if missing_indices:
+        if missing_by_md:
             target_years = [departure_dt.year - 1, departure_dt.year - 2, departure_dt.year - 3]
-            miss_wps = [timeline[i] for i in missing_indices]
-            lats = ",".join(f"{wp['lat']:.4f}" for wp in miss_wps)
-            lons = ",".join(f"{wp['lon']:.4f}" for wp in miss_wps)
+            for (month, day), missing_indices in missing_by_md.items():
+                wp_mm_dd = f"{month:02d}-{day:02d}"
+                miss_wps = [timeline[i] for i in missing_indices]
+                lats = ",".join(f"{wp['lat']:.4f}" for wp in miss_wps)
+                lons = ",".join(f"{wp['lon']:.4f}" for wp in miss_wps)
 
-            year_data: List[List[Dict[str, Any]]] = []
-            for yr in target_years:
-                month = departure_dt.month
-                day = departure_dt.day
-                if month == 2 and day == 29 and yr % 4 != 0:
-                    day = 28
+                year_data: List[List[Dict[str, Any]]] = []
+                for yr in target_years:
+                    adj_day = 28 if (month == 2 and day == 29 and yr % 4 != 0) else day
+                    date_str = f"{yr}-{month:02d}-{adj_day:02d}"
+                    url = (
+                        f"https://archive-api.open-meteo.com/v1/archive?"
+                        f"latitude={lats}&longitude={lons}&"
+                        f"start_date={date_str}&end_date={date_str}&"
+                        f"hourly=temperature_2m,relative_humidity_2m,precipitation,weather_code,"
+                        f"wind_speed_10m,wind_direction_10m,surface_pressure&"
+                        f"temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto"
+                    )
+                    try:
+                        resp = await self._fetch_http_json(url)
+                        series_list = resp if isinstance(resp, list) else [resp]
+                        year_data.append(series_list)
+                    except Exception:
+                        pass
 
-                date_str = f"{yr}-{month:02d}-{day:02d}"
-                url = (
-                    f"https://archive-api.open-meteo.com/v1/archive?"
-                    f"latitude={lats}&longitude={lons}&"
-                    f"start_date={date_str}&end_date={date_str}&"
-                    f"hourly=temperature_2m,relative_humidity_2m,precipitation,weather_code,"
-                    f"wind_speed_10m,wind_direction_10m,surface_pressure&"
-                    f"temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch"
-                )
-                try:
-                    resp = await self._fetch_http_json(url)
-                    series_list = resp if isinstance(resp, list) else [resp]
-                    year_data.append(series_list)
-                except Exception:
-                    pass
+                for m_pos, orig_idx in enumerate(missing_indices):
+                    wp = timeline[orig_idx]
+                    ck = f"{wp['lat']:.3f},{wp['lon']:.3f}"
+                    t_arr, h_arr, p_arr, w_arr, wd_arr, pr_arr, c_arr = [], [], [], [], [], [], []
+                    for hr in range(24):
+                        temps, hums, pressures, winds, wind_dirs, precips, codes = [], [], [], [], [], [], []
+                        for yr_series in year_data:
+                            if m_pos < len(yr_series):
+                                hourly = yr_series[m_pos].get("hourly", {})
+                                if "temperature_2m" in hourly and hr < len(hourly["temperature_2m"]):
+                                    temps.append(float(hourly["temperature_2m"][hr]))
+                                    hums.append(float(hourly.get("relative_humidity_2m", [50.0])[hr]))
+                                    pressures.append(float(hourly.get("surface_pressure", [1013.25])[hr]))
+                                    winds.append(float(hourly.get("wind_speed_10m", [5.0])[hr]))
+                                    wind_dirs.append(float(hourly.get("wind_direction_10m", [270.0])[hr]))
+                                    precips.append(float(hourly.get("precipitation", [0.0])[hr]))
+                                    codes.append(int(hourly.get("weather_code", [0])[hr]))
+                        t_arr.append(round(sum(temps) / len(temps), 1) if temps else 55.0)
+                        h_arr.append(round(sum(hums) / len(hums), 1) if hums else 50.0)
+                        p_arr.append(round(sum(pressures) / len(pressures), 1) if pressures else 1013.25)
+                        w_arr.append(round(sum(winds) / len(winds), 1) if winds else 7.0)
+                        if wind_dirs:
+                            u_sum = sum(-math.sin(math.radians(d)) for d in wind_dirs)
+                            v_sum = sum(-math.cos(math.radians(d)) for d in wind_dirs)
+                            wd_arr.append(round((math.degrees(math.atan2(-u_sum, -v_sum)) + 360) % 360, 1))
+                        else:
+                            wd_arr.append(270.0)
+                        pr_arr.append(round(sum(precips) / len(precips), 3) if precips else 0.0)
+                        c_arr.append(codes[0] if codes else 0)
 
-            for m_pos, orig_idx in enumerate(missing_indices):
-                wp = timeline[orig_idx]
-                ck = f"{wp['lat']:.3f},{wp['lon']:.3f}"
-                t_arr, h_arr, p_arr, w_arr, wd_arr, pr_arr, c_arr = [], [], [], [], [], [], []
-                for hr in range(24):
-                    temps, hums, pressures, winds, wind_dirs, precips, codes = [], [], [], [], [], [], []
-                    for yr_series in year_data:
-                        if m_pos < len(yr_series):
-                            hourly = yr_series[m_pos].get("hourly", {})
-                            if "temperature_2m" in hourly and hr < len(hourly["temperature_2m"]):
-                                temps.append(float(hourly["temperature_2m"][hr]))
-                                hums.append(float(hourly.get("relative_humidity_2m", [50.0])[hr]))
-                                pressures.append(float(hourly.get("surface_pressure", [1013.25])[hr]))
-                                winds.append(float(hourly.get("wind_speed_10m", [5.0])[hr]))
-                                wind_dirs.append(float(hourly.get("wind_direction_10m", [270.0])[hr]))
-                                precips.append(float(hourly.get("precipitation", [0.0])[hr]))
-                                codes.append(int(hourly.get("weather_code", [0])[hr]))
-                    t_arr.append(round(sum(temps) / len(temps), 1) if temps else 55.0)
-                    h_arr.append(round(sum(hums) / len(hums), 1) if hums else 50.0)
-                    p_arr.append(round(sum(pressures) / len(pressures), 1) if pressures else 1013.25)
-                    w_arr.append(round(sum(winds) / len(winds), 1) if winds else 7.0)
-                    if wind_dirs:
-                        u_sum = sum(-math.sin(math.radians(d)) for d in wind_dirs)
-                        v_sum = sum(-math.cos(math.radians(d)) for d in wind_dirs)
-                        wd_arr.append(round((math.degrees(math.atan2(-u_sum, -v_sum)) + 360) % 360, 1))
-                    else:
-                        wd_arr.append(270.0)
-                    pr_arr.append(round(sum(precips) / len(precips), 3) if precips else 0.0)
-                    c_arr.append(codes[0] if codes else 0)
-
-                entry = {"t": t_arr, "h": h_arr, "p": p_arr, "w": w_arr, "wd": wd_arr, "pr": pr_arr, "c": c_arr}
-                cache.setdefault(ck, {})[mm_dd] = entry
-                if len(year_data) == len(target_years):
-                    self._save_historical_cache_entry(ck, mm_dd, entry)
+                    entry = {"t": t_arr, "h": h_arr, "p": p_arr, "w": w_arr, "wd": wd_arr, "pr": pr_arr, "c": c_arr}
+                    cache.setdefault(ck, {})[wp_mm_dd] = entry
+                    if len(year_data) == len(target_years):
+                        self._save_historical_cache_entry(ck, wp_mm_dd, entry)
 
         result_waypoints = []
         for i, wp in enumerate(timeline):
             target_hour = wp["arrival_dt"].hour
             ck = f"{wp['lat']:.3f},{wp['lon']:.3f}"
-            entry = cache.get(ck, {}).get(mm_dd, {})
+            wp_mm_dd = wp["arrival_dt"].strftime("%m-%d")
+            entry = cache.get(ck, {}).get(wp_mm_dd, {})
             temp_f = entry.get("t", [55.0] * 24)[target_hour]
             humidity = entry.get("h", [50.0] * 24)[target_hour]
             pressure = entry.get("p", [1013.25] * 24)[target_hour]
@@ -1020,8 +1067,13 @@ class WeatherEngine:
             for w in waypoints_weather
         )
 
-        now = datetime.now()
-        mode_str = "forecast" if (departure_dt.date() - now.date()).days <= 16 else "historical"
+        forecast_count = sum(1 for w in waypoints_weather if w.is_forecast)
+        if waypoints_weather and forecast_count == len(waypoints_weather):
+            mode_str = "forecast"
+        elif forecast_count == 0:
+            mode_str = "historical"
+        else:
+            mode_str = "hybrid"
 
         summary = {
             "min_temp_f": min_temp,
