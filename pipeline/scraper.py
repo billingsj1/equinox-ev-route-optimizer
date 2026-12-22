@@ -39,6 +39,16 @@ DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data")
 PRICES_JSON = os.path.join(DATA_DIR, "prices.json")
 SCRAPED_PRICES_JSON = os.path.join(DATA_DIR, "scraped_prices.json")
 PRICES_DB = os.path.join(DATA_DIR, "prices.db")
+ACTIVE_STATIONS_CACHE_JSON = os.path.join(DATA_DIR, "active_stations_cache.json")
+
+CLOUD_SYNC_GIST_OWNER = "billingsj1"
+CLOUD_SYNC_GIST_ID = "ee121bf91df4a6f0dbc91627efaa9389"
+ACTIVE_CACHE_ALLOWED_KEYS = frozenset({
+    "id", "name", "network", "lat", "lon", "city", "state", "kw",
+    "off", "on", "mem_off", "mem_on", "gm", "gm_pct", "ea_pass",
+    "price_verified", "plug", "ocm_id", "dcfc_id", "tesla_slug",
+    "stalls", "tou_rates", "manually_verified", "raw_outlier_price",
+})
 
 _DB_COMMIT_LOCK = asyncio.Lock()
 _FALLBACK_PATHS: Dict[str, str] = {}
@@ -154,6 +164,140 @@ def _merge_tesla_records(
     return merged
 
 
+class GistCloudSync:
+    """Pushes updated JSON data files to the single unlisted GitHub Gist via `gh` CLI."""
+
+    def __init__(
+        self,
+        gist_id: Optional[str] = None,
+        files_map: Optional[Dict[str, str]] = None,
+    ):
+        self.gist_id = (
+            gist_id
+            if gist_id is not None
+            else os.environ.get("CLOUD_SYNC_GIST_ID", CLOUD_SYNC_GIST_ID)
+        ).strip()
+        self.files_map: Dict[str, str] = (
+            dict(files_map)
+            if files_map is not None
+            else {
+                "scraped_prices.json": SCRAPED_PRICES_JSON,
+                "prices.json": PRICES_JSON,
+                "active_stations_cache.json": ACTIVE_STATIONS_CACHE_JSON,
+            }
+        )
+        self._lock = asyncio.Lock()
+        self._status: Dict[str, Any] = {
+            "syncing": False,
+            "last_synced": None,
+            "last_error": None,
+            "files_synced": [],
+            "gist_id": self.gist_id,
+        }
+
+    def get_status(self) -> Dict[str, Any]:
+        snap = dict(self._status)
+        snap["files_synced"] = list(self._status.get("files_synced") or [])
+        return snap
+
+    async def sync_files(self, filenames: Optional[List[str]] = None) -> Dict[str, Any]:
+        if is_serverless_runtime() or not self.gist_id:
+            return self.get_status()
+
+        requested = list(filenames) if filenames is not None else list(self.files_map.keys())
+        targets: List[Tuple[str, str]] = []
+        for fname in requested:
+            local_path = self.files_map.get(fname)
+            if local_path:
+                resolved = _resolve_json_path(local_path)
+                if os.path.exists(resolved):
+                    targets.append((fname, resolved))
+
+        if not targets:
+            return self.get_status()
+
+        async with self._lock:
+            self._status["syncing"] = True
+            self._status["last_error"] = None
+            synced: List[str] = []
+            errors: List[str] = []
+            try:
+                for fname, local_path in targets:
+                    proc = None
+                    try:
+                        proc = await asyncio.create_subprocess_exec(
+                            "gh", "gist", "edit", self.gist_id,
+                            "--filename", fname, local_path,
+                            stdout=asyncio.subprocess.PIPE,
+                            stderr=asyncio.subprocess.PIPE,
+                        )
+                        _, stderr_bytes = await asyncio.wait_for(proc.communicate(), timeout=45.0)
+                        if proc.returncode == 0:
+                            synced.append(fname)
+                        else:
+                            err_text = (stderr_bytes or b"").decode("utf-8", errors="replace").strip()
+                            msg = f"{fname}: gh exited {proc.returncode}" + (f" ({err_text})" if err_text else "")
+                            logger.warning(f"Gist sync failed for {msg}")
+                            errors.append(msg)
+                    except asyncio.CancelledError:
+                        if proc is not None and proc.returncode is None:
+                            try:
+                                proc.terminate()
+                                await asyncio.wait_for(proc.wait(), timeout=5.0)
+                            except (ProcessLookupError, asyncio.TimeoutError):
+                                try:
+                                    proc.kill()
+                                    await proc.wait()
+                                except ProcessLookupError:
+                                    pass
+                        raise
+                    except FileNotFoundError:
+                        msg = "gh CLI not found on PATH"
+                        logger.warning(f"Gist sync skipped: {msg}")
+                        errors.append(msg)
+                        break
+                    except asyncio.TimeoutError:
+                        if proc is not None and proc.returncode is None:
+                            try:
+                                proc.terminate()
+                                await asyncio.wait_for(proc.wait(), timeout=5.0)
+                            except (ProcessLookupError, asyncio.TimeoutError):
+                                try:
+                                    proc.kill()
+                                    await proc.wait()
+                                except ProcessLookupError:
+                                    pass
+                        msg = f"{fname}: gh gist edit timed out"
+                        logger.warning(f"Gist sync failed: {msg}")
+                        errors.append(msg)
+                    except Exception as exc:
+                        msg = f"{fname}: {exc}"
+                        logger.warning(f"Gist sync failed for {msg}")
+                        errors.append(msg)
+
+                if errors:
+                    self._status["last_error"] = "; ".join(errors)
+                    if synced:
+                        self._status["files_synced"] = synced
+                else:
+                    self._status["last_synced"] = datetime.now(timezone.utc).isoformat()
+                    self._status["files_synced"] = synced
+                    self._status["last_error"] = None
+            finally:
+                self._status["syncing"] = False
+
+            return self.get_status()
+
+    def schedule_sync(self, filenames: Optional[List[str]] = None) -> None:
+        if is_serverless_runtime() or not self.gist_id:
+            return
+        try:
+            loop = asyncio.get_running_loop()
+            loop.create_task(self.sync_files(filenames))
+        except RuntimeError:
+            pass
+
+
 class TeslaBackgroundRefreshManager:
     """Manages a single background asyncio.Task for Waves 2+ of Tesla price refreshes."""
 
@@ -195,6 +339,7 @@ class TeslaBackgroundRefreshManager:
         total_waves: int,
         on_wave_saved: Optional[Callable[[], None]] = None,
         cooldown_seconds: float = 70.0,
+        on_all_waves_done: Optional[Callable[[], Any]] = None,
     ) -> None:
         self._status = {
             "active": True,
@@ -209,6 +354,7 @@ class TeslaBackgroundRefreshManager:
         }
 
         async def _runner() -> None:
+            any_saved = False
             try:
                 for offset, wave in enumerate(remaining_waves, start=2):
                     self._status["current_wave"] = offset
@@ -223,15 +369,17 @@ class TeslaBackgroundRefreshManager:
                         wave, existing_records=pipeline.load_scraped_database().get("tesla", [])
                     )
                     wave_records = wave_res.get("records") or []
-                    if wave_records:
+                    wave_scraped = int(wave_res.get("scraped_count") or 0)
+                    if wave_records and wave_scraped > 0:
                         await pipeline._commit_tesla_records(wave_records)
+                        any_saved = True
                         if on_wave_saved:
                             try:
                                 on_wave_saved()
                             except Exception as cb_err:
                                 logger.warning(f"on_wave_saved callback error: {cb_err}")
 
-                    self._status["scraped_so_far"] += int(wave_res.get("scraped_count") or 0)
+                    self._status["scraped_so_far"] += wave_scraped
                     self._status["last_updated"] = datetime.now(timezone.utc).isoformat()
 
                     if wave_res.get("rate_limited"):
@@ -248,6 +396,13 @@ class TeslaBackgroundRefreshManager:
             except Exception as e:
                 logger.warning(f"Background Tesla refresh encountered error: {e}")
             finally:
+                if any_saved and on_all_waves_done:
+                    try:
+                        res = on_all_waves_done()
+                        if asyncio.iscoroutine(res):
+                            await res
+                    except Exception as cb_err:
+                        logger.warning(f"on_all_waves_done callback error: {cb_err}")
                 self._status["active"] = False
                 self._status["last_updated"] = datetime.now(timezone.utc).isoformat()
 
@@ -1047,9 +1202,10 @@ class PricingScraperPipeline:
                     break
             wave_res = await self.tesla_adapter.scrape_tesla_wave(chunk, existing_records=existing_tesla)
             wave_records = wave_res.get("records") or []
-            total_scraped += int(wave_res.get("scraped_count") or 0)
+            wave_scraped = int(wave_res.get("scraped_count") or 0)
+            total_scraped += wave_scraped
             error_msg = wave_res.get("error") or error_msg
-            if wave_records:
+            if wave_records and wave_scraped > 0:
                 all_records.extend(wave_records)
                 await self._commit_tesla_records(wave_records)
             if wave_res.get("rate_limited"):
@@ -1137,7 +1293,7 @@ class PricingScraperPipeline:
                 wave1_scraped = int(wave_res.get("scraped_count") or 0)
                 rate_limited = bool(wave_res.get("rate_limited"))
                 error_msg = wave_res.get("error")
-                if wave_records:
+                if wave_records and wave1_scraped > 0:
                     async with _DB_COMMIT_LOCK:
                         latest_db = self.load_scraped_database()
                         latest_db["dcfc"] = scraped_db.get("dcfc", latest_db.get("dcfc", []))
@@ -1213,7 +1369,8 @@ class PricingScraperPipeline:
                         await asyncio.sleep(70.0)
                     wave_res = await self.tesla_adapter.scrape_tesla_wave(wave, existing_records=existing_tesla)
                     wave_records = wave_res.get("records") or []
-                    if wave_records:
+                    wave_scraped = int(wave_res.get("scraped_count") or 0)
+                    if wave_records and wave_scraped > 0:
                         existing_tesla = _merge_tesla_records(existing_tesla, wave_records)
                         scraped_db["tesla"] = existing_tesla
                         self._save_scraped_database(scraped_db)
@@ -1316,7 +1473,7 @@ class PricingScraperPipeline:
         rate_limited = bool(wave_res.get("rate_limited"))
         error_msg = wave_res.get("error")
 
-        if wave_records:
+        if wave_records and wave1_scraped > 0:
             final_list = await self._commit_tesla_records(wave_records)
         else:
             final_list = list(self.load_existing_stations().values())
@@ -1618,11 +1775,226 @@ class PricingScraperPipeline:
                 st["membership_rate"]["on_peak"] = round(new_price * 0.90, 2)
 
             final_list = list(existing.values())
-            with open(PRICES_JSON, "w", encoding="utf-8") as f:
-                json.dump(final_list, f, indent=2)
-            self._save_to_sqlite(final_list)
+            _safe_write_json(PRICES_JSON, final_list)
+            pub_data_dir = os.path.join(os.path.dirname(DATA_DIR), "public", "data")
+            if os.path.exists(pub_data_dir):
+                _safe_write_json(os.path.join(pub_data_dir, "prices.json"), final_list)
+            try:
+                self._save_to_sqlite(final_list)
+                if os.path.exists(pub_data_dir) and os.path.exists(PRICES_DB):
+                    shutil.copy2(PRICES_DB, os.path.join(pub_data_dir, "prices.db"))
+            except (sqlite3.OperationalError, OSError) as e:
+                logger.warning(f"Skipping SQLite update/mirror (read-only or unavailable): {e}")
             return st
         return dcfc_result
+
+    def save_active_stations_cache(
+        self,
+        incoming_stations: List[Dict[str, Any]],
+        active_cache_path: Optional[str] = None,
+        public_data_dir: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Safely merges browser-discovered stations into active_stations_cache.json with:
+          1. Field whitelist (strips transient UI/routing/map keys).
+          2. Safety floor (rejects < 50 stations or < 80% of existing count).
+          3. Merge-by-ID preserving existing fields not supplied by incoming payload.
+          4. Mirror parity to public/data/active_stations_cache.json.
+          5. Upsert of brand-new >=100 kW station IDs into prices.json + prices.db (and mirrors).
+        """
+        if not isinstance(incoming_stations, list) or len(incoming_stations) == 0:
+            raise ValueError("Incoming stations payload must be a non-empty list.")
+
+        cache_path = active_cache_path or ACTIVE_STATIONS_CACHE_JSON
+        pub_dir = (
+            public_data_dir
+            if public_data_dir is not None
+            else os.path.join(os.path.dirname(DATA_DIR), "public", "data")
+        )
+
+        existing_list: List[Dict[str, Any]] = []
+        resolved_cache = _resolve_json_path(cache_path)
+        if os.path.exists(resolved_cache):
+            with open(resolved_cache, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+                if isinstance(loaded, list):
+                    existing_list = loaded
+
+        min_floor = 50
+        if existing_list:
+            min_floor = max(min_floor, math.ceil(len(existing_list) * 0.80))
+
+        if len(incoming_stations) < min_floor:
+            raise ValueError(
+                f"Rejected active stations cache payload: {len(incoming_stations)} stations is below safety floor ({min_floor})."
+            )
+
+        sanitized: List[Dict[str, Any]] = []
+        for raw in incoming_stations:
+            if not isinstance(raw, dict):
+                continue
+            sid = str(raw.get("id") or "").strip()
+            lat = raw.get("lat")
+            lon = raw.get("lon")
+            if not sid:
+                continue
+            try:
+                lat_f = float(lat)
+                lon_f = float(lon)
+                if not (math.isfinite(lat_f) and math.isfinite(lon_f)):
+                    continue
+            except (TypeError, ValueError):
+                continue
+
+            clean = {k: v for k, v in raw.items() if k in ACTIVE_CACHE_ALLOWED_KEYS}
+            clean["id"] = sid
+            clean["lat"] = lat_f
+            clean["lon"] = lon_f
+            sanitized.append(clean)
+
+        if len(sanitized) < min_floor:
+            raise ValueError(
+                f"Rejected active stations cache payload: only {len(sanitized)} valid stations after sanitization (safety floor: {min_floor})."
+            )
+
+        merged: List[Dict[str, Any]] = []
+        index_by_id: Dict[str, int] = {}
+        for ex in existing_list:
+            if not isinstance(ex, dict):
+                continue
+            copy_ex = dict(ex)
+            ex_id = str(copy_ex.get("id") or "").strip()
+            if ex_id:
+                index_by_id[ex_id] = len(merged)
+            merged.append(copy_ex)
+
+        added = 0
+        for st in sanitized:
+            sid = st["id"]
+            if sid in index_by_id:
+                idx = index_by_id[sid]
+                updated = dict(merged[idx])
+                updated.update(st)
+                merged[idx] = updated
+            else:
+                index_by_id[sid] = len(merged)
+                merged.append(st)
+                added += 1
+
+        _safe_write_json(cache_path, merged)
+        if pub_dir and os.path.exists(pub_dir):
+            _safe_write_json(os.path.join(pub_dir, "active_stations_cache.json"), merged)
+
+        # Backend parity: upsert brand-new >=100 kW station IDs into prices.json + prices.db
+        existing_prices = self.load_existing_stations()
+        prices_upserted = 0
+        for st in merged:
+            sid = str(st.get("id") or "").strip()
+            if not sid or sid in existing_prices:
+                continue
+            try:
+                kw = float(st.get("kw") or 0.0)
+            except (TypeError, ValueError):
+                kw = 0.0
+            if kw < 100.0:
+                continue
+
+            network = str(st.get("network") or "Other")
+            off_val = st.get("off")
+            on_val = st.get("on")
+            if off_val is None and on_val is None:
+                continue
+            try:
+                off_f = float(off_val) if off_val is not None else float(on_val)
+                on_f = float(on_val) if on_val is not None else off_f
+            except (TypeError, ValueError):
+                continue
+            if off_f <= 0.0 and on_f <= 0.0:
+                continue
+            if off_f <= 0.0:
+                off_f = on_f
+            if on_f <= 0.0:
+                on_f = off_f
+
+            if network == "Tesla CCS1":
+                connectors = ["NACS", "MagicDock"]
+            elif network == "Tesla NACS":
+                connectors = ["NACS"]
+            elif network in ("IONNA", "Mercedes-Benz"):
+                connectors = ["CCS1", "NACS"]
+            else:
+                connectors = ["CCS1"]
+
+            gm_ok = bool(st.get("gm", False))
+            try:
+                gm_pct = float(st.get("gm_pct", 0.0) or 0.0)
+            except (TypeError, ValueError):
+                gm_pct = 0.0
+            ea_pass = bool(st.get("ea_pass", False))
+
+            mem_off = st.get("mem_off")
+            mem_on = st.get("mem_on")
+            if mem_off is None:
+                if ea_pass and off_f > 0:
+                    mem_off = round(off_f * 0.75, 2)
+                elif gm_ok and off_f > 0:
+                    mem_off = round(off_f * (1.0 - (gm_pct or 0.10)), 2)
+                else:
+                    mem_off = off_f
+            if mem_on is None:
+                if ea_pass and on_f > 0:
+                    mem_on = round(on_f * 0.75, 2)
+                elif gm_ok and on_f > 0:
+                    mem_on = round(on_f * (1.0 - (gm_pct or 0.10)), 2)
+                else:
+                    mem_on = on_f
+
+            existing_prices[sid] = {
+                "id": sid,
+                "name": str(st.get("name") or sid),
+                "network": network,
+                "city": str(st.get("city") or ""),
+                "state": str(st.get("state") or ""),
+                "latitude": float(st["lat"]),
+                "longitude": float(st["lon"]),
+                "power_kw": kw,
+                "connectors": connectors,
+                "rate_regular": {
+                    "off_peak": off_f,
+                    "on_peak": on_f,
+                },
+                "gm_discount_eligible": gm_ok,
+                "gm_discount_pct": gm_pct,
+                "ea_pass_eligible": ea_pass,
+                "membership_rate": {
+                    "off_peak": float(mem_off),
+                    "on_peak": float(mem_on),
+                },
+                "session_fee": 0.0,
+                "plugshare_url": str(st.get("plug") or ""),
+                "price_verified": bool(st.get("price_verified", False)),
+            }
+            prices_upserted += 1
+
+        prices_written_path = PRICES_JSON
+        if prices_upserted > 0:
+            final_list = list(existing_prices.values())
+            prices_written_path = _safe_write_json(PRICES_JSON, final_list)
+            if pub_dir and os.path.exists(pub_dir):
+                _safe_write_json(os.path.join(pub_dir, "prices.json"), final_list)
+            try:
+                self._save_to_sqlite(final_list)
+                if pub_dir and os.path.exists(pub_dir) and os.path.exists(PRICES_DB):
+                    shutil.copy2(PRICES_DB, os.path.join(pub_dir, "prices.db"))
+            except (sqlite3.OperationalError, OSError) as exc:
+                logger.warning(f"Skipping SQLite update/mirror (read-only or unavailable): {exc}")
+
+        return {
+            "count": len(merged),
+            "added": added,
+            "prices_upserted": prices_upserted,
+            "prices_path": prices_written_path,
+        }
 
 
 if __name__ == "__main__":

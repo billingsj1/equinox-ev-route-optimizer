@@ -1366,6 +1366,8 @@
 
 <div id="scraperStatusBox" class="hidden text-xs rounded-lg p-2.5 bg-slate-950 border border-slate-800 space-y-2"></div>
 
+<div id="cloudSyncStatusRow" class="hidden flex items-center justify-between gap-2 text-[11px] px-2 py-1 rounded-md bg-slate-950/80 border border-slate-800 text-slate-400"></div>
+
           </div>
 
 
@@ -80400,48 +80402,119 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
 
+    const CLOUD_SYNC_GIST_OWNER = 'billingsj1';
+    const CLOUD_SYNC_GIST_ID = 'ee121bf91df4a6f0dbc91627efaa9389';
+
+    function isLocalRuntimeHost() {
+      try {
+        if (window.location.protocol === 'file:') return true;
+        const h = (window.location.hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
+        return !h || h === 'localhost' || h === '127.0.0.1' || h === '::1';
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function _getCloudSyncCandidateUrls(filename, ts) {
+      const localUrl = `data/${filename}?t=${ts}`;
+      const gistUrl = `https://gist.githubusercontent.com/${CLOUD_SYNC_GIST_OWNER}/${CLOUD_SYNC_GIST_ID}/raw/${filename}?t=${ts}`;
+      const ghUrl = `https://raw.githubusercontent.com/billingsj1/equinox-ev-route-optimizer/main/data/${filename}?t=${ts}`;
+      return isLocalRuntimeHost() ? [localUrl, gistUrl, ghUrl] : [gistUrl, localUrl, ghUrl];
+    }
+
+    function renderCloudSyncStatus(st) {
+      const row = document.getElementById('cloudSyncStatusRow');
+      if (!row) return;
+      if (!isLocalRuntimeHost() || window.location.protocol === 'file:' || !st || st.serverless) {
+        row.classList.add('hidden');
+        return;
+      }
+      row.classList.remove('hidden');
+      if (st.syncing) {
+        row.innerHTML = `<span class="flex items-center gap-1.5 text-amber-400"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>Syncing to cloud...</span>`;
+        return;
+      }
+      if (st.last_error) {
+        const shortErr = String(st.last_error).slice(0, 80);
+        row.innerHTML = `<span class="flex items-center gap-1.5 text-rose-400 truncate" title="${shortErr.replace(/"/g, '&quot;')}"><span class="w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0"></span>Sync failed</span><button type="button" onclick="triggerCloudSync()" class="text-rose-300 hover:text-white underline cursor-pointer shrink-0">Retry</button>`;
+        return;
+      }
+      if (st.last_synced) {
+        let timeStr = '';
+        try {
+          const dt = new Date(st.last_synced);
+          timeStr = dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        } catch (_) {}
+        row.innerHTML = `<span class="flex items-center gap-1.5 text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Synced to cloud${timeStr ? ` at ${timeStr}` : ''}</span><button type="button" onclick="triggerCloudSync()" class="text-slate-400 hover:text-slate-200 cursor-pointer shrink-0" title="Re-sync data files to GitHub Gist">Sync</button>`;
+        return;
+      }
+      row.innerHTML = `<span class="flex items-center gap-1.5 text-slate-400"><span class="w-1.5 h-1.5 rounded-full bg-slate-600"></span>Cloud sync ready</span><button type="button" onclick="triggerCloudSync()" class="text-slate-300 hover:text-white cursor-pointer shrink-0" title="Push local JSON files to GitHub Gist">Sync now</button>`;
+    }
+
+    let _cloudSyncPollTimer = null;
+
+    function _scheduleCloudSyncPoll(delayMs = 2000) {
+      if (_cloudSyncPollTimer) clearTimeout(_cloudSyncPollTimer);
+      _cloudSyncPollTimer = setTimeout(() => {
+        _cloudSyncPollTimer = null;
+        refreshCloudSyncStatus();
+      }, delayMs);
+    }
+
+    async function refreshCloudSyncStatus() {
+      if (!isLocalRuntimeHost() || window.location.protocol === 'file:') return;
+      try {
+        const resp = await fetch('/api/stations/sync-status', { signal: AbortSignal.timeout(5000) });
+        if (!resp.ok) return;
+        const st = await resp.json();
+        renderCloudSyncStatus(st);
+        if (st && st.syncing) {
+          _scheduleCloudSyncPoll(2000);
+        } else if (_cloudSyncPollTimer) {
+          clearTimeout(_cloudSyncPollTimer);
+          _cloudSyncPollTimer = null;
+        }
+      } catch (_) {}
+    }
+
+    async function triggerCloudSync(files) {
+      if (!isLocalRuntimeHost() || window.location.protocol === 'file:') return;
+      renderCloudSyncStatus({ syncing: true });
+      try {
+        const payload = (Array.isArray(files) && files.length > 0) ? { files } : {};
+        const resp = await fetch('/api/stations/sync-cloud', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(90000),
+        });
+        if (resp.status === 501) {
+          renderCloudSyncStatus({ serverless: true });
+          return;
+        }
+        const st = await resp.json().catch(() => ({}));
+        renderCloudSyncStatus(st);
+      } catch (err) {
+        renderCloudSyncStatus({ last_error: (err && err.message) || 'Network error' });
+      }
+    }
+
     async function loadScrapedDatabase() {
 
       if (SCRAPED_DATABASE) return SCRAPED_DATABASE;
 
       const ts = Date.now();
-
-      try {
-
-        const resp = await fetch(`data/scraped_prices.json?t=${ts}`);
-
-        if (resp.ok) {
-
-          SCRAPED_DATABASE = await resp.json();
-
-          return SCRAPED_DATABASE;
-
+      const urls = _getCloudSyncCandidateUrls('scraped_prices.json', ts);
+      for (const url of urls) {
+        try {
+          const resp = await fetch(url);
+          if (resp.ok) {
+            SCRAPED_DATABASE = await resp.json();
+            return SCRAPED_DATABASE;
+          }
+        } catch (e) {
+          console.warn(`Could not load ${url}:`, e);
         }
-
-      } catch (e) {
-
-        console.warn("Could not load local data/scraped_prices.json, trying GitHub raw:", e);
-
-      }
-
-      try {
-
-        const rawUrl = `https://raw.githubusercontent.com/billingsj1/equinox-ev-route-optimizer/main/data/scraped_prices.json?t=${ts}`;
-
-        const resp2 = await fetch(rawUrl);
-
-        if (resp2.ok) {
-
-          SCRAPED_DATABASE = await resp2.json();
-
-          return SCRAPED_DATABASE;
-
-        }
-
-      } catch (e2) {
-
-        console.warn("Could not load scraped database from GitHub:", e2);
-
       }
 
       return null;
@@ -80455,30 +80528,20 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
     async function loadActiveStationsCache() {
       if (ACTIVE_STATIONS_CACHE) return ACTIVE_STATIONS_CACHE;
       const ts = Date.now();
-      try {
-        const resp = await fetch(`data/active_stations_cache.json?t=${ts}`);
-        if (resp.ok) {
-          const data = await resp.json();
-          if (Array.isArray(data) && data.length > 0) {
-            ACTIVE_STATIONS_CACHE = data;
-            return ACTIVE_STATIONS_CACHE;
+      const urls = _getCloudSyncCandidateUrls('active_stations_cache.json', ts);
+      for (const url of urls) {
+        try {
+          const resp = await fetch(url);
+          if (resp.ok) {
+            const data = await resp.json();
+            if (Array.isArray(data) && data.length > 0) {
+              ACTIVE_STATIONS_CACHE = data;
+              return ACTIVE_STATIONS_CACHE;
+            }
           }
+        } catch (e) {
+          console.warn(`Could not load ${url}:`, e);
         }
-      } catch (e) {
-        console.warn("Could not load local data/active_stations_cache.json, trying GitHub raw:", e);
-      }
-      try {
-        const rawUrl = `https://raw.githubusercontent.com/billingsj1/equinox-ev-route-optimizer/main/data/active_stations_cache.json?t=${ts}`;
-        const resp2 = await fetch(rawUrl);
-        if (resp2.ok) {
-          const data2 = await resp2.json();
-          if (Array.isArray(data2) && data2.length > 0) {
-            ACTIVE_STATIONS_CACHE = data2;
-            return ACTIVE_STATIONS_CACHE;
-          }
-        }
-      } catch (e2) {
-        console.warn("Could not load active_stations_cache.json from GitHub:", e2);
       }
       return null;
     }
@@ -82354,6 +82417,19 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
         saveStationsToStorage();
 
+        // Persist updated station catalog to local disk + cloud Gist when running locally
+        try {
+          const cacheSaveResp = await fetch('/api/stations/save-active-cache', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ stations: ALL_STATIONS }),
+            signal: AbortSignal.timeout(15000),
+          });
+          if (cacheSaveResp.ok) {
+            setTimeout(refreshCloudSyncStatus, 1500);
+          }
+        } catch (_) {}
+
         renderNetworkFilters();
 
         updateStationManagerBadge();
@@ -82419,6 +82495,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           console.warn("Error recomputing route:", cErr);
 
         }
+
+        setTimeout(refreshCloudSyncStatus, 1500);
 
 
 
@@ -83264,6 +83342,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
         }
 
+        setTimeout(refreshCloudSyncStatus, 1500);
+
 
 
       } catch (err) {
@@ -83422,6 +83502,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         try {
           if (activeRoutesData && activeRoutesData.length > 0) await recomputeCurrentRoute();
         } catch (cErr) { console.warn(cErr); }
+        setTimeout(refreshCloudSyncStatus, 1500);
       } finally {
         if (btn) {
           btn.disabled = false;
@@ -83457,6 +83538,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
       isTou: false,
       touRows: [],
       saving: false,
+      dirty: false,
+      closeRequestedWhileSaving: false,
     };
 
     function _manualTeslaKeydownHandler(e) {
@@ -83503,6 +83586,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         _manualTeslaState.tierCounts = data.tier_counts || {};
         _manualTeslaState.templates = (data.tou_templates && data.tou_templates.by_state) ? data.tou_templates : _MANUAL_TESLA_DEFAULT_TEMPLATES;
         _manualTeslaState.index = 0;
+        _manualTeslaState.dirty = false;
+        _manualTeslaState.closeRequestedWhileSaving = false;
 
         if (_manualTeslaState.queue.length === 0) {
           if (statusBox) {
@@ -83528,6 +83613,12 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
       const modal = document.getElementById('manualTeslaModal');
       if (modal) modal.classList.add('hidden');
       document.removeEventListener('keydown', _manualTeslaKeydownHandler);
+      if (_manualTeslaState.saving) {
+        _manualTeslaState.closeRequestedWhileSaving = true;
+      } else if (_manualTeslaState.dirty) {
+        _manualTeslaState.dirty = false;
+        triggerCloudSync(['scraped_prices.json', 'prices.json']);
+      }
     }
 
     function _manualTeslaTierBadgeClass(tier) {
@@ -83809,6 +83900,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         }
         const saved = data.record;
         if (saved) {
+          _manualTeslaState.dirty = true;
           Object.assign(st, saved);
           if (!SCRAPED_DATABASE) {
             await loadScrapedDatabase();
@@ -83838,6 +83930,13 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         _manualTeslaSetError(`Save failed: ${err.message || err}`);
       } finally {
         _manualTeslaState.saving = false;
+        if (_manualTeslaState.closeRequestedWhileSaving) {
+          _manualTeslaState.closeRequestedWhileSaving = false;
+          if (_manualTeslaState.dirty) {
+            _manualTeslaState.dirty = false;
+            triggerCloudSync(['scraped_prices.json', 'prices.json']);
+          }
+        }
       }
     }
 
@@ -84234,6 +84333,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
     }
 
     document.addEventListener('DOMContentLoaded', initStopGapsDefault);
+    document.addEventListener('DOMContentLoaded', () => { setTimeout(refreshCloudSyncStatus, 1000); });
 
 
 

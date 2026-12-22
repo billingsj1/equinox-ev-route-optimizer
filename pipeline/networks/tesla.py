@@ -3377,15 +3377,17 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
                 prefix = "(+CCS1)" if has_magic_dock else "(NACS Adapter)"
                 st_state = s.get("address", {}).get("state", "")
                 raw_name = (s.get("name") or s.get("address", {}).get("city", "Station")).strip()
-                if st_state:
-                    raw_name = re.sub(rf",\s*{re.escape(st_state)}\.?$", "", raw_name, flags=re.I).strip()
+                has_state_suffix = bool(
+                    st_state and re.search(rf",\s*{re.escape(st_state)}(?:\b|$)", raw_name, flags=re.I)
+                )
+                formatted_loc = raw_name if (has_state_suffix or not st_state) else f"{raw_name}, {st_state}"
                 ex_rec = existing_by_slug.get(slug.lower())
                 stalls = s.get("stallCount") or (ex_rec.get("stalls") if ex_rec else None) or 8
                 site_targets.append({
                     "slug": slug,
                     "city": s.get("address", {}).get("city", ""),
                     "state": st_state,
-                    "name": f"Tesla Supercharger {prefix} - {raw_name}, {st_state}",
+                    "name": f"Tesla Supercharger {prefix} - {formatted_loc}",
                     "lat": s.get("gps", {}).get("latitude"),
                     "lon": s.get("gps", {}).get("longitude"),
                     "kw": s.get("powerKilowatt", 250),
@@ -3648,9 +3650,13 @@ class TeslaSuperchargerAdapter(BaseNetworkAdapter):
                 mem_off = mem_on
 
             rec_out: Dict[str, Any] = {
-                "id": f"tesla-{slug}",
+                "id": ex_rec.get("id") if ex_rec and ex_rec.get("id") else f"tesla-{slug.lower()}",
                 "network": st_info.get("network", "Tesla CCS1"),
-                "name": st_info["name"],
+                "name": (
+                    ex_rec.get("name")
+                    if (not live_has_rate and ex_rec and ex_rec.get("name"))
+                    else st_info["name"]
+                ),
                 "slug": slug,
                 "city": st_info["city"],
                 "state": st_info["state"],

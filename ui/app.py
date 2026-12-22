@@ -156,6 +156,8 @@ async def get_stations():
     """
     Returns all verified chargers currently loaded in the database.
     """
+    if is_serverless_runtime():
+        station_manager.load_stations()
     return [
         {
             "id": s.id,
@@ -359,6 +361,7 @@ async def run_optimization(req: OptimizationRequest):
 
 
 from pipeline.scraper import (
+    GistCloudSync,
     PricingScraperPipeline,
     TeslaBackgroundRefreshManager,
     _DB_COMMIT_LOCK,
@@ -367,6 +370,7 @@ from pipeline.scraper import (
 
 import asyncio
 bg_refresh_manager = TeslaBackgroundRefreshManager()
+cloud_sync = GistCloudSync()
 _refresh_admission_lock = asyncio.Lock()
 
 class UpdatePriceRequest(BaseModel):
@@ -406,6 +410,12 @@ class ManualTeslaPriceRequest(BaseModel):
 class ScrapeTeslaRequest(BaseModel):
     slugs: List[str] = Field(default_factory=list)
 
+class SyncCloudRequest(BaseModel):
+    files: Optional[List[str]] = None
+
+class SaveActiveCacheRequest(BaseModel):
+    stations: List[Dict[str, Any]] = Field(default_factory=list)
+
 _SERVERLESS_UNSUPPORTED_PAYLOAD = {
     "status": "unsupported_runtime",
     "message": "Live scraping requires local execution via start.bat or python run.py",
@@ -413,9 +423,12 @@ _SERVERLESS_UNSUPPORTED_PAYLOAD = {
 
 @app.post("/api/stations/pull-ocm")
 async def pull_ocm_stations(req: PullOcmRequest):
+    if is_serverless_runtime():
+        return JSONResponse(status_code=501, content=_SERVERLESS_UNSUPPORTED_PAYLOAD)
     pipeline = PricingScraperPipeline(ocm_key=req.api_key)
     updated = await pipeline.pull_ocm_stations(states=req.states)
     station_manager.load_stations()
+    cloud_sync.schedule_sync(["scraped_prices.json", "prices.json"])
     return {"status": "ok", "count": len(updated), "stations": updated}
 
 @app.post("/api/stations/refresh-prices")
@@ -435,6 +448,7 @@ async def refresh_prices(req: Optional[RefreshPricesRequest] = None):
             include_tesla=body.include_tesla,
         )
         station_manager.load_stations()
+        cloud_sync.schedule_sync(["scraped_prices.json", "prices.json"])
 
         remaining_waves = result.get("remaining_waves") or []
         background_active = bool(remaining_waves) and not bool(result.get("rate_limited"))
@@ -446,6 +460,7 @@ async def refresh_prices(req: Optional[RefreshPricesRequest] = None):
                 total_queued=int(result.get("total_queued") or 0),
                 total_waves=int(result.get("total_waves") or 1),
                 on_wave_saved=station_manager.load_stations,
+                on_all_waves_done=lambda: cloud_sync.schedule_sync(["scraped_prices.json", "prices.json"]),
             )
 
     stations = result.get("stations") or []
@@ -488,6 +503,8 @@ async def scrape_tesla_wave_endpoint(req: Optional[RefreshPricesRequest] = None)
             force=body.force,
         )
         station_manager.load_stations()
+        if int(result.get("wave1_scraped") or 0) > 0:
+            cloud_sync.schedule_sync(["scraped_prices.json", "prices.json"])
 
         remaining_waves = result.get("remaining_waves") or []
         background_active = bool(remaining_waves) and not bool(result.get("rate_limited"))
@@ -499,6 +516,7 @@ async def scrape_tesla_wave_endpoint(req: Optional[RefreshPricesRequest] = None)
                 total_queued=int(result.get("total_queued") or 0),
                 total_waves=int(result.get("total_waves") or 1),
                 on_wave_saved=station_manager.load_stations,
+                on_all_waves_done=lambda: cloud_sync.schedule_sync(["scraped_prices.json", "prices.json"]),
             )
 
     stations = result.get("stations") or []
@@ -561,9 +579,12 @@ async def scrape_tesla_targets(req: ScrapeTeslaRequest):
     pipeline = PricingScraperPipeline()
     res = await pipeline.scrape_tesla_slugs(req.slugs)
     station_manager.load_stations()
+    scraped_count = int(res.get("scraped_count") or 0)
+    if scraped_count > 0:
+        cloud_sync.schedule_sync(["scraped_prices.json", "prices.json"])
     return {
         "status": "ok",
-        "scraped_count": int(res.get("scraped_count") or 0),
+        "scraped_count": scraped_count,
         "rate_limited": bool(res.get("rate_limited")),
         "records": res.get("records") or [],
         "error": res.get("error"),
@@ -571,12 +592,57 @@ async def scrape_tesla_targets(req: ScrapeTeslaRequest):
 
 @app.post("/api/stations/update-price")
 async def update_single_price(req: UpdatePriceRequest):
+    if is_serverless_runtime():
+        return JSONResponse(status_code=501, content=_SERVERLESS_UNSUPPORTED_PAYLOAD)
     pipeline = PricingScraperPipeline()
     st = pipeline.update_single_station_price(req.station_id, req.price)
     if st:
         station_manager.load_stations()
+        cloud_sync.schedule_sync(["scraped_prices.json", "prices.json"])
         return {"status": "ok", "station": st}
     return JSONResponse(status_code=404, content={"status": "error", "message": "Station not found"})
+
+@app.get("/api/stations/sync-status")
+async def get_sync_status():
+    if is_serverless_runtime():
+        return {
+            "serverless": True,
+            "syncing": False,
+            "last_synced": None,
+            "last_error": None,
+            "files_synced": [],
+        }
+    return {"serverless": False, **cloud_sync.get_status()}
+
+@app.post("/api/stations/sync-cloud")
+async def sync_cloud_endpoint(req: Optional[SyncCloudRequest] = None):
+    if is_serverless_runtime():
+        return JSONResponse(status_code=501, content=_SERVERLESS_UNSUPPORTED_PAYLOAD)
+    body = req or SyncCloudRequest()
+    status = await cloud_sync.sync_files(body.files)
+    return {
+        "status": "ok" if not status.get("last_error") else "error",
+        **status,
+    }
+
+@app.post("/api/stations/save-active-cache")
+async def save_active_cache_endpoint(req: SaveActiveCacheRequest):
+    if is_serverless_runtime():
+        return JSONResponse(status_code=501, content=_SERVERLESS_UNSUPPORTED_PAYLOAD)
+    pipeline = PricingScraperPipeline()
+    try:
+        async with _DB_COMMIT_LOCK:
+            res = pipeline.save_active_stations_cache(req.stations)
+    except ValueError as exc:
+        return JSONResponse(status_code=400, content={"status": "error", "message": str(exc)})
+    if res["prices_upserted"] > 0:
+        written_prices_path = res.get("prices_path")
+        if written_prices_path and os.path.exists(written_prices_path):
+            station_manager.data_file_path = written_prices_path
+        station_manager.load_stations()
+    files = ["active_stations_cache.json"] + (["prices.json"] if res["prices_upserted"] > 0 else [])
+    cloud_sync.schedule_sync(files)
+    return {"status": "ok", **res}
 
 # =========================================================================
 # WEATHER ENGINE PREVIEW ENDPOINTS (PHASE 2)
