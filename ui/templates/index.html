@@ -3087,7 +3087,9 @@
 
           checkpoints: this.checkpoints,
 
-          worker_telemetry: window.lastWorkerTelemetry || null
+          worker_telemetry: window.lastWorkerTelemetry || null,
+
+          polish_telemetry: window.lastPolishTelemetry || null
 
         };
 
@@ -67125,10 +67127,12 @@
       gScope._globalStepLutsCache = gScope._globalStepLutsCache || new Map();
       const cachedGlobalLut = gScope._globalStepLutsCache.get(globalLutKey);
       if (cachedGlobalLut) {
+        if (gScope._lutStats) gScope._lutStats.hits++;
         gScope._globalStepLutsCache.delete(globalLutKey);
         gScope._globalStepLutsCache.set(globalLutKey, cachedGlobalLut);
         activeLut = cachedGlobalLut;
       } else {
+        if (gScope._lutStats) gScope._lutStats.misses++;
         const computedLut = precomputeStepsPhysicsLUT(steps, payload_lbs, temp_f, wind_speed, wind_dir, road_cond, speed_offset, max_cap, fallback_speed, traffic_profile, quantizedClockHours, depDateVal, decamillaStopVal, depVal, isPreheated);
         while (gScope._globalStepLutsCache.size >= 384) {
           const oldestKey = gScope._globalStepLutsCache.keys().next().value;
@@ -71253,6 +71257,8 @@
 
 
     let calcProgressHideTimer = null;
+    let lastRenderedCalcPct = -1;
+    let lastRenderedCalcLabel = '';
 
     function updateCalcProgress(pct, stageLabel) {
 
@@ -71277,6 +71283,17 @@
 
 
       const clampedPct = Math.min(100, Math.max(0, Math.round(pct)));
+      const nextLabel = stageLabel || '';
+
+      if (
+        container &&
+        !container.classList.contains('hidden') &&
+        clampedPct === lastRenderedCalcPct &&
+        (!stageLabel || nextLabel === lastRenderedCalcLabel) &&
+        (!searchBtn || !searchBtn.disabled || searchBtn.querySelector('#calcBtnPctText'))
+      ) {
+        return;
+      }
 
 
 
@@ -71286,31 +71303,38 @@
 
       }
 
-      if (bar) {
+      if (bar && clampedPct !== lastRenderedCalcPct) {
 
         bar.style.width = clampedPct + '%';
 
       }
 
-      if (pctEl) {
+      if (pctEl && clampedPct !== lastRenderedCalcPct) {
 
         pctEl.innerText = clampedPct + '%';
 
       }
 
-      if (labelEl && stageLabel) {
+      if (labelEl && stageLabel && nextLabel !== lastRenderedCalcLabel) {
 
-        labelEl.innerText = stageLabel;
+        labelEl.innerText = nextLabel;
 
       }
 
       if (searchBtn && searchBtn.disabled) {
-
-        searchBtn.innerHTML = `<i data-lucide="cpu" class="w-4 h-4 text-slate-950"></i><span>Calculating (${clampedPct}%)</span>`;
-
-        if (window.lucide) lucide.createIcons();
-
+        const pctSpan = searchBtn.querySelector('#calcBtnPctText');
+        if (!pctSpan) {
+          searchBtn.innerHTML = `<i data-lucide="cpu" class="w-4 h-4 text-slate-950"></i><span id="calcBtnPctText">Calculating (${clampedPct}%)</span>`;
+          if (window.lucide) {
+            try { lucide.createIcons({ nodes: [searchBtn] }); } catch (_) { lucide.createIcons(); }
+          }
+        } else if (clampedPct !== lastRenderedCalcPct) {
+          pctSpan.textContent = `Calculating (${clampedPct}%)`;
+        }
       }
+
+      lastRenderedCalcPct = clampedPct;
+      if (stageLabel) lastRenderedCalcLabel = nextLabel;
 
     }
 
@@ -71341,6 +71365,9 @@
           if (labelEl) labelEl.innerText = 'Ready';
 
         }
+
+        lastRenderedCalcPct = -1;
+        lastRenderedCalcLabel = '';
 
       }, delayMs);
 
@@ -76181,7 +76208,12 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
           const taskProgress = new Float64Array(totalTasks);
 
-          function reportGlobalProgress() {
+          let lastGlobalProgressTs = 0;
+
+          function reportGlobalProgress(force = false) {
+            const now = performance.now();
+            if (!force && (now - lastGlobalProgressTs) < 80) return;
+            lastGlobalProgressTs = now;
             let sumProg = 0.0;
             for (let t = 0; t < totalTasks; t++) sumProg += taskProgress[t];
             const avgProg = sumProg / totalTasks;
@@ -76191,7 +76223,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           }
 
           try {
-            reportGlobalProgress();
+            reportGlobalProgress(true);
             await new Promise((resolve, reject) => {
               for (let wId = 0; wId < maxWorkers; wId++) {
                 const worker = new Worker(workerUrl);
@@ -76215,7 +76247,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                       if (e.data.mileProgress != null) {
                         taskProgress[tIdx] = e.data.mileProgress;
                       }
-                      reportGlobalProgress();
+                      reportGlobalProgress(false);
                     } else if (e.data && e.data.type === 'done') {
                       taskProgress[tIdx] = 1.0;
                       completedTasks++;
@@ -76231,7 +76263,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                       if (e.data.stats) {
                         taskStatsList[tIdx] = e.data.stats;
                       }
-                      reportGlobalProgress();
+                      reportGlobalProgress(true);
                       runNextTask();
                     } else if (e.data && e.data.type === 'error') {
                       aborted = true;
@@ -77915,7 +77947,9 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         };
       });
 
-      // Build flat list of candidate-level tasks grouped by seqKey so each worker caches its own seqKey OSRM legs once
+      // Build flat list of candidate-level tasks and group into seqKey buckets for optimal LUT locality
+      window.lastPolishTelemetry = null;
+      const polishStartTs = performance.now();
       const polishTasks = combinedTop.map((cand, idx) => {
         const candSpeedOffset = cand.speed_offset != null ? cand.speed_offset : speed_offset;
         const candMaxCap = cand.max_speed_cap != null ? cand.max_speed_cap : max_speed_cap;
@@ -77926,8 +77960,47 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         return { candIdx: idx, cand, regimes, seqKey };
       }).sort((a, b) => a.seqKey.localeCompare(b.seqKey));
 
-      const canUsePolishWorkers = (typeof Worker !== 'undefined' && polishTasks.length > 1 && depHourOffsets.length * (speedRegimesToPolish.length || 1) >= 2);
+      const seqBucketMap = new Map();
+      for (let i = 0; i < polishTasks.length; i++) {
+        const t = polishTasks[i];
+        let bucket = seqBucketMap.get(t.seqKey);
+        if (!bucket) {
+          bucket = { seqKey: t.seqKey, tasks: [], totalWork: 0 };
+          seqBucketMap.set(t.seqKey, bucket);
+        }
+        bucket.tasks.push(t);
+        bucket.totalWork += t.regimes.length;
+      }
+      const seqBuckets = Array.from(seqBucketMap.values()).sort((a, b) => b.totalWork - a.totalWork);
+
+      const availCores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) ? navigator.hardwareConcurrency : 8;
+      const maxPolishWorkers = Math.min(12, Math.max(4, availCores - 2));
+
+      let dispatchBuckets = seqBuckets.map(b => ({ seqKey: b.seqKey, tasks: b.tasks, depHourOffsets }));
+      if (seqBuckets.length === 1 && seqBuckets[0].tasks.length >= 4 && depHourOffsets.length >= 2) {
+        const onlyBucket = seqBuckets[0];
+        const numSlices = Math.min(depHourOffsets.length, maxPolishWorkers);
+        const slices = [];
+        for (let s = 0; s < numSlices; s++) {
+          const start = Math.floor((s * depHourOffsets.length) / numSlices);
+          const end = Math.floor(((s + 1) * depHourOffsets.length) / numSlices);
+          if (end > start) {
+            slices.push({ seqKey: onlyBucket.seqKey, tasks: onlyBucket.tasks, depHourOffsets: depHourOffsets.slice(start, end) });
+          }
+        }
+        if (slices.length > 1) dispatchBuckets = slices;
+      }
+
+      const canUsePolishWorkers = (
+        typeof Worker !== 'undefined' &&
+        dispatchBuckets.length > 1 &&
+        (polishTasks.length >= 6 || depHourOffsets.length * (speedRegimesToPolish.length || 1) >= 2)
+      );
       let workerPolishSucceeded = false;
+      let pWorkersCount = 1;
+      let totalLutHits = 0;
+      let totalLutMisses = 0;
+      let polishInitMs = 0;
 
       if (canUsePolishWorkers) {
         const generatePolishWorkerScript = () => {
@@ -77938,8 +78011,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             let CORRIDOR_KEY_ALIASES = {};
             let BOTTLENECK_SPEEDS_DB = null;
             let HOLIDAY_OFFSETS_DB = null;
-            const OSRM_LEGS_BY_KEY = {};
             let POLISH_CTX = {};
+            self._lutStats = { hits: 0, misses: 0 };
 
             ${calcBearingDeg.toString()}
             ${getUltiumBmsPower.toString()}
@@ -77993,50 +78066,60 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 self.activeWeatherReport = msg.activeWeatherReport || null;
                 self._cachedDOMParams = msg._cachedDOMParams || null;
                 self.postMessage({ type: 'ready' });
-              } else if (msg.type === 'polish') {
+              } else if (msg.type === 'polish_bucket') {
                 try {
-                  const { cand, regimes, depHourOffsets, departure_hours, seqKey, osrmDataPayload } = msg.task;
-                  if (osrmDataPayload && !OSRM_LEGS_BY_KEY[seqKey]) {
-                    if (osrmDataPayload.legs) {
-                      for (let li = 0; li < osrmDataPayload.legs.length; li++) {
-                        const lg = osrmDataPayload.legs[li];
-                        if (lg && lg.steps && lg.elevationProfile) {
-                          lg.steps._elevationProfile = lg.elevationProfile;
+                  const { seqKey, osrmDataPayload, tasks, depHourOffsets: bucketDepHourOffsets, departure_hours } = msg.bucket;
+                  if (osrmDataPayload && osrmDataPayload.legs) {
+                    for (let li = 0; li < osrmDataPayload.legs.length; li++) {
+                      const lg = osrmDataPayload.legs[li];
+                      if (lg && lg.steps && lg.elevationProfile) {
+                        lg.steps._elevationProfile = lg.elevationProfile;
+                      }
+                    }
+                  }
+                  const hitsBefore = self._lutStats.hits;
+                  const missesBefore = self._lutStats.misses;
+                  const t0 = performance.now();
+                  const out = [];
+                  for (let ti = 0; ti < tasks.length; ti++) {
+                    const { cand, regimes } = tasks[ti];
+                    for (let dIdx = 0; dIdx < bucketDepHourOffsets.length; dIdx++) {
+                      const offsetHours = bucketDepHourOffsets[dIdx];
+                      const testDepHour = (departure_hours + offsetHours + 24.0) % 24.0;
+                      for (let rIdx = 0; rIdx < regimes.length; rIdx++) {
+                        const { offset: testSpeedOffset, cap: testMaxCap } = regimes[rIdx];
+                        const asChosen = executePolishOne(cand, false, testDepHour, testSpeedOffset, testMaxCap, osrmDataPayload, POLISH_CTX);
+                        const trimmed = executePolishOne(cand, true, testDepHour, testSpeedOffset, testMaxCap, osrmDataPayload, POLISH_CTX);
+                        if (asChosen) {
+                          asChosen.departure_offset_hrs = offsetHours;
+                          asChosen.departure_clock = formatClockTime(testDepHour);
+                          asChosen.speed_offset = testSpeedOffset;
+                          asChosen.max_speed_cap = testMaxCap;
+                          asChosen._seqKey = seqKey;
+                          delete asChosen.osrmDetailedCoords;
+                          out.push(asChosen);
+                        }
+                        if (trimmed && (!asChosen || trimmed.stops.some((s, idx) => s.tgt_soc !== asChosen.stops[idx].tgt_soc))) {
+                          trimmed.departure_offset_hrs = offsetHours;
+                          trimmed.departure_clock = formatClockTime(testDepHour);
+                          trimmed.speed_offset = testSpeedOffset;
+                          trimmed.max_speed_cap = testMaxCap;
+                          trimmed._seqKey = seqKey;
+                          delete trimmed.osrmDetailedCoords;
+                          out.push(trimmed);
                         }
                       }
                     }
-                    OSRM_LEGS_BY_KEY[seqKey] = osrmDataPayload;
                   }
-                  const osrmData = OSRM_LEGS_BY_KEY[seqKey] || null;
-                  const out = [];
-                  for (let dIdx = 0; dIdx < depHourOffsets.length; dIdx++) {
-                    const offsetHours = depHourOffsets[dIdx];
-                    const testDepHour = (departure_hours + offsetHours + 24.0) % 24.0;
-                    for (let rIdx = 0; rIdx < regimes.length; rIdx++) {
-                      const { offset: testSpeedOffset, cap: testMaxCap } = regimes[rIdx];
-                      const asChosen = executePolishOne(cand, false, testDepHour, testSpeedOffset, testMaxCap, osrmData, POLISH_CTX);
-                      const trimmed = executePolishOne(cand, true, testDepHour, testSpeedOffset, testMaxCap, osrmData, POLISH_CTX);
-                      if (asChosen) {
-                        asChosen.departure_offset_hrs = offsetHours;
-                        asChosen.departure_clock = formatClockTime(testDepHour);
-                        asChosen.speed_offset = testSpeedOffset;
-                        asChosen.max_speed_cap = testMaxCap;
-                        asChosen._seqKey = seqKey;
-                        delete asChosen.osrmDetailedCoords;
-                        out.push(asChosen);
-                      }
-                      if (trimmed && (!asChosen || trimmed.stops.some((s, idx) => s.tgt_soc !== asChosen.stops[idx].tgt_soc))) {
-                        trimmed.departure_offset_hrs = offsetHours;
-                        trimmed.departure_clock = formatClockTime(testDepHour);
-                        trimmed.speed_offset = testSpeedOffset;
-                        trimmed.max_speed_cap = testMaxCap;
-                        trimmed._seqKey = seqKey;
-                        delete trimmed.osrmDetailedCoords;
-                        out.push(trimmed);
-                      }
-                    }
-                  }
-                  self.postMessage({ type: 'done', results: out });
+                  self.postMessage({
+                    type: 'done',
+                    results: out,
+                    candidatesCount: tasks.length,
+                    workUnits: tasks.length * bucketDepHourOffsets.length,
+                    lutHits: self._lutStats.hits - hitsBefore,
+                    lutMisses: self._lutStats.misses - missesBefore,
+                    bucketDurationMs: performance.now() - t0
+                  });
                 } catch (err) {
                   self.postMessage({ type: 'error', error: (err && err.message) || String(err) });
                 }
@@ -78048,17 +78131,18 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         const pScript = generatePolishWorkerScript();
         const pBlob = new Blob([pScript], { type: 'application/javascript' });
         const pUrl = URL.createObjectURL(pBlob);
-        const availCores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) ? navigator.hardwareConcurrency : 8;
-        const pWorkersCount = Math.max(1, Math.min(polishTasks.length, Math.min(8, availCores)));
+        pWorkersCount = Math.max(1, Math.min(dispatchBuckets.length, maxPolishWorkers));
         const pWorkers = [];
 
         const routeByIdMap = new Map(runRoutesSnapshot.map(r => [r.id, r]));
         const lightweightRouteById = new Map(runRoutesSnapshot.map(r => [r.id, buildLightweightWorkerRoute(r)]));
+        const totalWorkUnits = Math.max(1, polishTasks.length * depHourOffsets.length);
 
         try {
           await new Promise((resolve, reject) => {
-            let nextIdx = 0;
-            let finished = 0;
+            let nextBucketIdx = 0;
+            let finishedBuckets = 0;
+            let finishedWorkUnits = 0;
             let aborted = false;
 
             const initMsg = {
@@ -78074,34 +78158,30 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
             for (let w = 0; w < pWorkersCount; w++) {
               const worker = new Worker(pUrl);
-              const workerSentSeqKeys = new Set();
               pWorkers.push(worker);
 
               const dispatchNext = () => {
                 if (aborted) return;
-                if (nextIdx >= polishTasks.length) {
-                  if (finished >= polishTasks.length) resolve();
+                if (nextBucketIdx >= dispatchBuckets.length) {
+                  if (finishedBuckets >= dispatchBuckets.length) resolve();
                   return;
                 }
-                const task = polishTasks[nextIdx++];
-                let osrmDataPayload = null;
-                if (!workerSentSeqKeys.has(task.seqKey)) {
-                  workerSentSeqKeys.add(task.seqKey);
-                  osrmDataPayload = osrmLegsByKey[task.seqKey] || null;
-                }
-                const lightRoute = (task.cand && task.cand.route)
-                  ? (lightweightRouteById.get(task.cand.route.id) || buildLightweightWorkerRoute(task.cand.route))
-                  : null;
-                const workerCand = lightRoute ? { ...task.cand, route: lightRoute } : task.cand;
+                const bucket = dispatchBuckets[nextBucketIdx++];
+                const workerTasks = bucket.tasks.map(t => {
+                  const lightRoute = (t.cand && t.cand.route)
+                    ? (lightweightRouteById.get(t.cand.route.id) || buildLightweightWorkerRoute(t.cand.route))
+                    : null;
+                  const workerCand = lightRoute ? { ...t.cand, route: lightRoute } : t.cand;
+                  return { cand: workerCand, regimes: t.regimes };
+                });
                 worker.postMessage({
-                  type: 'polish',
-                  task: {
-                    cand: workerCand,
-                    regimes: task.regimes,
-                    depHourOffsets,
-                    departure_hours,
-                    seqKey: task.seqKey,
-                    osrmDataPayload
+                  type: 'polish_bucket',
+                  bucket: {
+                    seqKey: bucket.seqKey,
+                    osrmDataPayload: osrmLegsByKey[bucket.seqKey] || null,
+                    tasks: workerTasks,
+                    depHourOffsets: bucket.depHourOffsets,
+                    departure_hours
                   }
                 });
               };
@@ -78110,9 +78190,13 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                 if (aborted) return;
                 const d = ev.data;
                 if (d && d.type === 'ready') {
+                  polishInitMs = Math.max(polishInitMs, performance.now() - polishStartTs);
                   dispatchNext();
                 } else if (d && d.type === 'done') {
-                  finished++;
+                  finishedBuckets++;
+                  finishedWorkUnits += (d.workUnits || 0);
+                  totalLutHits += (d.lutHits || 0);
+                  totalLutMisses += (d.lutMisses || 0);
                   if (d.results && d.results.length > 0) {
                     for (let k = 0; k < d.results.length; k++) {
                       const item = d.results[k];
@@ -78125,8 +78209,12 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                       polishedCandidates.push(item);
                     }
                   }
-                  const pct = Math.min(99, 93 + Math.floor((finished / polishTasks.length) * 6));
-                  updateCalcProgress(pct, `Polishing Schedules (${finished}/${polishTasks.length})...`);
+                  const frac = Math.min(1, finishedWorkUnits / totalWorkUnits);
+                  const pct = Math.min(99, 93 + Math.floor(frac * 6));
+                  const doneCands = (finishedWorkUnits >= totalWorkUnits)
+                    ? polishTasks.length
+                    : Math.min(Math.max(0, polishTasks.length - 1), Math.floor(frac * polishTasks.length));
+                  updateCalcProgress(pct, `Polishing Schedules (${doneCands}/${polishTasks.length})...`);
                   dispatchNext();
                 } else if (d && d.type === 'error') {
                   aborted = true;
@@ -78146,6 +78234,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         } catch (polishErr) {
           console.warn('Parallel polishing failed, falling back to main thread:', polishErr);
           polishedCandidates.length = 0;
+          totalLutHits = 0;
+          totalLutMisses = 0;
         } finally {
           pWorkers.forEach(w => { try { w.terminate(); } catch (_) {} });
           URL.revokeObjectURL(pUrl);
@@ -78154,58 +78244,80 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
       }
 
       if (!workerPolishSucceeded) {
-        for (let dIdx = 0; dIdx < depHourOffsets.length; dIdx++) {
+        const prevLutStats = window._lutStats;
+        window._lutStats = { hits: 0, misses: 0 };
+        try {
+          for (let dIdx = 0; dIdx < depHourOffsets.length; dIdx++) {
 
-          const offsetHours = depHourOffsets[dIdx];
+            const offsetHours = depHourOffsets[dIdx];
 
-          const testDepHour = (departure_hours + offsetHours + 24.0) % 24.0;
+            const testDepHour = (departure_hours + offsetHours + 24.0) % 24.0;
 
-          for (let i = 0; i < polishTasks.length; i++) {
+            for (let i = 0; i < polishTasks.length; i++) {
 
-            const { cand, regimes } = polishTasks[i];
+              const { cand, regimes } = polishTasks[i];
 
-            for (let rIdx = 0; rIdx < regimes.length; rIdx++) {
+              for (let rIdx = 0; rIdx < regimes.length; rIdx++) {
 
-              const { offset: testSpeedOffset, cap: testMaxCap } = regimes[rIdx];
+                const { offset: testSpeedOffset, cap: testMaxCap } = regimes[rIdx];
 
-              const asChosen = polishOne(cand, false, testDepHour, testSpeedOffset, testMaxCap);
+                const asChosen = polishOne(cand, false, testDepHour, testSpeedOffset, testMaxCap);
 
-              const trimmed = polishOne(cand, true, testDepHour, testSpeedOffset, testMaxCap);
+                const trimmed = polishOne(cand, true, testDepHour, testSpeedOffset, testMaxCap);
 
-              if (asChosen) {
+                if (asChosen) {
 
-                asChosen.departure_offset_hrs = offsetHours;
+                  asChosen.departure_offset_hrs = offsetHours;
 
-                asChosen.departure_clock = formatClockTime(testDepHour);
+                  asChosen.departure_clock = formatClockTime(testDepHour);
 
-                asChosen.speed_offset = testSpeedOffset;
+                  asChosen.speed_offset = testSpeedOffset;
 
-                asChosen.max_speed_cap = testMaxCap;
+                  asChosen.max_speed_cap = testMaxCap;
 
-                polishedCandidates.push(asChosen);
+                  polishedCandidates.push(asChosen);
 
-              }
+                }
 
-              if (trimmed && (!asChosen || trimmed.stops.some((s, idx) => s.tgt_soc !== asChosen.stops[idx].tgt_soc))) {
+                if (trimmed && (!asChosen || trimmed.stops.some((s, idx) => s.tgt_soc !== asChosen.stops[idx].tgt_soc))) {
 
-                trimmed.departure_offset_hrs = offsetHours;
+                  trimmed.departure_offset_hrs = offsetHours;
 
-                trimmed.departure_clock = formatClockTime(testDepHour);
+                  trimmed.departure_clock = formatClockTime(testDepHour);
 
-                trimmed.speed_offset = testSpeedOffset;
+                  trimmed.speed_offset = testSpeedOffset;
 
-                trimmed.max_speed_cap = testMaxCap;
+                  trimmed.max_speed_cap = testMaxCap;
 
-                polishedCandidates.push(trimmed);
+                  polishedCandidates.push(trimmed);
+
+                }
 
               }
 
             }
 
           }
-
+          totalLutHits = window._lutStats.hits;
+          totalLutMisses = window._lutStats.misses;
+        } finally {
+          if (prevLutStats === undefined) delete window._lutStats;
+          else window._lutStats = prevLutStats;
         }
       }
+
+      window.lastPolishTelemetry = {
+        used_workers: workerPolishSucceeded,
+        workers_used: workerPolishSucceeded ? pWorkersCount : 1,
+        total_buckets: dispatchBuckets.length,
+        unique_seq_keys: seqBuckets.length,
+        total_candidates: polishTasks.length,
+        total_outputs: polishedCandidates.length,
+        lut_hits: totalLutHits,
+        lut_misses: totalLutMisses,
+        init_ms: Math.round(polishInitMs * 10) / 10,
+        wall_ms: Math.round((performance.now() - polishStartTs) * 10) / 10
+      };
 
 
 
@@ -84355,7 +84467,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
           timing: {
             ...timing,
-            worker_telemetry: (timing && timing.worker_telemetry) || window.lastWorkerTelemetry || null
+            worker_telemetry: (timing && timing.worker_telemetry) || window.lastWorkerTelemetry || null,
+            polish_telemetry: (timing && timing.polish_telemetry) || window.lastPolishTelemetry || null
           },
 
           winners: {
@@ -84683,14 +84796,27 @@ EXECUTION TIMINGS & BOTTLENECK PROFILING:
 
   Total Elapsed Calculation Time: ${entry.timing?.total_sec != null ? `${entry.timing.total_sec}s (${entry.timing.total_ms} ms)` : 'N/A'}${entry.timing?.stages ? Object.entries(entry.timing.stages).map(([name, s]) => `\n  • ${name}: ${s.sec}s (${s.pct}%)`).join('') : ''}${(() => {
     const wt = entry.timing?.worker_telemetry;
-    if (!wt || !wt.tasks || wt.tasks.length === 0) return '';
-    let out = '\n\nWORKER TASK BREAKDOWN & TELEMETRY:';
-    out += `\n  • Parallel Pool: ${wt.workers_used || 1} concurrent workers across ${wt.total_tasks || wt.tasks.length} tasks (${((wt.total_duration_ms || 0)/1000).toFixed(2)}s wall-clock)`;
-    wt.tasks.forEach((t, idx) => {
-      const durSec = (t.duration_ms / 1000).toFixed(2);
-      const label = t.taskLabel || t.routeName || 'Corridor';
-      out += `\n  • Task #${t.taskIndex != null ? (t.taskIndex + 1) : (idx + 1)} (${label} | +${t.sOffset} mph / ${t.sCap} cap | ${t.stationsCount} stns, ${t.totalMiles} mi): ${durSec}s (iters: ${t.iters.toLocaleString()}, combos: ${t.candidatesCount.toLocaleString()}, peak queue: ${t.maxQueueLen.toLocaleString()})`;
-    });
+    let out = '';
+    if (wt && wt.tasks && wt.tasks.length > 0) {
+      out += '\n\nWORKER TASK BREAKDOWN & TELEMETRY:';
+      out += `\n  • Parallel Pool: ${wt.workers_used || 1} concurrent workers across ${wt.total_tasks || wt.tasks.length} tasks (${((wt.total_duration_ms || 0)/1000).toFixed(2)}s wall-clock)`;
+      wt.tasks.forEach((t, idx) => {
+        const durSec = (t.duration_ms / 1000).toFixed(2);
+        const label = t.taskLabel || t.routeName || 'Corridor';
+        out += `\n  • Task #${t.taskIndex != null ? (t.taskIndex + 1) : (idx + 1)} (${label} | +${t.sOffset} mph / ${t.sCap} cap | ${t.stationsCount} stns, ${t.totalMiles} mi): ${durSec}s (iters: ${t.iters.toLocaleString()}, combos: ${t.candidatesCount.toLocaleString()}, peak queue: ${t.maxQueueLen.toLocaleString()})`;
+      });
+    }
+    const pt = entry.timing?.polish_telemetry;
+    if (pt) {
+      const hits = pt.lut_hits || 0;
+      const misses = pt.lut_misses || 0;
+      const totalLookups = hits + misses;
+      const hitPct = totalLookups > 0 ? ((hits / totalLookups) * 100).toFixed(1) : '0.0';
+      const wallSec = ((pt.wall_ms || 0) / 1000).toFixed(2);
+      const initSec = ((pt.init_ms || 0) / 1000).toFixed(2);
+      out += '\n\nPOLISH WORKER TELEMETRY:';
+      out += `\n  • Pool: ${pt.workers_used || 1} worker${(pt.workers_used || 1) === 1 ? '' : 's'} across ${pt.total_buckets || 0} seqKey buckets (${(pt.total_candidates || 0).toLocaleString()} candidates -> ${(pt.total_outputs || 0).toLocaleString()} evaluated) | ${wallSec}s wall (init: ${initSec}s) | LUT cache: ${hitPct}% hit (${hits.toLocaleString()} hits / ${misses.toLocaleString()} misses)`;
+    }
     return out;
   })()}`;
 
