@@ -67069,63 +67069,58 @@
 
       const lutKey = `${payload_lbs}_${speed_offset}_${max_cap}_${traffic_profile}_${depDateVal}_${clockKey}_${decamillaStopVal}_${isPreheated ? 1 : 0}_${weatherKey}`;
 
-      steps._luts = steps._luts || {};
-
-      if (!steps._luts[lutKey]) {
-        if (!steps._stepsSig) {
-          let h1 = 0x811c9dc5;
-          let h2 = 0x811c9dc5;
-          for (let si = 0; si < steps.length; si++) {
-            const s = steps[si];
-            const m = s.maneuver;
-            const dQ = Math.round((s.distance_miles || 0) * 1000) | 0;
-            const spdQ = Math.round((s.posted_speed || 0) * 10) | 0;
-            const latQ = Math.round((s.mid_lat || 0) * 1e4) | 0;
-            const lonQ = Math.round((s.mid_lon || 0) * 1e4) | 0;
-            const iLen = s.intersections ? s.intersections.length : 0;
-            h1 = Math.imul(h1 ^ dQ, 0x01000193);
-            h1 = Math.imul(h1 ^ spdQ, 0x01000193);
-            h1 = Math.imul(h1 ^ iLen, 0x01000193);
-            h2 = Math.imul(h2 ^ latQ, 0x01000193);
-            h2 = Math.imul(h2 ^ lonQ, 0x01000193);
-            const nm = s.name || '';
-            for (let ci = 0; ci < nm.length; ci++) h1 = Math.imul(h1 ^ nm.charCodeAt(ci), 0x01000193);
-            const rf = s.ref || '';
-            for (let ci = 0; ci < rf.length; ci++) h2 = Math.imul(h2 ^ rf.charCodeAt(ci), 0x01000193);
-            if (m) {
-              const mt = m.type || '';
-              for (let ci = 0; ci < mt.length; ci++) h2 = Math.imul(h2 ^ mt.charCodeAt(ci), 0x01000193);
-              if (m.bearing_after != null) h1 = Math.imul(h1 ^ (Math.round(m.bearing_after) | 0), 0x01000193);
-              if (m.bearing_before != null) h2 = Math.imul(h2 ^ (Math.round(m.bearing_before) | 0), 0x01000193);
-            }
+      let activeLut = null;
+      if (!steps._stepsSig) {
+        let h1 = 0x811c9dc5;
+        let h2 = 0x811c9dc5;
+        for (let si = 0; si < steps.length; si++) {
+          const s = steps[si];
+          const m = s.maneuver;
+          const dQ = Math.round((s.distance_miles || 0) * 1000) | 0;
+          const spdQ = Math.round((s.posted_speed || 0) * 10) | 0;
+          const latQ = Math.round((s.mid_lat || 0) * 1e4) | 0;
+          const lonQ = Math.round((s.mid_lon || 0) * 1e4) | 0;
+          const iLen = s.intersections ? s.intersections.length : 0;
+          h1 = Math.imul(h1 ^ dQ, 0x01000193);
+          h1 = Math.imul(h1 ^ spdQ, 0x01000193);
+          h1 = Math.imul(h1 ^ iLen, 0x01000193);
+          h2 = Math.imul(h2 ^ latQ, 0x01000193);
+          h2 = Math.imul(h2 ^ lonQ, 0x01000193);
+          const nm = s.name || '';
+          for (let ci = 0; ci < nm.length; ci++) h1 = Math.imul(h1 ^ nm.charCodeAt(ci), 0x01000193);
+          const rf = s.ref || '';
+          for (let ci = 0; ci < rf.length; ci++) h2 = Math.imul(h2 ^ rf.charCodeAt(ci), 0x01000193);
+          if (m) {
+            const mt = m.type || '';
+            for (let ci = 0; ci < mt.length; ci++) h2 = Math.imul(h2 ^ mt.charCodeAt(ci), 0x01000193);
+            if (m.bearing_after != null) h1 = Math.imul(h1 ^ (Math.round(m.bearing_after) | 0), 0x01000193);
+            if (m.bearing_before != null) h2 = Math.imul(h2 ^ (Math.round(m.bearing_before) | 0), 0x01000193);
           }
-          steps._stepsSig = `${steps.length}_${(h1 >>> 0).toString(36)}_${(h2 >>> 0).toString(36)}`;
         }
-        const stepsSig = steps._stepsSig;
-        const globalLutKey = `${stepsSig}__${lutKey}`;
-        const gScope = (typeof self !== 'undefined') ? self : window;
-        gScope._globalStepLutsCache = gScope._globalStepLutsCache || new Map();
-        const cachedGlobalLut = gScope._globalStepLutsCache.get(globalLutKey);
-        if (cachedGlobalLut) {
-          steps._luts[lutKey] = cachedGlobalLut;
-        } else {
-          const computedLut = precomputeStepsPhysicsLUT(steps, payload_lbs, temp_f, wind_speed, wind_dir, road_cond, speed_offset, max_cap, fallback_speed, traffic_profile, quantizedClockHours, depDateVal, decamillaStopVal, depVal, isPreheated);
-          steps._luts[lutKey] = computedLut;
-          if (gScope._globalStepLutsCache.size >= 256) {
-            const oldestKey = gScope._globalStepLutsCache.keys().next().value;
-            gScope._globalStepLutsCache.delete(oldestKey);
-          }
-          gScope._globalStepLutsCache.set(globalLutKey, computedLut);
+        steps._stepsSig = `${steps.length}_${(h1 >>> 0).toString(36)}_${(h2 >>> 0).toString(36)}`;
+      }
+      const stepsSig = steps._stepsSig;
+      const globalLutKey = `${stepsSig}__${lutKey}`;
+      const gScope = (typeof self !== 'undefined') ? self : window;
+      gScope._globalStepLutsCache = gScope._globalStepLutsCache || new Map();
+      const cachedGlobalLut = gScope._globalStepLutsCache.get(globalLutKey);
+      if (cachedGlobalLut) {
+        gScope._globalStepLutsCache.delete(globalLutKey);
+        gScope._globalStepLutsCache.set(globalLutKey, cachedGlobalLut);
+        activeLut = cachedGlobalLut;
+      } else {
+        const computedLut = precomputeStepsPhysicsLUT(steps, payload_lbs, temp_f, wind_speed, wind_dir, road_cond, speed_offset, max_cap, fallback_speed, traffic_profile, quantizedClockHours, depDateVal, decamillaStopVal, depVal, isPreheated);
+        while (gScope._globalStepLutsCache.size >= 384) {
+          const oldestKey = gScope._globalStepLutsCache.keys().next().value;
+          gScope._globalStepLutsCache.delete(oldestKey);
         }
+        gScope._globalStepLutsCache.set(globalLutKey, computedLut);
+        activeLut = computedLut;
       }
 
-      steps._lut = steps._luts[lutKey];
-
-      steps._lutKey = lutKey;
 
 
-
-      const res = queryStepsPhysicsLUT(steps._lut, start_mile, end_mile);
+      const res = queryStepsPhysicsLUT(activeLut, start_mile, end_mile);
 
       let total_hours = res.hours;
 
@@ -69833,6 +69828,59 @@
 
 
 
+    const OSRM_WAYPOINT_CACHE_MAX = 400;
+
+    function setOsrmSequenceCache(key, val) {
+      if (!window.OSRM_WAYPOINT_SEQUENCE_CACHE) {
+        window.OSRM_WAYPOINT_SEQUENCE_CACHE = new Map();
+      }
+      const cache = window.OSRM_WAYPOINT_SEQUENCE_CACHE;
+      if (cache.has(key)) {
+        cache.delete(key);
+      }
+      while (cache.size >= OSRM_WAYPOINT_CACHE_MAX) {
+        const oldestKey = cache.keys().next().value;
+        cache.delete(oldestKey);
+      }
+      cache.set(key, val);
+    }
+
+    function getOsrmSequenceCache(key) {
+      if (!window.OSRM_WAYPOINT_SEQUENCE_CACHE) {
+        window.OSRM_WAYPOINT_SEQUENCE_CACHE = new Map();
+      }
+      const cache = window.OSRM_WAYPOINT_SEQUENCE_CACHE;
+      if (cache.has(key)) {
+        const hit = cache.get(key);
+        cache.delete(key);
+        cache.set(key, hit);
+        return hit;
+      }
+      if (WAYPOINT_SEQUENCES_CACHE && Object.prototype.hasOwnProperty.call(WAYPOINT_SEQUENCES_CACHE, key)) {
+        const unpacked = unpackWaypointSequence(WAYPOINT_SEQUENCES_CACHE[key]);
+        if (unpacked) {
+          setOsrmSequenceCache(key, unpacked);
+          return unpacked;
+        }
+      }
+      try {
+        if (typeof localStorage !== 'undefined') {
+          const localStr = localStorage.getItem('ev_waypoint_cache');
+          if (localStr) {
+            const localObj = JSON.parse(localStr);
+            if (localObj && Object.prototype.hasOwnProperty.call(localObj, key)) {
+              const unpacked = unpackWaypointSequence(localObj[key]);
+              if (unpacked) {
+                setOsrmSequenceCache(key, unpacked);
+                return unpacked;
+              }
+            }
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
     async function loadWaypointSequencesCache() {
 
       if (!window.OSRM_WAYPOINT_SEQUENCE_CACHE) {
@@ -69855,7 +69903,7 @@
 
               const unpacked = unpackWaypointSequence(v);
 
-              if (unpacked) window.OSRM_WAYPOINT_SEQUENCE_CACHE.set(k, unpacked);
+              if (unpacked) setOsrmSequenceCache(k, unpacked);
 
             }
 
@@ -69885,17 +69933,7 @@
 
           WAYPOINT_SEQUENCES_CACHE = db;
 
-          for (const [k, v] of Object.entries(db)) {
-
-            if (!window.OSRM_WAYPOINT_SEQUENCE_CACHE.has(k)) {
-
-              window.OSRM_WAYPOINT_SEQUENCE_CACHE.set(k, unpackWaypointSequence(v));
-
-            }
-
-          }
-
-          console.log(`Loaded offline waypoint sequences cache (${Object.keys(db).length} pre-seeded sequences).`);
+          console.log(`Loaded offline waypoint sequences cache (${Object.keys(db).length} pre-seeded sequences; lazy unpack).`);
 
           return db;
 
@@ -69919,17 +69957,7 @@
 
           WAYPOINT_SEQUENCES_CACHE = db;
 
-          for (const [k, v] of Object.entries(db)) {
-
-            if (!window.OSRM_WAYPOINT_SEQUENCE_CACHE.has(k)) {
-
-              window.OSRM_WAYPOINT_SEQUENCE_CACHE.set(k, unpackWaypointSequence(v));
-
-            }
-
-          }
-
-          console.log("Loaded waypoint sequences cache from GitHub raw.");
+          console.log("Loaded waypoint sequences cache from GitHub raw (lazy unpack).");
 
           return db;
 
@@ -70529,6 +70557,63 @@
 
     window.calculateAccurateRouteToll = calculateAccurateRouteToll;
 
+    function buildLightweightWorkerRoute(route) {
+      if (!route) return route;
+      const parsedSteps = route.steps || null;
+      const rId = (route.id || '').toLowerCase();
+      const _usesTurnpike = (typeof route._usesTurnpike === 'boolean')
+        ? route._usesTurnpike
+        : (parsedSteps ? parsedSteps.some(s => {
+            const sn = (s.name || '').toLowerCase();
+            const sr = (s.ref || '').toLowerCase();
+            return sn.includes('turnpike') || sr.includes('turnpike') || sr.includes('patp') || sn.includes('toll road');
+          }) : true);
+      const _usesI68 = (typeof route._usesI68 === 'boolean')
+        ? route._usesI68
+        : Boolean((route.id && route.id.includes('md_i68')) || (parsedSteps && parsedSteps.some(s => {
+            const sn = (s.name || '').toLowerCase();
+            const sr = (s.ref || '').toLowerCase();
+            return sr.includes('68') || sn.includes('68');
+          })));
+      const _usesPA576 = (typeof route._usesPA576 === 'boolean')
+        ? route._usesPA576
+        : Boolean(rId.includes('us22') || rId.includes('576') || (parsedSteps && parsedSteps.some(s => {
+            const sn = (s.name || '').toLowerCase();
+            const sr = (s.ref || '').toLowerCase();
+            return sr.includes('576') || sn.includes('576') || sn.includes('southern beltway');
+          })));
+      const _usesNJTurnpike = (typeof route._usesNJTurnpike === 'boolean')
+        ? route._usesNJTurnpike
+        : Boolean(rId.includes('njtpk') || (parsedSteps && parsedSteps.some(s => {
+            const sn = (s.name || '').toLowerCase();
+            const sr = (s.ref || '').toLowerCase();
+            return sn.includes('new jersey turnpike') || sr.includes('nj turnpike') || sn.includes('njtpk') || sn.includes('delaware river extension') || sr.includes('i 276') || sr.includes('i-276');
+          })));
+      const _turnpikeMiles = (typeof route._turnpikeMiles === 'number')
+        ? route._turnpikeMiles
+        : (parsedSteps ? parsedSteps.filter(s => {
+            const sn = (s.name || '').toLowerCase();
+            const sr = (s.ref || '').toLowerCase();
+            return sn.includes('turnpike') || sr.includes('turnpike') || sr.includes('patp');
+          }).reduce((acc, s) => acc + (s.distance_miles || 0), 0) : 0);
+      return {
+        id: route.id,
+        name: route.name,
+        origin: route.origin,
+        destination: route.destination,
+        distance: route.distance,
+        speed_mph: route.speed_mph,
+        toll: route.toll,
+        toll_subtitle: route.toll_subtitle,
+        decamilla_stop: route.decamilla_stop || null,
+        _usesTurnpike,
+        _usesI68,
+        _usesPA576,
+        _usesNJTurnpike,
+        _turnpikeMiles
+      };
+    }
+
     function resolveCandidateToll(origGeo, destGeo, routeObj, candidateStops = [], has_ezpass = null, tollOptions = null) {
 
       if (has_ezpass === null) {
@@ -70583,7 +70668,9 @@
 
       const parsedSteps = routeObj ? routeObj.steps : null;
 
-      const usesTurnpike = parsedSteps ? parsedSteps.some(s => {
+      const usesTurnpike = (routeObj && typeof routeObj._usesTurnpike === 'boolean')
+        ? routeObj._usesTurnpike
+        : (parsedSteps ? parsedSteps.some(s => {
 
         const sn = (s.name || '').toLowerCase();
 
@@ -70591,11 +70678,13 @@
 
         return sn.includes('turnpike') || sr.includes('turnpike') || sr.includes('patp') || sn.includes('toll road');
 
-      }) : true;
+      }) : true);
 
 
 
-      const usesI68 = (routeObj && routeObj.id && routeObj.id.includes('md_i68')) || (parsedSteps && parsedSteps.some(s => {
+      const usesI68 = (routeObj && typeof routeObj._usesI68 === 'boolean')
+        ? routeObj._usesI68
+        : Boolean((routeObj && routeObj.id && routeObj.id.includes('md_i68')) || (parsedSteps && parsedSteps.some(s => {
 
         const sn = (s.name || '').toLowerCase();
 
@@ -70603,7 +70692,7 @@
 
         return sr.includes('68') || sn.includes('68');
 
-      }));
+      })));
 
 
 
@@ -70673,7 +70762,9 @@
 
         const rId = (routeObj && routeObj.id) ? routeObj.id.toLowerCase() : '';
 
-        const usesPA576 = rId.includes('us22') || rId.includes('576') || (parsedSteps && parsedSteps.some(s => {
+        const usesPA576 = (routeObj && typeof routeObj._usesPA576 === 'boolean')
+          ? routeObj._usesPA576
+          : Boolean(rId.includes('us22') || rId.includes('576') || (parsedSteps && parsedSteps.some(s => {
 
           const sn = (s.name || '').toLowerCase();
 
@@ -70681,7 +70772,7 @@
 
           return sr.includes('576') || sn.includes('576') || sn.includes('southern beltway');
 
-        }));
+        })));
 
         if (usesPA576) {
 
@@ -70737,7 +70828,9 @@
 
         const rId = (routeObj && routeObj.id) ? routeObj.id.toLowerCase() : '';
 
-        const usesNJTurnpike = rId.includes('njtpk') || (parsedSteps && parsedSteps.some(s => {
+        const usesNJTurnpike = (routeObj && typeof routeObj._usesNJTurnpike === 'boolean')
+          ? routeObj._usesNJTurnpike
+          : Boolean(rId.includes('njtpk') || (parsedSteps && parsedSteps.some(s => {
 
           const sn = (s.name || '').toLowerCase();
 
@@ -70745,7 +70838,7 @@
 
           return sn.includes('new jersey turnpike') || sr.includes('nj turnpike') || sn.includes('njtpk') || sn.includes('delaware river extension') || sr.includes('i 276') || sr.includes('i-276');
 
-        }));
+        })));
 
 
 
@@ -70853,7 +70946,9 @@
 
         const rId = (routeObj && routeObj.id) ? routeObj.id.toLowerCase() : '';
 
-        const usesNJTurnpike = rId.includes('njtpk') || (parsedSteps && parsedSteps.some(s => {
+        const usesNJTurnpike = (routeObj && typeof routeObj._usesNJTurnpike === 'boolean')
+          ? routeObj._usesNJTurnpike
+          : Boolean(rId.includes('njtpk') || (parsedSteps && parsedSteps.some(s => {
 
           const sn = (s.name || '').toLowerCase();
 
@@ -70861,7 +70956,7 @@
 
           return sn.includes('new jersey turnpike') || sr.includes('nj turnpike') || sn.includes('njtpk') || sn.includes('delaware river extension') || sr.includes('i 276') || sr.includes('i-276');
 
-        }));
+        })));
 
 
 
@@ -70977,7 +71072,9 @@
 
       }
 
-      const turnpikeMiles = parsedSteps
+      const turnpikeMiles = (routeObj && typeof routeObj._turnpikeMiles === 'number')
+        ? routeObj._turnpikeMiles
+        : (parsedSteps
 
         ? parsedSteps.filter(s => {
 
@@ -70989,7 +71086,7 @@
 
           }).reduce((acc, s) => acc + (s.distance_miles || 0), 0)
 
-        : 0;
+        : 0);
 
       const rate = has_ezpass ? 0.165 : 0.33;
 
@@ -74036,6 +74133,15 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
     async function recomputeCurrentRoute(activeProfiler) {
 
+      window.lastStage1Candidates = null;
+      window.lastEvaluatedPool = null;
+      if (typeof document !== 'undefined') {
+        const _durSlider = document.getElementById('maxDurationToleranceSlider');
+        const _exclChk = document.getElementById('excludeCheapestFromCap');
+        if (_durSlider) _durSlider.disabled = true;
+        if (_exclChk) _exclChk.disabled = true;
+      }
+
       const profiler = activeProfiler || window.currentCalculationProfiler || new CalculationProfiler("RecalculateRoute");
 
       window.currentCalculationProfiler = profiler;
@@ -75984,12 +76090,13 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
         const payloads = [];
         const baseRouteName = route.name || route.id || ('Route ' + (rIdx + 1));
+        const workerRoute = buildLightweightWorkerRoute(route);
 
         if (originSuccs.length === 0) {
           payloads.push({
             routeIndex: rIdx,
             totalRoutes: activeRoutesData.length,
-            route: route,
+            route: workerRoute,
             cData: cData,
             params: sharedParams,
             precomputed: sharedPrecomputed,
@@ -76013,7 +76120,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           payloads.push({
             routeIndex: rIdx,
             totalRoutes: activeRoutesData.length,
-            route: route,
+            route: workerRoute,
             cData: cData,
             params: sharedParams,
             precomputed: sharedPrecomputed,
@@ -76025,7 +76132,10 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
         return payloads;
       }
-      async function runMatrixStateTreeSearch(allPayloads) {
+      async function runMatrixStateTreeSearch(allPayloads, routesSnapshot) {
+        const runRoutes = Array.isArray(routesSnapshot)
+          ? routesSnapshot
+          : (Array.isArray(activeRoutesData) ? activeRoutesData.slice() : []);
         const candidates = [];
         const totalTasks = allPayloads.length;
         if (totalTasks === 0) return candidates;
@@ -76090,6 +76200,12 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                       taskProgress[tIdx] = 1.0;
                       completedTasks++;
                       if (e.data.candidates && e.data.candidates.length > 0) {
+                        const sharedRoute = runRoutes[e.data.routeIndex] || null;
+                        if (sharedRoute) {
+                          for (let ci = 0; ci < e.data.candidates.length; ci++) {
+                            e.data.candidates[ci].route = sharedRoute;
+                          }
+                        }
                         candidates.push(...e.data.candidates);
                       }
                       if (e.data.stats) {
@@ -76125,6 +76241,12 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             for (let t = 0; t < totalTasks; t++) {
               const res = executeCorridorTreeSearch(allPayloads[t], (pct, msg) => updateCalcProgress(pct, msg));
               const taskCand = (res && res.candidates) ? res.candidates : (Array.isArray(res) ? res : []);
+              const sharedRoute = runRoutes[allPayloads[t].routeIndex] || null;
+              if (sharedRoute) {
+                for (let ci = 0; ci < taskCand.length; ci++) {
+                  taskCand[ci].route = sharedRoute;
+                }
+              }
               candidates.push(...taskCand);
               if (res && res.stats) taskStatsList[t] = res.stats;
             }
@@ -76136,6 +76258,12 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           for (let t = 0; t < totalTasks; t++) {
             const res = executeCorridorTreeSearch(allPayloads[t], (pct, msg) => updateCalcProgress(pct, msg));
             const taskCand = (res && res.candidates) ? res.candidates : (Array.isArray(res) ? res : []);
+            const sharedRoute = runRoutes[allPayloads[t].routeIndex] || null;
+            if (sharedRoute) {
+              for (let ci = 0; ci < taskCand.length; ci++) {
+                taskCand[ci].route = sharedRoute;
+              }
+            }
             candidates.push(...taskCand);
             if (res && res.stats) taskStatsList[t] = res.stats;
           }
@@ -76182,10 +76310,11 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
       });
 
       profiler.startStage("Payload Generation & Leg Physics");
+      const runRoutesSnapshot = activeRoutesData.slice();
       const allStage1Payloads = [];
       for (let pIdx = 0; pIdx < stage1Pairs.length; pIdx++) {
         const pair = stage1Pairs[pIdx];
-        for (let rIdx = 0; rIdx < activeRoutesData.length; rIdx++) {
+        for (let rIdx = 0; rIdx < runRoutesSnapshot.length; rIdx++) {
           const slicedPayloads = buildStage1Payloads(rIdx, pair.off, pair.cap, min_leg_mins, max_leg_mins, false);
           allStage1Payloads.push(...slicedPayloads);
         }
@@ -76218,7 +76347,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
       });
 
       profiler.startStage("Forward State Tree (Multi-Worker Pool)");
-      stage1_candidates = await runMatrixStateTreeSearch(allStage1Payloads);
+      stage1_candidates = await runMatrixStateTreeSearch(allStage1Payloads, runRoutesSnapshot);
+      allStage1Payloads.length = 0;
 
       window.lastStage1Candidates = stage1_candidates;
 
@@ -76726,9 +76856,11 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
           // Tier 1: Option A Pre-seeded Offline Cache & LocalStorage Check
 
-          if (window.OSRM_WAYPOINT_SEQUENCE_CACHE.has(key)) {
+          const cachedSeq = getOsrmSequenceCache(key);
 
-            osrmResponses.set(key, window.OSRM_WAYPOINT_SEQUENCE_CACHE.get(key));
+          if (cachedSeq) {
+
+            osrmResponses.set(key, cachedSeq);
 
             return;
 
@@ -76818,7 +76950,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
               };
 
-              window.OSRM_WAYPOINT_SEQUENCE_CACHE.set(key, optionBObj);
+              setOsrmSequenceCache(key, optionBObj);
 
               osrmResponses.set(key, optionBObj);
 
@@ -76912,7 +77044,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
                 };
 
-                window.OSRM_WAYPOINT_SEQUENCE_CACHE.set(key, osrmObj);
+                setOsrmSequenceCache(key, osrmObj);
 
                 osrmResponses.set(key, osrmObj);
 
@@ -77899,6 +78031,9 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         const pWorkersCount = Math.max(1, Math.min(polishTasks.length, Math.min(8, availCores)));
         const pWorkers = [];
 
+        const routeByIdMap = new Map(runRoutesSnapshot.map(r => [r.id, r]));
+        const lightweightRouteById = new Map(runRoutesSnapshot.map(r => [r.id, buildLightweightWorkerRoute(r)]));
+
         try {
           await new Promise((resolve, reject) => {
             let nextIdx = 0;
@@ -77933,10 +78068,14 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                   workerSentSeqKeys.add(task.seqKey);
                   osrmDataPayload = osrmLegsByKey[task.seqKey] || null;
                 }
+                const lightRoute = (task.cand && task.cand.route)
+                  ? (lightweightRouteById.get(task.cand.route.id) || buildLightweightWorkerRoute(task.cand.route))
+                  : null;
+                const workerCand = lightRoute ? { ...task.cand, route: lightRoute } : task.cand;
                 worker.postMessage({
                   type: 'polish',
                   task: {
-                    cand: task.cand,
+                    cand: workerCand,
                     regimes: task.regimes,
                     depHourOffsets,
                     departure_hours,
@@ -77958,6 +78097,9 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                       const item = d.results[k];
                       const origOsrm = osrmResponses.get(item._seqKey);
                       item.osrmDetailedCoords = origOsrm ? origOsrm.coordinates : null;
+                      if (item.route && item.route.id && routeByIdMap.has(item.route.id)) {
+                        item.route = routeByIdMap.get(item.route.id);
+                      }
                       delete item._seqKey;
                       polishedCandidates.push(item);
                     }
@@ -77986,6 +78128,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         } finally {
           pWorkers.forEach(w => { try { w.terminate(); } catch (_) {} });
           URL.revokeObjectURL(pUrl);
+          for (const k of Object.keys(osrmLegsByKey)) delete osrmLegsByKey[k];
         }
       }
 
@@ -78061,6 +78204,13 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         : (combinedTop.length > 0 ? [] : stage1_candidates.filter(isStage1CapCompliant));
 
       window.lastEvaluatedPool = finalPool;
+      if (typeof document !== 'undefined') {
+        const _poolReady = Boolean(finalPool && finalPool.length > 0);
+        const _durSlider = document.getElementById('maxDurationToleranceSlider');
+        const _exclChk = document.getElementById('excludeCheapestFromCap');
+        if (_durSlider) _durSlider.disabled = !_poolReady;
+        if (_exclChk) _exclChk.disabled = !_poolReady;
+      }
 
 
 
