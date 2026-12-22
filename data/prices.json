@@ -122,15 +122,15 @@
       "CCS1"
     ],
     "rate_regular": {
-      "off_peak": 0.55,
-      "on_peak": 0.55
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "gm_discount_eligible": false,
     "gm_discount_pct": 0.0,
     "ea_pass_eligible": false,
     "membership_rate": {
-      "off_peak": 0.55,
-      "on_peak": 0.55
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "session_fee": 0.0,
     "plugshare_url": "https://dcfctracker.com/stations/421314",
@@ -1018,15 +1018,15 @@
       "CCS1"
     ],
     "rate_regular": {
-      "off_peak": 0.64,
-      "on_peak": 0.64
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "gm_discount_eligible": false,
     "gm_discount_pct": 0.0,
     "ea_pass_eligible": false,
     "membership_rate": {
-      "off_peak": 0.64,
-      "on_peak": 0.64
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "session_fee": 0.0,
     "plugshare_url": "https://dcfctracker.com/stations/465435",
@@ -1072,15 +1072,15 @@
       "CCS1"
     ],
     "rate_regular": {
-      "off_peak": 0.55,
-      "on_peak": 0.55
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "gm_discount_eligible": false,
     "gm_discount_pct": 0.0,
     "ea_pass_eligible": false,
     "membership_rate": {
-      "off_peak": 0.55,
-      "on_peak": 0.55
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "session_fee": 0.0,
     "plugshare_url": "https://dcfctracker.com/stations/451875",
@@ -1156,15 +1156,15 @@
       "CCS1"
     ],
     "rate_regular": {
-      "off_peak": 0.64,
-      "on_peak": 0.64
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "gm_discount_eligible": false,
     "gm_discount_pct": 0.0,
     "ea_pass_eligible": false,
     "membership_rate": {
-      "off_peak": 0.64,
-      "on_peak": 0.64
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "session_fee": 0.0,
     "plugshare_url": "https://dcfctracker.com/stations/469602",
@@ -4924,15 +4924,15 @@
       "CCS1"
     ],
     "rate_regular": {
-      "off_peak": 0.58,
-      "on_peak": 0.58
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "gm_discount_eligible": false,
     "gm_discount_pct": 0.0,
     "ea_pass_eligible": false,
     "membership_rate": {
-      "off_peak": 0.58,
-      "on_peak": 0.58
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "session_fee": 0.0,
     "plugshare_url": "https://dcfctracker.com/stations/451863",
@@ -5437,15 +5437,15 @@
       "CCS1"
     ],
     "rate_regular": {
-      "off_peak": 0.55,
-      "on_peak": 0.55
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "gm_discount_eligible": false,
     "gm_discount_pct": 0.0,
     "ea_pass_eligible": false,
     "membership_rate": {
-      "off_peak": 0.55,
-      "on_peak": 0.55
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "session_fee": 0.0,
     "plugshare_url": "https://dcfctracker.com/stations/451862",
@@ -19330,15 +19330,15 @@
       "CCS1"
     ],
     "rate_regular": {
-      "off_peak": 0.64,
-      "on_peak": 0.64
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "gm_discount_eligible": false,
     "gm_discount_pct": 0.0,
     "ea_pass_eligible": false,
     "membership_rate": {
-      "off_peak": 0.64,
-      "on_peak": 0.64
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "session_fee": 0.0,
     "plugshare_url": "https://dcfctracker.com/stations/465434",
@@ -19357,15 +19357,15 @@
       "CCS1"
     ],
     "rate_regular": {
-      "off_peak": 0.55,
-      "on_peak": 0.55
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "gm_discount_eligible": false,
     "gm_discount_pct": 0.0,
     "ea_pass_eligible": false,
     "membership_rate": {
-      "off_peak": 0.55,
-      "on_peak": 0.55
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "session_fee": 0.0,
     "plugshare_url": "https://dcfctracker.com/stations/421313",
@@ -19384,15 +19384,15 @@
       "CCS1"
     ],
     "rate_regular": {
-      "off_peak": 0.55,
-      "on_peak": 0.55
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "gm_discount_eligible": false,
     "gm_discount_pct": 0.0,
     "ea_pass_eligible": false,
     "membership_rate": {
-      "off_peak": 0.55,
-      "on_peak": 0.55
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "session_fee": 0.0,
     "plugshare_url": "https://dcfctracker.com/stations/457672",
@@ -19411,15 +19411,15 @@
       "CCS1"
     ],
     "rate_regular": {
-      "off_peak": 0.55,
-      "on_peak": 0.55
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "gm_discount_eligible": false,
     "gm_discount_pct": 0.0,
     "ea_pass_eligible": false,
     "membership_rate": {
-      "off_peak": 0.55,
-      "on_peak": 0.55
+      "off_peak": 0.59,
+      "on_peak": 0.59
     },
     "session_fee": 0.0,
     "plugshare_url": "https://dcfctracker.com/stations/451876",

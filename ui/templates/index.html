@@ -81107,9 +81107,17 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
 
 
+    const APPLEGREEN_FIXED_RATE = 0.59;
+    function isApplegreenStation(station) {
+      if (!station) return false;
+      const id = String(station.id || '').trim().toLowerCase();
+      const net = String(station.network || '').trim().toLowerCase();
+      const name = String(station.name || station.title || '').trim().toLowerCase();
+      return net === 'applegreen' || net.includes('applegreen') || id.startsWith('ag-') || name.includes('applegreen');
+    }
+
     const MANUALLY_VERIFIED_OVERRIDES = {
       'cp-hancock-md': { on: 0.40, off: 0.40, stalls: 2, url: 'https://driver.chargepoint.com/stations/13210691', verified: true },
-      'ag-blue-mountain-pa': { on: 0.55, off: 0.55, stalls: 4, url: 'https://dcfctracker.com/stations/451875', verified: true },
       'ionna-cambridge-oh': { on: 0.39, off: 0.39, stalls: 8, url: 'https://www.ionna.com/ev-charging-stations/oh/cambridge/61600-southgate-rd-43725/', verified: true },
       'ionna-chester-springs-pa': { on: 0.35, off: 0.35, stalls: 8, url: 'https://www.ionna.com/ev-charging-stations/pa/chester-springs/1800-ticonderoga-blvd-19425/', verified: true },
       'ionna-frederick-md': { on: 0.39, off: 0.39, stalls: 8, url: 'https://www.ionna.com/ev-charging-stations/md/frederick/1390-w-patrick-st-21703/', verified: true },
@@ -81137,6 +81145,22 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
         return { on: null, off: null, url: station.plug, verified: false, blocked: true };
 
+      }
+
+      // 0. Hardcoded Applegreen flat tariff ($0.59/kWh) — excluded from automatic scrapers
+      if (isApplegreenStation(station)) {
+        return {
+          on: APPLEGREEN_FIXED_RATE,
+          off: APPLEGREEN_FIXED_RATE,
+          mem_on: station.mem_on != null ? APPLEGREEN_FIXED_RATE : undefined,
+          mem_off: station.mem_off != null ? APPLEGREEN_FIXED_RATE : undefined,
+          tou_rates: [],
+          gm: false,
+          gm_pct: 0.0,
+          stalls: station.stalls || 4,
+          url: station.plug,
+          verified: true
+        };
       }
 
 
@@ -81637,6 +81661,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
           db.dcfc.forEach(d => {
 
+            if ((d.network || '').toLowerCase().includes('applegreen') || (d.name || '').toLowerCase().includes('applegreen')) return;
+
             if (d.verified === false && d.lat != null && d.lon != null && (d.power_kw == null || d.power_kw >= 100)) {
 
               const id = `dcfc-${d.dcfc_id}`;
@@ -81707,6 +81733,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
           const isTesla = isTeslaNetwork(s.network);
 
+          const isApplegreen = isApplegreenStation(s);
+
           const manual = manualDb[s.id];
 
 
@@ -81719,7 +81747,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
           }
 
-          if (!s.price_verified || s.on == null || s.on <= 0 || hasOverride || isTesla) {
+          if (!s.price_verified || s.on == null || s.on <= 0 || hasOverride || isTesla || isApplegreen) {
 
             const res = matchStationToScrapedData(s, db);
 
@@ -82498,6 +82526,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         if (db && Array.isArray(db.dcfc)) {
 
           db.dcfc.forEach(d => {
+
+            if ((d.network || '').toLowerCase().includes('applegreen') || (d.name || '').toLowerCase().includes('applegreen')) return;
 
             if (d.verified === false && d.lat != null && d.lon != null && (d.power_kw == null || d.power_kw >= 100)) {
 

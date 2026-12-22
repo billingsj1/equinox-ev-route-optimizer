@@ -127,20 +127,6 @@
       "lon": -76.4116
     },
     {
-      "dcfc_id": "457672",
-      "network": "applegreen electric",
-      "name": "Bowmansville Service Plaza",
-      "address": "Pennsylvania Tpke MM 289.9, 17507",
-      "state": "PA",
-      "price": 0.55,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/457672",
-      "lat": 40.202568,
-      "lon": -76.01611
-    },
-    {
       "dcfc_id": "445739",
       "network": "Francis Energy",
       "name": "Pizza Hut - Breezewood",
@@ -1000,48 +986,6 @@
       "lon": -75.138423
     },
     {
-      "dcfc_id": "451876",
-      "network": "applegreen electric",
-      "name": "New Stanton Service Plaza",
-      "address": "724 New Stanton Plaza Rd, 15639",
-      "state": "PA",
-      "price": 0.55,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/451876",
-      "lat": 40.2061,
-      "lon": -79.56548
-    },
-    {
-      "dcfc_id": "451873",
-      "network": "applegreen electric",
-      "name": "Hickory Run Service Plaza NB",
-      "address": "256 Danner Rd, 18229",
-      "state": "PA",
-      "price": 0.55,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/451873",
-      "lat": 40.97084,
-      "lon": -75.63097
-    },
-    {
-      "dcfc_id": "451874",
-      "network": "applegreen electric",
-      "name": "Hickory Run Service Plaza SB",
-      "address": "256 Danner Rd, 18229",
-      "state": "PA",
-      "price": 0.55,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/451874",
-      "lat": 40.96981,
-      "lon": -75.6313
-    },
-    {
       "dcfc_id": "371741",
       "network": "ChargePoint",
       "name": "Love&#x27;s 366 - Pa",
@@ -1138,20 +1082,6 @@
       "url": "https://dcfctracker.com/stations/308774",
       "lat": 40.167961,
       "lon": -74.897025
-    },
-    {
-      "dcfc_id": "465434",
-      "network": "applegreen electric",
-      "name": "PA Turnpike - Lawn",
-      "address": "Milepost 258.8 W, 17041",
-      "state": "PA",
-      "price": 0.64,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/465434",
-      "lat": 40.20811,
-      "lon": -76.57506
     },
     {
       "dcfc_id": "398357",
@@ -1292,20 +1222,6 @@
       "url": "https://dcfctracker.com/stations/445862",
       "lat": 41.196726,
       "lon": -80.241445
-    },
-    {
-      "dcfc_id": "469602",
-      "network": "applegreen electric",
-      "name": "Highspire Service Plaza",
-      "address": "PA Turnpike MM 249.7 E, 17057",
-      "state": "PA",
-      "price": 0.64,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/469602",
-      "lat": 40.209816,
-      "lon": -76.743883
     },
     {
       "dcfc_id": "164770",
@@ -1600,20 +1516,6 @@
       "url": "https://dcfctracker.com/stations/451444",
       "lat": 40.219,
       "lon": -79.61038
-    },
-    {
-      "dcfc_id": "451875",
-      "network": "applegreen electric",
-      "name": "Blue Mountain Service Plaza",
-      "address": "203 Blue Mountain Plaza, 17240",
-      "state": "PA",
-      "price": 0.55,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/451875",
-      "lat": 40.166137,
-      "lon": -77.597026
     },
     {
       "dcfc_id": "446568",
@@ -2372,34 +2274,6 @@
       "lon": -79.732108
     },
     {
-      "dcfc_id": "421314",
-      "network": "applegreen electric",
-      "name": "North Somerset Service Plaza",
-      "address": "179 N Plaza Access Rd, 15501",
-      "state": "PA",
-      "price": 0.55,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/421314",
-      "lat": 39.999957,
-      "lon": -79.04351
-    },
-    {
-      "dcfc_id": "421313",
-      "network": "applegreen electric",
-      "name": "South Somerset Service Plaza",
-      "address": "327 Industrial Park Rd, 15501",
-      "state": "PA",
-      "price": 0.55,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/421313",
-      "lat": 39.999309,
-      "lon": -79.047304
-    },
-    {
       "dcfc_id": "389834",
       "network": "Blink",
       "name": "Bergey&#x27;s",
@@ -2608,34 +2482,6 @@
       "url": "https://dcfctracker.com/stations/448710",
       "lat": 40.189012,
       "lon": -80.213397
-    },
-    {
-      "dcfc_id": "465436",
-      "network": "applegreen electric",
-      "name": "PA Turnpike - Sideling Hill Eastbound",
-      "address": "Milepost 172.3 E, 16689",
-      "state": "PA",
-      "price": 0.64,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/465436",
-      "lat": 40.058364,
-      "lon": -78.081258
-    },
-    {
-      "dcfc_id": "465435",
-      "network": "applegreen electric",
-      "name": "PA Turnpike - Sideling Hill Westbound",
-      "address": "Milepost 172.3 W, 16689",
-      "state": "PA",
-      "price": 0.64,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/465435",
-      "lat": 40.059023,
-      "lon": -78.0824
     },
     {
       "dcfc_id": "331165",
@@ -3199,34 +3045,6 @@
       "url": "https://dcfctracker.com/stations/234711",
       "lat": 41.016727,
       "lon": -80.663109
-    },
-    {
-      "dcfc_id": "451854",
-      "network": "applegreen electric",
-      "name": "Great Lakes Service Plaza",
-      "address": "2000 E Edgerton Rd, 44147",
-      "state": "OH",
-      "price": 0.55,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/451854",
-      "lat": 41.29182,
-      "lon": -81.67072
-    },
-    {
-      "dcfc_id": "451853",
-      "network": "applegreen electric",
-      "name": "Towpath Service Plaza",
-      "address": "10037 Broadview Rd, 44147",
-      "state": "OH",
-      "price": 0.55,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/451853",
-      "lat": 41.29235,
-      "lon": -81.67631
     },
     {
       "dcfc_id": "373049",
@@ -5033,34 +4851,6 @@
       "url": "https://dcfctracker.com/stations/372033",
       "lat": 40.492663,
       "lon": -81.471883
-    },
-    {
-      "dcfc_id": "451855",
-      "network": "applegreen electric",
-      "name": "Glacier Hills Service Plaza",
-      "address": "Ohio Turnpike Milepost 237.2 E, 44443",
-      "state": "OH",
-      "price": 0.55,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/451855",
-      "lat": 40.93893,
-      "lon": -80.58811
-    },
-    {
-      "dcfc_id": "451856",
-      "network": "applegreen electric",
-      "name": "Mahoning Valley Service Plaza",
-      "address": "Ohio Turnpike Milepost 237.2 W, 44443",
-      "state": "OH",
-      "price": 0.55,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/451856",
-      "lat": 40.94022,
-      "lon": -80.58507
     },
     {
       "dcfc_id": "154175",
@@ -7393,34 +7183,6 @@
       "lon": -75.05113
     },
     {
-      "dcfc_id": "347237",
-      "network": "applegreen electric",
-      "name": "Applegreen Electric - Connie Chung Service Area",
-      "address": "1339 Broad St, 07003",
-      "state": "NJ",
-      "price": 0.64,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/347237",
-      "lat": 40.83629,
-      "lon": -74.180923
-    },
-    {
-      "dcfc_id": "384163",
-      "network": "applegreen electric",
-      "name": "Larry Doby Brookdale North Service Plaza",
-      "address": "Garden State Pkwy, 07003",
-      "state": "NJ",
-      "price": 0.55,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/384163",
-      "lat": 40.839402,
-      "lon": -74.178958
-    },
-    {
       "dcfc_id": "223791",
       "network": "Electrify America",
       "name": "UBP Bloomfield Crossing (Bloomfield, NJ)",
@@ -7559,20 +7321,6 @@
       "url": "https://dcfctracker.com/stations/260888",
       "lat": 40.588183,
       "lon": -74.227058
-    },
-    {
-      "dcfc_id": "384162",
-      "network": "applegreen electric",
-      "name": "Walt Whitman Service Plaza",
-      "address": "700 NJ Turnpike, 08034",
-      "state": "NJ",
-      "price": 0.58,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/384162",
-      "lat": 39.886485,
-      "lon": -75.002073
     },
     {
       "dcfc_id": "171369",
@@ -7743,20 +7491,6 @@
       "lon": -75.0991
     },
     {
-      "dcfc_id": "397998",
-      "network": "applegreen electric",
-      "name": "Joyce Kilmer Travel Plaza",
-      "address": "NJ Turnpike Mile 8 N, 08816",
-      "state": "NJ",
-      "price": 0.55,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/397998",
-      "lat": 40.415918,
-      "lon": -74.444351
-    },
-    {
       "dcfc_id": "167237",
       "network": "Electrify America",
       "name": "Walmart 3078 (East Brunswick, NJ)",
@@ -7769,20 +7503,6 @@
       "url": "https://dcfctracker.com/stations/167237",
       "lat": 40.45732,
       "lon": -74.39923
-    },
-    {
-      "dcfc_id": "451861",
-      "network": "applegreen electric",
-      "name": "Molly Pitcher Service Area",
-      "address": "NJ Turnpike Milepost 71.7 S, 08512",
-      "state": "NJ",
-      "price": 0.58,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/451861",
-      "lat": 40.322468,
-      "lon": -74.486874
     },
     {
       "dcfc_id": "417770",
@@ -8053,20 +7773,6 @@
       "lon": -74.292012
     },
     {
-      "dcfc_id": "469603",
-      "network": "applegreen electric",
-      "name": "Frank Sinatra Service Plaza",
-      "address": "Garden State Pkwy Milepost 41, 08205",
-      "state": "NJ",
-      "price": 0.6,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/469603",
-      "lat": 39.471006,
-      "lon": -74.529296
-    },
-    {
       "dcfc_id": "262651",
       "network": "ChargePoint",
       "name": "Us Gas And Food",
@@ -8135,34 +7841,6 @@
       "url": "https://dcfctracker.com/stations/228850",
       "lat": 39.443826,
       "lon": -74.62748
-    },
-    {
-      "dcfc_id": "397997",
-      "network": "applegreen electric",
-      "name": "Richard Stockton Travel Plaza",
-      "address": "NJ Turnpike Post 58 S, 08620",
-      "state": "NJ",
-      "price": 0.58,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/397997",
-      "lat": 40.177088,
-      "lon": -74.631846
-    },
-    {
-      "dcfc_id": "384164",
-      "network": "applegreen electric",
-      "name": "Woodrow Wilson Service Plaza",
-      "address": "75 New Jersey Turnpike, 08620",
-      "state": "NJ",
-      "price": 0.58,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/384164",
-      "lat": 40.175659,
-      "lon": -74.629991
     },
     {
       "dcfc_id": "228536",
@@ -8575,20 +8253,6 @@
       "lon": -74.989281
     },
     {
-      "dcfc_id": "451860",
-      "network": "applegreen electric",
-      "name": "James Gandolfini Service Area",
-      "address": "172 Gardon State Pkwy MM 172, 07645",
-      "state": "NJ",
-      "price": 0.55,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/451860",
-      "lat": 41.048643,
-      "lon": -74.066128
-    },
-    {
       "dcfc_id": "418044",
       "network": "Electrify America",
       "name": "Wakefern Shoprite 594 (Moorestown, NJ)",
@@ -8629,20 +8293,6 @@
       "url": "https://dcfctracker.com/stations/473147",
       "lat": 39.968691,
       "lon": -74.901245
-    },
-    {
-      "dcfc_id": "384161",
-      "network": "applegreen electric",
-      "name": "James Fenimore Cooper Service Plaza",
-      "address": "1400 NJ Turnpike, 08054",
-      "state": "NJ",
-      "price": 0.58,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/384161",
-      "lat": 39.980769,
-      "lon": -74.887187
     },
     {
       "dcfc_id": "422053",
@@ -9025,34 +8675,6 @@
       "lon": -74.350922
     },
     {
-      "dcfc_id": "451858",
-      "network": "applegreen electric",
-      "name": "Clara Barton Service Area",
-      "address": "N Stumpy Rd, 08069",
-      "state": "NJ",
-      "price": 0.58,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/451858",
-      "lat": 39.698032,
-      "lon": -75.395966
-    },
-    {
-      "dcfc_id": "451859",
-      "network": "applegreen electric",
-      "name": "John Fenwick Service Area",
-      "address": "NJ Turnpike Milepost 5 N, 08069",
-      "state": "NJ",
-      "price": 0.58,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/451859",
-      "lat": 39.695575,
-      "lon": -75.397064
-    },
-    {
       "dcfc_id": "238821",
       "network": "EVgo",
       "name": "Convery Plaza Shopping Center",
@@ -9137,20 +8759,6 @@
       "lon": -74.28473
     },
     {
-      "dcfc_id": "384165",
-      "network": "applegreen electric",
-      "name": "Vince Lombardi Service Plaza",
-      "address": "116 E New Jersey Turnpike, 07657",
-      "state": "NJ",
-      "price": 0.58,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/384165",
-      "lat": 40.822714,
-      "lon": -74.031079
-    },
-    {
       "dcfc_id": "454142",
       "network": "Red E",
       "name": "Willis Field",
@@ -9163,20 +8771,6 @@
       "url": "https://dcfctracker.com/stations/454142",
       "lat": 40.843222,
       "lon": -74.006972
-    },
-    {
-      "dcfc_id": "451862",
-      "network": "applegreen electric",
-      "name": "Alexander Hamilton Service Area",
-      "address": "Garden State Pkwy Milepoost 151.3 S, 07094",
-      "state": "NJ",
-      "price": 0.55,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/451862",
-      "lat": 40.770612,
-      "lon": -74.065318
     },
     {
       "dcfc_id": "167270",
@@ -9443,20 +9037,6 @@
       "url": "https://dcfctracker.com/stations/357749",
       "lat": 40.213685,
       "lon": -74.756737
-    },
-    {
-      "dcfc_id": "451857",
-      "network": "applegreen electric",
-      "name": "Whitney Houston Service Area",
-      "address": "1 Vauxhall Rd, 07038",
-      "state": "NJ",
-      "price": 0.58,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/451857",
-      "lat": 40.698688,
-      "lon": -74.252493
     },
     {
       "dcfc_id": "405338",
@@ -9836,20 +9416,6 @@
       "url": "https://dcfctracker.com/stations/356136",
       "lat": 39.223653,
       "lon": -74.785304
-    },
-    {
-      "dcfc_id": "451863",
-      "network": "applegreen electric",
-      "name": "Grover Cleveland Service Area",
-      "address": "NJ Turnpike Milepost 92.9 N, 07077",
-      "state": "NJ",
-      "price": 0.58,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/451863",
-      "lat": 40.556157,
-      "lon": -74.264222
     },
     {
       "dcfc_id": "447800",
@@ -10327,20 +9893,6 @@
       "url": "https://dcfctracker.com/stations/462911",
       "lat": 39.699951,
       "lon": -75.552789
-    },
-    {
-      "dcfc_id": "451852",
-      "network": "applegreen electric",
-      "name": "Biden Center",
-      "address": "520 JFK Memorial Hwy, 19702",
-      "state": "DE",
-      "price": 0.48,
-      "verified": true,
-      "power_kw": 150.0,
-      "stalls": 4,
-      "url": "https://dcfctracker.com/stations/451852",
-      "lat": 39.662695,
-      "lon": -75.690514
     },
     {
       "dcfc_id": "310894",

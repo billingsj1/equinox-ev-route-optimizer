@@ -422,10 +422,26 @@ class TeslaBackgroundRefreshManager:
 
         self._task = asyncio.create_task(_runner())
 
+APPLEGREEN_FIXED_RATE = 0.59
+
+def is_applegreen_station(
+    st_id: str = "",
+    network: str = "",
+    title: str = "",
+) -> bool:
+    s_id = (st_id or "").strip().lower()
+    s_net = (network or "").strip().lower()
+    s_title = (title or "").strip().lower()
+    return (
+        s_net == "applegreen"
+        or "applegreen" in s_net
+        or s_id.startswith("ag-")
+        or "applegreen" in s_title
+    )
+
 # Known manually verified station tariffs
 MANUALLY_VERIFIED_OVERRIDES = {
     "cp-hancock-md": {"price": 0.40, "url": "https://driver.chargepoint.com/stations/13210691"},
-    "ag-blue-mountain-pa": {"price": 0.55, "url": "https://dcfctracker.com/stations/451875"},
     "ionna-cambridge-oh": {"price": 0.39, "url": "https://www.ionna.com/ev-charging-stations/oh/cambridge/61600-southgate-rd-43725/"},
     "ionna-chester-springs-pa": {"price": 0.35, "url": "https://www.ionna.com/ev-charging-stations/pa/chester-springs/1800-ticonderoga-blvd-19425/"},
     "ionna-frederick-md": {"price": 0.39, "url": "https://www.ionna.com/ev-charging-stations/md/frederick/1390-w-patrick-st-21703/"},
@@ -603,6 +619,10 @@ class PricingScraperPipeline:
         Returns (price, source_url, gm_eligible) or (None, fallback_url, gm_eligible).
         """
         if is_station_blocked(st_id, title, city, network):
+            return None, None, False
+
+        # Applegreen stations are hardcoded to $0.59/kWh and excluded from automatic scrapers/matchers
+        if is_applegreen_station(st_id, network, title):
             return None, None, False
 
         # 1. Check manually verified overrides
@@ -842,7 +862,10 @@ class PricingScraperPipeline:
             verified_price: Optional[float] = None
             source_url: Optional[str] = None
 
-            if network == "ChargePoint":
+            if is_applegreen_station(st_id, network, title):
+                verified_price = APPLEGREEN_FIXED_RATE
+                gm_perk = False
+            elif network == "ChargePoint":
                 try:
                     cp_list = await self.chargepoint_adapter.fetch_prices_for_bounding_box(
                         lat - 0.05, lon - 0.05, lat + 0.05, lon + 0.05
@@ -968,7 +991,32 @@ class PricingScraperPipeline:
             old_mem = ex.get("membership_rate", {}).get("on_peak") if isinstance(ex.get("membership_rate"), dict) else None
             old_verified = ex.get("price_verified", False)
 
-            if st_id in MANUALLY_VERIFIED_OVERRIDES:
+            if is_applegreen_station(st_id, net, name):
+                new_on = APPLEGREEN_FIXED_RATE
+                new_off = APPLEGREEN_FIXED_RATE
+                is_changed = (
+                    not old_verified
+                    or old_on is None
+                    or abs((old_on or 0) - new_on) > 0.001
+                    or abs((old_off or old_on or 0) - new_off) > 0.001
+                    or (old_mem is not None and abs(old_mem - new_on) > 0.001)
+                )
+                if is_changed:
+                    updated_count += 1
+                else:
+                    unchanged_count += 1
+                ex["rate_regular"]["off_peak"] = new_off
+                ex["rate_regular"]["on_peak"] = new_on
+                if "membership_rate" not in ex or not isinstance(ex["membership_rate"], dict):
+                    ex["membership_rate"] = {}
+                ex["membership_rate"]["off_peak"] = new_off
+                ex["membership_rate"]["on_peak"] = new_on
+                ex["gm_discount_eligible"] = False
+                ex["gm_discount_pct"] = 0.0
+                ex["ea_pass_eligible"] = False
+                ex["price_verified"] = True
+                refreshed_count += 1
+            elif st_id in MANUALLY_VERIFIED_OVERRIDES:
                 ov = MANUALLY_VERIFIED_OVERRIDES[st_id]
                 new_off = ov.get("price_off_peak", ov["price"])
                 new_on = ov["price"]
@@ -1115,7 +1163,7 @@ class PricingScraperPipeline:
                 "tesla_networks": None,
             }
         selected = {str(n).strip() for n in networks if n and str(n).strip()}
-        non_dcfc = {"IONNA", "Mercedes-Benz", "Tesla", "Tesla CCS1", "Tesla NACS"}
+        non_dcfc = {"IONNA", "Mercedes-Benz", "Tesla", "Tesla CCS1", "Tesla NACS", "Applegreen"}
         tesla_nets = [n for n in selected if n in ("Tesla", "Tesla CCS1", "Tesla NACS")]
         return {
             "run_dcfc": bool(selected - non_dcfc),
@@ -1938,54 +1986,73 @@ class PricingScraperPipeline:
                 continue
 
             network = str(st.get("network") or "Other")
-            off_val = st.get("off")
-            on_val = st.get("on")
-            if off_val is None and on_val is None:
-                continue
-            try:
-                off_f = float(off_val) if off_val is not None else float(on_val)
-                on_f = float(on_val) if on_val is not None else off_f
-            except (TypeError, ValueError):
-                continue
-            if off_f <= 0.0 and on_f <= 0.0:
-                continue
-            if off_f <= 0.0:
-                off_f = on_f
-            if on_f <= 0.0:
-                on_f = off_f
-
-            if network == "Tesla CCS1":
-                connectors = ["NACS", "MagicDock"]
-            elif network == "Tesla NACS":
-                connectors = ["NACS"]
-            elif network in ("IONNA", "Mercedes-Benz"):
-                connectors = ["CCS1", "NACS"]
-            else:
-                connectors = ["CCS1"]
-
-            gm_ok = bool(st.get("gm", False))
-            try:
-                gm_pct = float(st.get("gm_pct", 0.0) or 0.0)
-            except (TypeError, ValueError):
+            if is_applegreen_station(sid, network, str(st.get("name") or "")):
+                off_f = APPLEGREEN_FIXED_RATE
+                on_f = APPLEGREEN_FIXED_RATE
+                gm_ok = False
                 gm_pct = 0.0
-            ea_pass = bool(st.get("ea_pass", False))
+                ea_pass = False
+                mem_off = APPLEGREEN_FIXED_RATE
+                mem_on = APPLEGREEN_FIXED_RATE
+                price_verified_val = True
+                if network == "Tesla CCS1":
+                    connectors = ["NACS", "MagicDock"]
+                elif network == "Tesla NACS":
+                    connectors = ["NACS"]
+                elif network in ("IONNA", "Mercedes-Benz"):
+                    connectors = ["CCS1", "NACS"]
+                else:
+                    connectors = ["CCS1"]
+            else:
+                off_val = st.get("off")
+                on_val = st.get("on")
+                if off_val is None and on_val is None:
+                    continue
+                try:
+                    off_f = float(off_val) if off_val is not None else float(on_val)
+                    on_f = float(on_val) if on_val is not None else off_f
+                except (TypeError, ValueError):
+                    continue
+                if off_f <= 0.0 and on_f <= 0.0:
+                    continue
+                if off_f <= 0.0:
+                    off_f = on_f
+                if on_f <= 0.0:
+                    on_f = off_f
 
-            mem_off = st.get("mem_off")
-            mem_on = st.get("mem_on")
-            if mem_off is None:
-                if ea_pass and off_f > 0:
-                    mem_off = round(off_f * 0.75, 2)
-                elif gm_ok and off_f > 0:
-                    mem_off = round(off_f * (1.0 - (gm_pct or 0.10)), 2)
+                if network == "Tesla CCS1":
+                    connectors = ["NACS", "MagicDock"]
+                elif network == "Tesla NACS":
+                    connectors = ["NACS"]
+                elif network in ("IONNA", "Mercedes-Benz"):
+                    connectors = ["CCS1", "NACS"]
                 else:
-                    mem_off = off_f
-            if mem_on is None:
-                if ea_pass and on_f > 0:
-                    mem_on = round(on_f * 0.75, 2)
-                elif gm_ok and on_f > 0:
-                    mem_on = round(on_f * (1.0 - (gm_pct or 0.10)), 2)
-                else:
-                    mem_on = on_f
+                    connectors = ["CCS1"]
+
+                gm_ok = bool(st.get("gm", False))
+                try:
+                    gm_pct = float(st.get("gm_pct", 0.0) or 0.0)
+                except (TypeError, ValueError):
+                    gm_pct = 0.0
+                ea_pass = bool(st.get("ea_pass", False))
+
+                mem_off = st.get("mem_off")
+                mem_on = st.get("mem_on")
+                if mem_off is None:
+                    if ea_pass and off_f > 0:
+                        mem_off = round(off_f * 0.75, 2)
+                    elif gm_ok and off_f > 0:
+                        mem_off = round(off_f * (1.0 - (gm_pct or 0.10)), 2)
+                    else:
+                        mem_off = off_f
+                if mem_on is None:
+                    if ea_pass and on_f > 0:
+                        mem_on = round(on_f * 0.75, 2)
+                    elif gm_ok and on_f > 0:
+                        mem_on = round(on_f * (1.0 - (gm_pct or 0.10)), 2)
+                    else:
+                        mem_on = on_f
+                price_verified_val = bool(st.get("price_verified", False))
 
             existing_prices[sid] = {
                 "id": sid,
@@ -2010,7 +2077,7 @@ class PricingScraperPipeline:
                 },
                 "session_fee": 0.0,
                 "plugshare_url": str(st.get("plug") or ""),
-                "price_verified": bool(st.get("price_verified", False)),
+                "price_verified": price_verified_val,
             }
             prices_upserted += 1
 

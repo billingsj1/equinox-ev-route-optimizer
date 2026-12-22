@@ -62,6 +62,10 @@ class DCFCTrackerAdapter(BaseNetworkAdapter):
                         if network.upper() == "TESLA" or "TESLA" in name.upper():
                             continue
 
+                        # Never scrape Applegreen from DCFC Tracker (hardcoded flat $0.59/kWh).
+                        if "APPLEGREEN" in network.upper() or "APPLEGREEN" in name.upper():
+                            continue
+
                         power = float(kw_match.group(1)) if kw_match else 150.0
 
                         # Strictly filter out public charging stations below 100 kW minimum
