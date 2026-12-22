@@ -281,5 +281,204 @@ class TestStationManagerGistFetch(unittest.TestCase):
             self.assertGreater(len(sm_fb.stations), 100)
 
 
+class TestHardeningGuards(unittest.TestCase):
+    def test_atomic_safe_write_json_leaves_no_tmp_files(self):
+        from pipeline.scraper import _FALLBACK_PATHS, _safe_write_json
+
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "out.json")
+            written = _safe_write_json(target, {"ok": True})
+            self.assertEqual(written, target)
+            with open(target, "r", encoding="utf-8") as f:
+                self.assertEqual(json.load(f), {"ok": True})
+            leftovers = [n for n in os.listdir(tmp) if n.startswith(".tmp_")]
+            self.assertEqual(leftovers, [])
+            self.assertNotIn(target, _FALLBACK_PATHS)
+
+    def test_station_manager_skips_null_and_zero_tariffs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = os.path.join(tmp, "prices.json")
+            data = [
+                {
+                    "id": "null-rate",
+                    "name": "Null Rate",
+                    "network": "Electrify America",
+                    "city": "A",
+                    "state": "PA",
+                    "latitude": 40.0,
+                    "longitude": -80.0,
+                    "power_kw": 150.0,
+                    "connectors": ["CCS1"],
+                    "rate_regular": {"off_peak": None, "on_peak": None},
+                },
+                {
+                    "id": "zero-rate",
+                    "name": "Zero Rate",
+                    "network": "Electrify America",
+                    "city": "B",
+                    "state": "PA",
+                    "latitude": 40.1,
+                    "longitude": -80.1,
+                    "power_kw": 150.0,
+                    "connectors": ["CCS1"],
+                    "rate_regular": {"off_peak": 0.0, "on_peak": 0.0},
+                },
+                {
+                    "id": "valid-rate",
+                    "name": "Valid Rate",
+                    "network": "IONNA",
+                    "city": "C",
+                    "state": "OH",
+                    "latitude": 40.2,
+                    "longitude": -80.2,
+                    "power_kw": 350.0,
+                    "connectors": ["CCS1", "NACS"],
+                    "rate_regular": {"off_peak": 0.39, "on_peak": 0.39},
+                    "membership_rate": {"off_peak": None, "on_peak": 0.35},
+                },
+            ]
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(data, f)
+
+            sm = StationManager(data_file_path=p)
+            self.assertEqual([s.id for s in sm.stations], ["valid-rate"])
+            self.assertEqual(sm.stations[0].membership_rate_off_peak, 0.39)
+            self.assertEqual(sm.stations[0].membership_rate_on_peak, 0.35)
+
+    def test_pull_ocm_skips_unverified_and_mirrors_public_data(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = os.path.join(tmp, "data")
+            pub_dir = os.path.join(tmp, "public", "data")
+            os.makedirs(data_dir)
+            os.makedirs(pub_dir)
+            prices_path = os.path.join(data_dir, "prices.json")
+            db_path = os.path.join(data_dir, "prices.db")
+            with open(prices_path, "w", encoding="utf-8") as f:
+                json.dump([], f)
+
+            pipeline = PricingScraperPipeline()
+            fake_poi = [
+                {
+                    "ID": 999001,
+                    "OperatorID": 3318,
+                    "OperatorInfo": {"Title": "Electrify America"},
+                    "AddressInfo": {
+                        "ID": 999001,
+                        "Title": "Unverified EA",
+                        "Town": "Pittsburgh",
+                        "StateOrProvince": "PA",
+                        "Latitude": 40.44,
+                        "Longitude": -79.99,
+                    },
+                    "Connections": [{"PowerKW": 150, "Quantity": 4}],
+                },
+                {
+                    "ID": 999002,
+                    "OperatorID": 23,
+                    "OperatorInfo": {"Title": "Tesla"},
+                    "AddressInfo": {
+                        "ID": 999002,
+                        "Title": "Verified Tesla NACS",
+                        "Town": "Cranberry",
+                        "StateOrProvince": "PA",
+                        "Latitude": 40.69,
+                        "Longitude": -80.11,
+                    },
+                    "Connections": [{"PowerKW": 250, "Quantity": 8, "ConnectionTypeID": 27}],
+                },
+            ]
+
+            def fake_match(st_id, network, state, city, title, line1, lat, lon, uc, scraped_db):
+                if "999002" in st_id:
+                    return (0.45, "https://example.com/tesla", False)
+                return (None, None, None)
+
+            with patch("pipeline.scraper.DATA_DIR", data_dir), \
+                 patch("pipeline.scraper.PRICES_JSON", prices_path), \
+                 patch("pipeline.scraper.PRICES_DB", db_path), \
+                 patch.object(pipeline.ocm_client, "discover_chargers_for_states", new_callable=AsyncMock, return_value=fake_poi), \
+                 patch.object(pipeline, "load_scraped_database", return_value={}), \
+                 patch.object(pipeline, "match_station_price", side_effect=fake_match):
+                result = asyncio.run(pipeline.pull_ocm_stations(states=["PA"]))
+
+            self.assertEqual(len(result), 1)
+            self.assertEqual(result[0]["network"], "Tesla NACS")
+            self.assertEqual(result[0]["connectors"], ["NACS"])
+            with open(os.path.join(pub_dir, "prices.json"), "r", encoding="utf-8") as f:
+                self.assertEqual(json.load(f), result)
+
+    def test_reload_station_manager_follows_fallback_and_resets(self):
+        from pipeline.scraper import _FALLBACK_PATHS
+
+        orig_path = app_module.station_manager.data_file_path
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                fb_path = os.path.join(tmp, "prices.json")
+                with open(fb_path, "w", encoding="utf-8") as f:
+                    json.dump([
+                        {
+                            "id": "fb-station",
+                            "name": "Fallback",
+                            "network": "IONNA",
+                            "city": "X",
+                            "state": "OH",
+                            "latitude": 40.0,
+                            "longitude": -81.0,
+                            "power_kw": 350.0,
+                            "connectors": ["CCS1"],
+                            "rate_regular": {"off_peak": 0.39, "on_peak": 0.39},
+                        }
+                    ], f)
+
+                _FALLBACK_PATHS[app_module.PRICES_JSON] = fb_path
+                try:
+                    app_module._reload_station_manager()
+                    self.assertEqual(app_module.station_manager.data_file_path, fb_path)
+                    self.assertEqual([s.id for s in app_module.station_manager.stations], ["fb-station"])
+                finally:
+                    _FALLBACK_PATHS.pop(app_module.PRICES_JSON, None)
+
+                app_module._reload_station_manager()
+                self.assertEqual(app_module.station_manager.data_file_path, app_module.PRICES_JSON)
+        finally:
+            app_module.station_manager.data_file_path = orig_path
+            app_module.station_manager.load_stations()
+
+    def test_update_single_station_price_reads_fallback_scraped_store(self):
+        from pipeline.scraper import _FALLBACK_PATHS
+
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = os.path.join(tmp, "data")
+            pub_dir = os.path.join(tmp, "public", "data")
+            os.makedirs(data_dir)
+            os.makedirs(pub_dir)
+            canonical_scraped = os.path.join(data_dir, "scraped_prices.json")
+            fb_scraped = os.path.join(tmp, "fallback_scraped_prices.json")
+            prices_path = os.path.join(data_dir, "prices.json")
+
+            with open(canonical_scraped, "w", encoding="utf-8") as f:
+                json.dump({"dcfc": [{"dcfc_id": 1, "price": 0.40}, {"dcfc_id": 2, "price": 0.42}]}, f)
+            with open(fb_scraped, "w", encoding="utf-8") as f:
+                json.dump({"dcfc": [{"dcfc_id": 1, "price": 0.51, "verified": True}, {"dcfc_id": 2, "price": 0.42}]}, f)
+            with open(prices_path, "w", encoding="utf-8") as f:
+                json.dump([], f)
+
+            pipeline = PricingScraperPipeline()
+            _FALLBACK_PATHS[canonical_scraped] = fb_scraped
+            try:
+                with patch("pipeline.scraper.DATA_DIR", data_dir), \
+                     patch("pipeline.scraper.SCRAPED_PRICES_JSON", canonical_scraped), \
+                     patch("pipeline.scraper.PRICES_JSON", prices_path):
+                    pipeline.update_single_station_price("dcfc-2", 0.55)
+            finally:
+                _FALLBACK_PATHS.pop(canonical_scraped, None)
+
+            with open(canonical_scraped, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+            by_id = {d["dcfc_id"]: d["price"] for d in saved["dcfc"]}
+            self.assertEqual(by_id[1], 0.51)
+            self.assertEqual(by_id[2], 0.55)
+
+
 if __name__ == "__main__":
     unittest.main()

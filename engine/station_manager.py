@@ -125,10 +125,36 @@ class StationManager:
             if power_kw >= 100.0 and is_ccs1_or_magicdock:
                 rate_reg = item.get("rate_regular") or {}
                 rate_mem = item.get("membership_rate") or {}
-                off_peak = rate_reg.get("off_peak", item.get("rate_off_peak", 0.40))
-                on_peak = rate_reg.get("on_peak", item.get("rate_on_peak", 0.50))
-                mem_off = rate_mem.get("off_peak", item.get("membership_rate_off_peak", off_peak))
-                mem_on = rate_mem.get("on_peak", item.get("membership_rate_on_peak", on_peak))
+                raw_off = rate_reg.get("off_peak", item.get("rate_off_peak"))
+                raw_on = rate_reg.get("on_peak", item.get("rate_on_peak"))
+                if raw_off is None and raw_on is None:
+                    continue
+                try:
+                    off_peak = float(raw_off) if raw_off is not None else float(raw_on)
+                    on_peak = float(raw_on) if raw_on is not None else off_peak
+                except (TypeError, ValueError):
+                    continue
+                if off_peak <= 0.0 and on_peak <= 0.0:
+                    continue
+                if off_peak <= 0.0:
+                    off_peak = on_peak
+                if on_peak <= 0.0:
+                    on_peak = off_peak
+
+                raw_mem_off = rate_mem.get("off_peak", item.get("membership_rate_off_peak"))
+                raw_mem_on = rate_mem.get("on_peak", item.get("membership_rate_on_peak"))
+                try:
+                    mem_off = float(raw_mem_off) if raw_mem_off is not None else off_peak
+                    if mem_off <= 0.0:
+                        mem_off = off_peak
+                except (TypeError, ValueError):
+                    mem_off = off_peak
+                try:
+                    mem_on = float(raw_mem_on) if raw_mem_on is not None else on_peak
+                    if mem_on <= 0.0:
+                        mem_on = on_peak
+                except (TypeError, ValueError):
+                    mem_on = on_peak
 
                 loaded_stations.append(ChargingStation(
                     id=item.get("id"),
@@ -140,13 +166,13 @@ class StationManager:
                     longitude=float(item.get("longitude")),
                     power_kw=power_kw,
                     connectors=connectors,
-                    rate_off_peak=float(off_peak),
-                    rate_on_peak=float(on_peak),
+                    rate_off_peak=off_peak,
+                    rate_on_peak=on_peak,
                     gm_discount_eligible=bool(item.get("gm_discount_eligible", False)) and str(item.get("network", "")).strip().lower() in ("evgo", "ionna") and not ("pilot" in str(item.get("name", "")).lower() or "flying j" in str(item.get("name", "")).lower()),
                     gm_discount_pct=float(item.get("gm_discount_pct", 0.0)) if (str(item.get("network", "")).strip().lower() in ("evgo", "ionna") and not ("pilot" in str(item.get("name", "")).lower() or "flying j" in str(item.get("name", "")).lower())) else 0.0,
                     ea_pass_eligible=bool(item.get("ea_pass_eligible", False)),
-                    membership_rate_off_peak=float(mem_off),
-                    membership_rate_on_peak=float(mem_on),
+                    membership_rate_off_peak=mem_off,
+                    membership_rate_on_peak=mem_on,
                     session_fee=float(item.get("session_fee", 0.0)),
                     plugshare_url=item.get("plugshare_url", "")
                 ))

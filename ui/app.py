@@ -362,9 +362,11 @@ async def run_optimization(req: OptimizationRequest):
 
 from pipeline.scraper import (
     GistCloudSync,
+    PRICES_JSON,
     PricingScraperPipeline,
     TeslaBackgroundRefreshManager,
     _DB_COMMIT_LOCK,
+    _resolve_json_path,
     is_serverless_runtime,
 )
 
@@ -372,6 +374,17 @@ import asyncio
 bg_refresh_manager = TeslaBackgroundRefreshManager()
 cloud_sync = GistCloudSync()
 _refresh_admission_lock = asyncio.Lock()
+
+
+def _reload_station_manager(written_path: Optional[str] = None) -> None:
+    target_path = (
+        written_path
+        if (written_path and os.path.exists(written_path))
+        else _resolve_json_path(PRICES_JSON)
+    )
+    if target_path and os.path.exists(target_path):
+        station_manager.data_file_path = target_path
+    station_manager.load_stations()
 
 class UpdatePriceRequest(BaseModel):
     station_id: str
@@ -427,7 +440,7 @@ async def pull_ocm_stations(req: PullOcmRequest):
         return JSONResponse(status_code=501, content=_SERVERLESS_UNSUPPORTED_PAYLOAD)
     pipeline = PricingScraperPipeline(ocm_key=req.api_key)
     updated = await pipeline.pull_ocm_stations(states=req.states)
-    station_manager.load_stations()
+    _reload_station_manager()
     cloud_sync.schedule_sync(["scraped_prices.json", "prices.json"])
     return {"status": "ok", "count": len(updated), "stations": updated}
 
@@ -447,7 +460,7 @@ async def refresh_prices(req: Optional[RefreshPricesRequest] = None):
             force=body.force,
             include_tesla=body.include_tesla,
         )
-        station_manager.load_stations()
+        _reload_station_manager()
         cloud_sync.schedule_sync(["scraped_prices.json", "prices.json"])
 
         remaining_waves = result.get("remaining_waves") or []
@@ -459,7 +472,7 @@ async def refresh_prices(req: Optional[RefreshPricesRequest] = None):
                 wave1_scraped=int(result.get("wave1_scraped") or 0),
                 total_queued=int(result.get("total_queued") or 0),
                 total_waves=int(result.get("total_waves") or 1),
-                on_wave_saved=station_manager.load_stations,
+                on_wave_saved=_reload_station_manager,
                 on_all_waves_done=lambda: cloud_sync.schedule_sync(["scraped_prices.json", "prices.json"]),
             )
 
@@ -502,7 +515,7 @@ async def scrape_tesla_wave_endpoint(req: Optional[RefreshPricesRequest] = None)
             origin_coords=(body.origin_lat, body.origin_lon),
             force=body.force,
         )
-        station_manager.load_stations()
+        _reload_station_manager()
         if int(result.get("wave1_scraped") or 0) > 0:
             cloud_sync.schedule_sync(["scraped_prices.json", "prices.json"])
 
@@ -515,7 +528,7 @@ async def scrape_tesla_wave_endpoint(req: Optional[RefreshPricesRequest] = None)
                 wave1_scraped=int(result.get("wave1_scraped") or 0),
                 total_queued=int(result.get("total_queued") or 0),
                 total_waves=int(result.get("total_waves") or 1),
-                on_wave_saved=station_manager.load_stations,
+                on_wave_saved=_reload_station_manager,
                 on_all_waves_done=lambda: cloud_sync.schedule_sync(["scraped_prices.json", "prices.json"]),
             )
 
@@ -568,7 +581,7 @@ async def save_manual_tesla_price_endpoint(req: ManualTeslaPriceRequest):
             )
     except ValueError as exc:
         return JSONResponse(status_code=400, content={"status": "error", "message": str(exc)})
-    station_manager.load_stations()
+    _reload_station_manager()
     return {"status": "ok", "record": updated_record}
 
 @app.post("/api/stations/scrape-tesla")
@@ -578,7 +591,7 @@ async def scrape_tesla_targets(req: ScrapeTeslaRequest):
 
     pipeline = PricingScraperPipeline()
     res = await pipeline.scrape_tesla_slugs(req.slugs)
-    station_manager.load_stations()
+    _reload_station_manager()
     scraped_count = int(res.get("scraped_count") or 0)
     if scraped_count > 0:
         cloud_sync.schedule_sync(["scraped_prices.json", "prices.json"])
@@ -597,7 +610,7 @@ async def update_single_price(req: UpdatePriceRequest):
     pipeline = PricingScraperPipeline()
     st = pipeline.update_single_station_price(req.station_id, req.price)
     if st:
-        station_manager.load_stations()
+        _reload_station_manager()
         cloud_sync.schedule_sync(["scraped_prices.json", "prices.json"])
         return {"status": "ok", "station": st}
     return JSONResponse(status_code=404, content={"status": "error", "message": "Station not found"})
@@ -636,10 +649,7 @@ async def save_active_cache_endpoint(req: SaveActiveCacheRequest):
     except ValueError as exc:
         return JSONResponse(status_code=400, content={"status": "error", "message": str(exc)})
     if res["prices_upserted"] > 0:
-        written_prices_path = res.get("prices_path")
-        if written_prices_path and os.path.exists(written_prices_path):
-            station_manager.data_file_path = written_prices_path
-        station_manager.load_stations()
+        _reload_station_manager(res.get("prices_path"))
     files = ["active_stations_cache.json"] + (["prices.json"] if res["prices_upserted"] > 0 else [])
     cloud_sync.schedule_sync(files)
     return {"status": "ok", **res}
