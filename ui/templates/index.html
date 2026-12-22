@@ -68328,18 +68328,26 @@
 
         const fmtLocalYmd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-        const loadHistoricalWeatherCache = async () => {
-          if (window._historicalWeatherCache) return window._historicalWeatherCache;
-          for (const cacheUrl of ['data/historical_weather_cache.json', 'public/data/historical_weather_cache.json']) {
-            try {
-              const cResp = await fetch(cacheUrl, { signal: AbortSignal.timeout(1500) });
-              if (cResp.ok) {
-                window._historicalWeatherCache = await cResp.json();
-                return window._historicalWeatherCache;
+        const addLocalDays = (d, days) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+
+        let histCachePromise = null;
+        const loadHistoricalWeatherCache = () => {
+          if (window._historicalWeatherCache) return Promise.resolve(window._historicalWeatherCache);
+          if (!histCachePromise) {
+            histCachePromise = (async () => {
+              for (const cacheUrl of ['data/historical_weather_cache.json', 'public/data/historical_weather_cache.json']) {
+                try {
+                  const cResp = await fetch(cacheUrl, { signal: AbortSignal.timeout(1500) });
+                  if (cResp.ok) {
+                    window._historicalWeatherCache = await cResp.json();
+                    return window._historicalWeatherCache;
+                  }
+                } catch (_) {}
               }
-            } catch (_) {}
+              return null;
+            })();
           }
-          return null;
+          return histCachePromise;
         };
 
         const lats = timeline.map(w => w.lat.toFixed(4)).join(',');
@@ -68389,32 +68397,55 @@
           } catch (_) {}
         }
 
+        let usedArchiveApi = false;
+        let archiveBaseDate = null;
+
         if (!seriesList) {
           let apiUrl = "";
 
           if (isForecast) {
 
-            const maxForecastDate = new Date(today.getTime() + 15 * 86400000);
+            const maxForecastDate = addLocalDays(today, 15);
 
-            const startDate = new Date(Math.max(today.getTime() - 86400000, depDayOnly.getTime() - 86400000));
+            const todayMinus1 = addLocalDays(today, -1);
+
+            const depMinus1 = addLocalDays(depDayOnly, -1);
+
+            const startDate = depMinus1 > todayMinus1 ? depMinus1 : todayMinus1;
 
             const lastArrDt = timeline[timeline.length - 1].arr_dt;
 
             const lastArrDay = new Date(lastArrDt.getFullYear(), lastArrDt.getMonth(), lastArrDt.getDate());
 
-            const endDate = new Date(Math.min(maxForecastDate.getTime(), Math.max(startDate.getTime(), depDayOnly.getTime() + 86400000, lastArrDay.getTime())));
+            const depPlus1 = addLocalDays(depDayOnly, 1);
+
+            let endDate = depPlus1 > lastArrDay ? depPlus1 : lastArrDay;
+
+            if (startDate > endDate) endDate = startDate;
+
+            if (endDate > maxForecastDate) endDate = maxForecastDate;
 
             apiUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=temperature_2m,relative_humidity_2m,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,is_day&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&start_date=${fmtLocalYmd(startDate)}&end_date=${fmtLocalYmd(endDate)}&timezone=auto`;
 
           } else {
 
+            usedArchiveApi = true;
+
             const pastYr = depDate.getFullYear() - 1;
 
-            const mm = String(depDate.getMonth() + 1).padStart(2, '0');
+            const adjDay = (depDate.getMonth() === 1 && depDate.getDate() === 29 && pastYr % 4 !== 0) ? 28 : depDate.getDate();
 
-            const dd = String(depDate.getDate()).padStart(2, '0');
+            archiveBaseDate = new Date(pastYr, depDate.getMonth(), adjDay);
 
-            apiUrl = `https://archive-api.open-meteo.com/v1/archive?latitude=${lats}&longitude=${lons}&start_date=${pastYr}-${mm}-${dd}&end_date=${pastYr}-${mm}-${dd}&hourly=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto`;
+            const lastArrDt = timeline[timeline.length - 1].arr_dt;
+
+            const lastArrDay = new Date(lastArrDt.getFullYear(), lastArrDt.getMonth(), lastArrDt.getDate());
+
+            const tripSpanDays = Math.max(0, Math.round((lastArrDay - depDayOnly) / 86400000));
+
+            const archiveEndDate = addLocalDays(archiveBaseDate, tripSpanDays);
+
+            apiUrl = `https://archive-api.open-meteo.com/v1/archive?latitude=${lats}&longitude=${lons}&start_date=${fmtLocalYmd(archiveBaseDate)}&end_date=${fmtLocalYmd(archiveEndDate)}&hourly=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto`;
 
           }
 
@@ -68439,7 +68470,9 @@
 
           const t = timeline[i];
 
-          const series = (seriesList[i] && seriesList[i].hourly) ? seriesList[i].hourly : (seriesList[0] ? seriesList[0].hourly : null);
+          const seriesObj = (seriesList[i] && seriesList[i].hourly) ? seriesList[i] : (seriesList[0] || null);
+
+          const series = seriesObj ? seriesObj.hourly : null;
 
           if (!series) continue;
 
@@ -68451,7 +68484,24 @@
 
           let usedHistEntry = null;
 
-          const targetPrefix = `${t.local_date}T${String(t.hour_idx).padStart(2, '0')}`;
+          let matchDateStr = t.local_date;
+
+          let matchHour = t.hour_idx;
+
+          if (typeof seriesObj.utc_offset_seconds === 'number') {
+            const wpWall = new Date(t.arr_dt.getTime() + seriesObj.utc_offset_seconds * 1000);
+            matchDateStr = `${wpWall.getUTCFullYear()}-${String(wpWall.getUTCMonth() + 1).padStart(2, '0')}-${String(wpWall.getUTCDate()).padStart(2, '0')}`;
+            matchHour = wpWall.getUTCHours();
+          }
+
+          if (usedArchiveApi && archiveBaseDate) {
+            const wpDayOnly = new Date(t.arr_dt.getFullYear(), t.arr_dt.getMonth(), t.arr_dt.getDate());
+            const dayDelta = Math.max(0, Math.round((wpDayOnly - depDayOnly) / 86400000));
+            const shiftedDate = addLocalDays(archiveBaseDate, dayDelta);
+            matchDateStr = fmtLocalYmd(shiftedDate);
+          }
+
+          const targetPrefix = `${matchDateStr}T${String(matchHour).padStart(2, '0')}`;
 
           const found = series.time ? series.time.findIndex(str => str.startsWith(targetPrefix)) : -1;
 

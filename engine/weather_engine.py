@@ -666,11 +666,12 @@ class WeatherEngine:
                 pressure = float(used_historical_entry.get("p", [1013.25] * 24)[target_hour])
                 wind_speed = float(used_historical_entry.get("w", [7.0] * 24)[target_hour])
                 wind_dir = float(used_historical_entry.get("wd", [270.0] * 24)[target_hour])
-                precip = float(used_historical_entry.get("pr", [0.0] * 24)[target_hour])
+                pr_series = used_historical_entry.get("pr", [0.0] * 24)
+                precip = float(pr_series[target_hour])
                 weather_code = int(used_historical_entry.get("c", [0] * 24)[target_hour])
                 is_day = 6 <= target_hour <= 19
-                p_past1 = 0.0
-                p_past2 = 0.0
+                p_past1 = float(pr_series[target_hour - 1]) if target_hour > 0 else 0.0
+                p_past2 = float(pr_series[target_hour - 2]) if target_hour > 1 else 0.0
                 wp_is_forecast = False
                 wmo_desc = f"Historical Average ({WMO_DESCRIPTIONS.get(weather_code, 'Fair')})"
             else:
@@ -863,6 +864,11 @@ class WeatherEngine:
                         year_data.append(series_list)
                     except Exception:
                         pass
+
+                if not year_data:
+                    raise RuntimeError(
+                        f"Failed to retrieve historical archive weather for {wp_mm_dd} across {target_years}"
+                    )
 
                 for m_pos, orig_idx in enumerate(missing_indices):
                     wp = timeline[orig_idx]

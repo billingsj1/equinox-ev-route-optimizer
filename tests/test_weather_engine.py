@@ -236,16 +236,41 @@ async def test_all_scenarios():
     assert all(not w.is_forecast for w in rep8.waypoints), "All day +16 waypoints must have is_forecast=False"
 
     # -------------------------------------------------------------------------
-    # TEST 9: Timezone Alignment Check (Midday local departure = is_day True)
+    # TEST 9: Timezone Alignment Check (Verifies timezone=auto & exact hour selection)
     # -------------------------------------------------------------------------
-    print("\n[TEST 9] Testing Timezone Alignment - Tomorrow at 01:00 PM local...")
+    print("\n[TEST 9] Testing Timezone Alignment - Deterministic local vs GMT distinction...")
     dep_t9 = (datetime.now() + timedelta(days=1)).replace(hour=13, minute=0, second=0, microsecond=0)
-    rep9 = await engine.get_route_weather_report("st_onge", dep_t9)
+    ymd_t9 = dep_t9.strftime("%Y-%m-%d")
+    captured_urls = []
+
+    async def _mock_tz_fetch(url: str):
+        captured_urls.append(url)
+        times = [f"{ymd_t9}T{hr:02d}:00" for hr in range(24)]
+        temps = [42.5 if hr == 13 else (99.9 if hr == 18 else 60.0) for hr in range(24)]
+        is_day_arr = [1 if hr == 13 else 0 for hr in range(24)]
+        return [{
+            "hourly": {
+                "time": times,
+                "temperature_2m": temps,
+                "relative_humidity_2m": [50.0] * 24,
+                "precipitation": [0.0] * 24,
+                "weather_code": [0] * 24,
+                "surface_pressure": [1013.25] * 24,
+                "wind_speed_10m": [5.0] * 24,
+                "wind_direction_10m": [270.0] * 24,
+                "is_day": is_day_arr,
+            }
+        } for _ in range(13)]
+
+    with patch.object(engine, "_fetch_http_json", side_effect=_mock_tz_fetch):
+        rep9 = await engine.get_route_weather_report("st_onge", dep_t9)
 
     w0 = rep9.waypoints[0]
     expected_clock = dep_t9.strftime("%I:%M %p")
-    print(f"  First WP clock={w0.arrival_time_clock} (expected {expected_clock}) | is_day={w0.is_day} | temp={w0.ambient_temp_f} F")
+    print(f"  Requested timezone=auto: {'timezone=auto' in captured_urls[0]} | First WP clock={w0.arrival_time_clock} | temp={w0.ambient_temp_f} F | is_day={w0.is_day}")
+    assert captured_urls and "timezone=auto" in captured_urls[0], "Forecast URL must request timezone=auto"
     assert w0.arrival_time_clock == expected_clock, f"Clock mismatch: {w0.arrival_time_clock} != {expected_clock}"
+    assert w0.ambient_temp_f == 42.5, f"Expected local 13:00 temp 42.5 F (not GMT 18:00 99.9 F), got {w0.ambient_temp_f}"
     assert w0.is_day is True, "1:00 PM local time must have is_day=True"
 
     print("\n" + "=" * 70)
