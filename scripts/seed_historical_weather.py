@@ -68,7 +68,7 @@ def fetch_batch_archive(coords_list, start_date, end_date):
         f"start_date={start_date}&end_date={end_date}&"
         f"hourly=temperature_2m,relative_humidity_2m,precipitation,weather_code,"
         f"wind_speed_10m,wind_direction_10m,surface_pressure&"
-        f"temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch"
+        f"temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto"
     )
     with httpx.Client(timeout=30.0) as client:
         resp = client.get(url)

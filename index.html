@@ -68488,15 +68488,17 @@
 
           let matchHour = t.hour_idx;
 
+          let wpWallDay = new Date(t.arr_dt.getFullYear(), t.arr_dt.getMonth(), t.arr_dt.getDate());
+
           if (typeof seriesObj.utc_offset_seconds === 'number') {
             const wpWall = new Date(t.arr_dt.getTime() + seriesObj.utc_offset_seconds * 1000);
             matchDateStr = `${wpWall.getUTCFullYear()}-${String(wpWall.getUTCMonth() + 1).padStart(2, '0')}-${String(wpWall.getUTCDate()).padStart(2, '0')}`;
             matchHour = wpWall.getUTCHours();
+            wpWallDay = new Date(wpWall.getUTCFullYear(), wpWall.getUTCMonth(), wpWall.getUTCDate());
           }
 
           if (usedArchiveApi && archiveBaseDate) {
-            const wpDayOnly = new Date(t.arr_dt.getFullYear(), t.arr_dt.getMonth(), t.arr_dt.getDate());
-            const dayDelta = Math.max(0, Math.round((wpDayOnly - depDayOnly) / 86400000));
+            const dayDelta = Math.max(0, Math.round((wpWallDay - depDayOnly) / 86400000));
             const shiftedDate = addLocalDays(archiveBaseDate, dayDelta);
             matchDateStr = fmtLocalYmd(shiftedDate);
           }

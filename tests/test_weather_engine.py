@@ -78,7 +78,8 @@ async def test_all_scenarios():
     print("\n[TEST 3] Testing DeCamilla (Dillsburg, PA) - Departure in 60 days (Historical Mode)...")
     dep_t3 = (datetime.now() + timedelta(days=60)).replace(hour=9, minute=0, second=0, microsecond=0)
 
-    rep3 = await engine.get_route_weather_report("decamilla", dep_t3)
+    with patch.object(engine, "_save_historical_cache_entry", lambda *a, **kw: None):
+        rep3 = await engine.get_route_weather_report("decamilla", dep_t3)
 
     print(f"  Route: {rep3.route_name}")
     print(f"  Mode: {rep3.mode.upper()} (ERA5 Climatology) | Distance: {rep3.total_distance_miles} mi")
