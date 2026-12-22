@@ -77,21 +77,35 @@ def _resolve_json_path(path: str) -> str:
     return path
 
 
-def _safe_write_json(path: str, payload: Any) -> str:
-    """Writes JSON to path, falling back to /tmp/<basename> if filesystem is read-only."""
+def _atomic_write_json(target_path: str, payload: Any) -> None:
+    """Writes JSON atomically via temp file + fsync + os.replace in the same directory."""
+    parent = os.path.dirname(target_path) or "."
+    os.makedirs(parent, exist_ok=True)
+    fd, tmp_path = tempfile.mkstemp(prefix=".tmp_", suffix=".json", dir=parent)
     try:
-        parent = os.path.dirname(path)
-        if parent:
-            os.makedirs(parent, exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(payload, f, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, target_path)
+    except Exception:
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
+        raise
+
+
+def _safe_write_json(path: str, payload: Any) -> str:
+    """Atomically writes JSON to path, falling back to /tmp/<basename> if filesystem is read-only."""
+    try:
+        _atomic_write_json(path, payload)
         _FALLBACK_PATHS.pop(path, None)
         return path
     except (OSError, PermissionError) as exc:
         fallback_path = os.path.join(tempfile.gettempdir(), os.path.basename(path))
         logger.warning(f"Could not write {path} ({exc}); falling back to {fallback_path}")
-        with open(fallback_path, "w", encoding="utf-8") as f:
-            json.dump(payload, f, indent=2)
+        _atomic_write_json(fallback_path, payload)
         _FALLBACK_PATHS[path] = fallback_path
         return fallback_path
 
@@ -852,8 +866,26 @@ class PricingScraperPipeline:
             if not source_url:
                 source_url = addr.get("RelatedURL") or f"https://openchargemap.org/site/poi/details/{item.get('ID')}"
 
-            is_verified = (verified_price is not None)
-            rate_val = verified_price if is_verified else None
+            is_verified = (verified_price is not None and float(verified_price) > 0.0)
+            if not is_verified:
+                continue
+            rate_val = float(verified_price)
+
+            if op_id == 23 or "tesla" in op_title:
+                has_ccs1 = any(
+                    isinstance(c, dict) and c.get("ConnectionTypeID") == 32
+                    for c in (item.get("Connections") or [])
+                )
+                if has_ccs1:
+                    network = "Tesla CCS1"
+                    connectors = ["NACS", "MagicDock"]
+                else:
+                    network = "Tesla NACS"
+                    connectors = ["NACS"]
+            elif network in ("IONNA", "Mercedes-Benz"):
+                connectors = ["CCS1", "NACS"]
+            else:
+                connectors = ["CCS1"]
 
             # Extract stall count
             num_stalls = item.get("NumberOfPoints")
@@ -872,7 +904,7 @@ class PricingScraperPipeline:
                 "longitude": round(lon, 5),
                 "power_kw": max_kw,
                 "stalls": num_stalls,
-                "connectors": ["CCS1"],
+                "connectors": connectors,
                 "rate_regular": {
                     "off_peak": rate_val,
                     "on_peak": rate_val
@@ -881,21 +913,28 @@ class PricingScraperPipeline:
                 "gm_discount_pct": 0.10 if gm_perk else 0.0,
                 "ea_pass_eligible": ea_pass,
                 "membership_rate": {
-                    "off_peak": round(rate_val * 0.75, 2) if (is_verified and ea_pass) else rate_val,
-                    "on_peak": round(rate_val * 0.75, 2) if (is_verified and ea_pass) else rate_val
+                    "off_peak": round(rate_val * 0.75, 2) if ea_pass else rate_val,
+                    "on_peak": round(rate_val * 0.75, 2) if ea_pass else rate_val
                 },
                 "session_fee": 0.0,
                 "plugshare_url": source_url,
-                "price_verified": is_verified,
+                "price_verified": True,
                 "ocm_id": item.get("ID")
             }
             existing[st_id] = new_station
             added_count += 1
 
         final_list = list(existing.values())
-        with open(PRICES_JSON, "w", encoding="utf-8") as f:
-            json.dump(final_list, f, indent=2)
-        self._save_to_sqlite(final_list)
+        _safe_write_json(PRICES_JSON, final_list)
+        pub_data_dir = os.path.join(os.path.dirname(DATA_DIR), "public", "data")
+        if os.path.exists(pub_data_dir):
+            _safe_write_json(os.path.join(pub_data_dir, "prices.json"), final_list)
+        try:
+            self._save_to_sqlite(final_list)
+            if os.path.exists(pub_data_dir) and os.path.exists(PRICES_DB):
+                shutil.copy2(PRICES_DB, os.path.join(pub_data_dir, "prices.db"))
+        except (sqlite3.OperationalError, OSError) as exc:
+            logger.warning(f"Skipping SQLite update/mirror (read-only or unavailable): {exc}")
 
         logger.info(f"Added {added_count} new stations. Total database: {len(final_list)}")
         return final_list
@@ -1752,12 +1791,10 @@ class PricingScraperPipeline:
                         dcfc_result = d
                         break
                 if dcfc_result:
-                    with open(SCRAPED_PRICES_JSON, "w", encoding="utf-8") as f:
-                        json.dump(scraped_data, f, indent=2)
+                    _safe_write_json(SCRAPED_PRICES_JSON, scraped_data)
                     public_scraped = os.path.join(os.path.dirname(os.path.dirname(SCRAPED_PRICES_JSON)), "public", "data", "scraped_prices.json")
                     if os.path.exists(os.path.dirname(public_scraped)):
-                        with open(public_scraped, "w", encoding="utf-8") as f:
-                            json.dump(scraped_data, f, indent=2)
+                        _safe_write_json(public_scraped, scraped_data)
             except Exception as e:
                 logger.warning(f"Could not update {SCRAPED_PRICES_JSON}: {e}")
 

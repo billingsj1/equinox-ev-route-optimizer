@@ -82961,6 +82961,9 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             if (reloadPending) return;
 
             stopTeslaBackgroundPoll();
+            if ((status.scraped_so_far || 0) > 0) {
+              setTimeout(refreshCloudSyncStatus, 1500);
+            }
 
             if (bgEl) {
 
@@ -83540,6 +83543,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
       saving: false,
       dirty: false,
       closeRequestedWhileSaving: false,
+      sessionId: 0,
     };
 
     function _manualTeslaKeydownHandler(e) {
@@ -83555,6 +83559,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
     }
 
     async function openManualTeslaModal() {
+      if (_manualTeslaState.saving) return;
       const statusBox = document.getElementById('scraperStatusBox');
       const enabledNetworks = Array.from(getEnabledNetworks());
       const teslaNets = enabledNetworks.filter(n => n === 'Tesla' || n === 'Tesla CCS1' || n === 'Tesla NACS');
@@ -83588,6 +83593,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         _manualTeslaState.index = 0;
         _manualTeslaState.dirty = false;
         _manualTeslaState.closeRequestedWhileSaving = false;
+        _manualTeslaState.sessionId++;
 
         if (_manualTeslaState.queue.length === 0) {
           if (statusBox) {
@@ -83887,6 +83893,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
       }
 
       _manualTeslaState.saving = true;
+      const saveSessionId = _manualTeslaState.sessionId;
       try {
         const resp = await fetch('/api/stations/manual-tesla-price', {
           method: 'POST',
@@ -83920,11 +83927,13 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           }
         }
 
-        if (advanceNext && _manualTeslaState.index + 1 < _manualTeslaState.queue.length) {
-          _manualTeslaState.index++;
-          renderManualTeslaStation();
-        } else {
-          closeManualTeslaModal();
+        if (saveSessionId === _manualTeslaState.sessionId && !_manualTeslaState.closeRequestedWhileSaving) {
+          if (advanceNext && _manualTeslaState.index + 1 < _manualTeslaState.queue.length) {
+            _manualTeslaState.index++;
+            renderManualTeslaStation();
+          } else {
+            closeManualTeslaModal();
+          }
         }
       } catch (err) {
         _manualTeslaSetError(`Save failed: ${err.message || err}`);
@@ -84160,7 +84169,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
         try {
 
-          await fetch('/api/stations/update-price', {
+          const updResp = await fetch('/api/stations/update-price', {
 
             method: 'POST',
 
@@ -84169,6 +84178,10 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             body: JSON.stringify({ station_id: stationId, price: st.on })
 
           });
+
+          if (updResp && updResp.ok) {
+            setTimeout(refreshCloudSyncStatus, 1500);
+          }
 
         } catch (e) {
 
