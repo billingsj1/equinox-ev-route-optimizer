@@ -77958,7 +77958,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           : [{ offset: candSpeedOffset, cap: candMaxCap }];
         const seqKey = cand.route.id + '|' + cand.stops.map(s => s.station.id).join('-');
         return { candIdx: idx, cand, regimes, seqKey };
-      });
+      }).sort((a, b) => a.seqKey.localeCompare(b.seqKey));
 
       const seqBucketMap = new Map();
       for (let i = 0; i < polishTasks.length; i++) {
@@ -78211,7 +78211,9 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                   }
                   const frac = Math.min(1, finishedWorkUnits / totalWorkUnits);
                   const pct = Math.min(99, 93 + Math.floor(frac * 6));
-                  const doneCands = Math.min(polishTasks.length, Math.round(frac * polishTasks.length));
+                  const doneCands = (finishedWorkUnits >= totalWorkUnits)
+                    ? polishTasks.length
+                    : Math.min(Math.max(0, polishTasks.length - 1), Math.floor(frac * polishTasks.length));
                   updateCalcProgress(pct, `Polishing Schedules (${doneCands}/${polishTasks.length})...`);
                   dispatchNext();
                 } else if (d && d.type === 'error') {
