@@ -69863,6 +69863,21 @@
           return unpacked;
         }
       }
+      try {
+        if (typeof localStorage !== 'undefined') {
+          const localStr = localStorage.getItem('ev_waypoint_cache');
+          if (localStr) {
+            const localObj = JSON.parse(localStr);
+            if (localObj && Object.prototype.hasOwnProperty.call(localObj, key)) {
+              const unpacked = unpackWaypointSequence(localObj[key]);
+              if (unpacked) {
+                setOsrmSequenceCache(key, unpacked);
+                return unpacked;
+              }
+            }
+          }
+        }
+      } catch (e) {}
       return null;
     }
 
@@ -74120,6 +74135,12 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
       window.lastStage1Candidates = null;
       window.lastEvaluatedPool = null;
+      if (typeof document !== 'undefined') {
+        const _durSlider = document.getElementById('maxDurationToleranceSlider');
+        const _exclChk = document.getElementById('excludeCheapestFromCap');
+        if (_durSlider) _durSlider.disabled = true;
+        if (_exclChk) _exclChk.disabled = true;
+      }
 
       const profiler = activeProfiler || window.currentCalculationProfiler || new CalculationProfiler("RecalculateRoute");
 
@@ -76111,7 +76132,10 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
 
         return payloads;
       }
-      async function runMatrixStateTreeSearch(allPayloads) {
+      async function runMatrixStateTreeSearch(allPayloads, routesSnapshot) {
+        const runRoutes = Array.isArray(routesSnapshot)
+          ? routesSnapshot
+          : (Array.isArray(activeRoutesData) ? activeRoutesData.slice() : []);
         const candidates = [];
         const totalTasks = allPayloads.length;
         if (totalTasks === 0) return candidates;
@@ -76176,7 +76200,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
                       taskProgress[tIdx] = 1.0;
                       completedTasks++;
                       if (e.data.candidates && e.data.candidates.length > 0) {
-                        const sharedRoute = activeRoutesData[e.data.routeIndex] || null;
+                        const sharedRoute = runRoutes[e.data.routeIndex] || null;
                         if (sharedRoute) {
                           for (let ci = 0; ci < e.data.candidates.length; ci++) {
                             e.data.candidates[ci].route = sharedRoute;
@@ -76217,7 +76241,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             for (let t = 0; t < totalTasks; t++) {
               const res = executeCorridorTreeSearch(allPayloads[t], (pct, msg) => updateCalcProgress(pct, msg));
               const taskCand = (res && res.candidates) ? res.candidates : (Array.isArray(res) ? res : []);
-              const sharedRoute = activeRoutesData[allPayloads[t].routeIndex] || null;
+              const sharedRoute = runRoutes[allPayloads[t].routeIndex] || null;
               if (sharedRoute) {
                 for (let ci = 0; ci < taskCand.length; ci++) {
                   taskCand[ci].route = sharedRoute;
@@ -76234,7 +76258,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
           for (let t = 0; t < totalTasks; t++) {
             const res = executeCorridorTreeSearch(allPayloads[t], (pct, msg) => updateCalcProgress(pct, msg));
             const taskCand = (res && res.candidates) ? res.candidates : (Array.isArray(res) ? res : []);
-            const sharedRoute = activeRoutesData[allPayloads[t].routeIndex] || null;
+            const sharedRoute = runRoutes[allPayloads[t].routeIndex] || null;
             if (sharedRoute) {
               for (let ci = 0; ci < taskCand.length; ci++) {
                 taskCand[ci].route = sharedRoute;
@@ -76286,10 +76310,11 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
       });
 
       profiler.startStage("Payload Generation & Leg Physics");
+      const runRoutesSnapshot = activeRoutesData.slice();
       const allStage1Payloads = [];
       for (let pIdx = 0; pIdx < stage1Pairs.length; pIdx++) {
         const pair = stage1Pairs[pIdx];
-        for (let rIdx = 0; rIdx < activeRoutesData.length; rIdx++) {
+        for (let rIdx = 0; rIdx < runRoutesSnapshot.length; rIdx++) {
           const slicedPayloads = buildStage1Payloads(rIdx, pair.off, pair.cap, min_leg_mins, max_leg_mins, false);
           allStage1Payloads.push(...slicedPayloads);
         }
@@ -76322,7 +76347,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
       });
 
       profiler.startStage("Forward State Tree (Multi-Worker Pool)");
-      stage1_candidates = await runMatrixStateTreeSearch(allStage1Payloads);
+      stage1_candidates = await runMatrixStateTreeSearch(allStage1Payloads, runRoutesSnapshot);
       allStage1Payloads.length = 0;
 
       window.lastStage1Candidates = stage1_candidates;
@@ -78006,8 +78031,8 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         const pWorkersCount = Math.max(1, Math.min(polishTasks.length, Math.min(8, availCores)));
         const pWorkers = [];
 
-        const routeByIdMap = new Map(activeRoutesData.map(r => [r.id, r]));
-        const lightweightRouteById = new Map(activeRoutesData.map(r => [r.id, buildLightweightWorkerRoute(r)]));
+        const routeByIdMap = new Map(runRoutesSnapshot.map(r => [r.id, r]));
+        const lightweightRouteById = new Map(runRoutesSnapshot.map(r => [r.id, buildLightweightWorkerRoute(r)]));
 
         try {
           await new Promise((resolve, reject) => {
@@ -78179,6 +78204,13 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         : (combinedTop.length > 0 ? [] : stage1_candidates.filter(isStage1CapCompliant));
 
       window.lastEvaluatedPool = finalPool;
+      if (typeof document !== 'undefined') {
+        const _poolReady = Boolean(finalPool && finalPool.length > 0);
+        const _durSlider = document.getElementById('maxDurationToleranceSlider');
+        const _exclChk = document.getElementById('excludeCheapestFromCap');
+        if (_durSlider) _durSlider.disabled = !_poolReady;
+        if (_exclChk) _exclChk.disabled = !_poolReady;
+      }
 
 
 
