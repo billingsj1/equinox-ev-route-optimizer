@@ -444,6 +444,41 @@ class TestHardeningGuards(unittest.TestCase):
             app_module.station_manager.data_file_path = orig_path
             app_module.station_manager.load_stations()
 
+    def test_update_single_station_price_reads_fallback_scraped_store(self):
+        from pipeline.scraper import _FALLBACK_PATHS
+
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = os.path.join(tmp, "data")
+            pub_dir = os.path.join(tmp, "public", "data")
+            os.makedirs(data_dir)
+            os.makedirs(pub_dir)
+            canonical_scraped = os.path.join(data_dir, "scraped_prices.json")
+            fb_scraped = os.path.join(tmp, "fallback_scraped_prices.json")
+            prices_path = os.path.join(data_dir, "prices.json")
+
+            with open(canonical_scraped, "w", encoding="utf-8") as f:
+                json.dump({"dcfc": [{"dcfc_id": 1, "price": 0.40}, {"dcfc_id": 2, "price": 0.42}]}, f)
+            with open(fb_scraped, "w", encoding="utf-8") as f:
+                json.dump({"dcfc": [{"dcfc_id": 1, "price": 0.51, "verified": True}, {"dcfc_id": 2, "price": 0.42}]}, f)
+            with open(prices_path, "w", encoding="utf-8") as f:
+                json.dump([], f)
+
+            pipeline = PricingScraperPipeline()
+            _FALLBACK_PATHS[canonical_scraped] = fb_scraped
+            try:
+                with patch("pipeline.scraper.DATA_DIR", data_dir), \
+                     patch("pipeline.scraper.SCRAPED_PRICES_JSON", canonical_scraped), \
+                     patch("pipeline.scraper.PRICES_JSON", prices_path):
+                    pipeline.update_single_station_price("dcfc-2", 0.55)
+            finally:
+                _FALLBACK_PATHS.pop(canonical_scraped, None)
+
+            with open(canonical_scraped, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+            by_id = {d["dcfc_id"]: d["price"] for d in saved["dcfc"]}
+            self.assertEqual(by_id[1], 0.51)
+            self.assertEqual(by_id[2], 0.55)
+
 
 if __name__ == "__main__":
     unittest.main()

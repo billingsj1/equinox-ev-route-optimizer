@@ -1777,9 +1777,10 @@ class PricingScraperPipeline:
     def update_single_station_price(self, station_id: str, new_price: float) -> Optional[Dict[str, Any]]:
         # Update scraped_prices.json if present (e.g. for dcfc stations)
         dcfc_result = None
-        if os.path.exists(SCRAPED_PRICES_JSON):
+        scraped_read_path = _resolve_json_path(SCRAPED_PRICES_JSON)
+        if os.path.exists(scraped_read_path):
             try:
-                with open(SCRAPED_PRICES_JSON, "r", encoding="utf-8") as f:
+                with open(scraped_read_path, "r", encoding="utf-8") as f:
                     scraped_data = json.load(f)
                 dcfc_id_str = station_id.replace("dcfc-", "")
                 for d in scraped_data.get("dcfc", []):
