@@ -223,6 +223,7 @@ class GistCloudSync:
             errors: List[str] = []
             try:
                 for fname, local_path in targets:
+                    proc = None
                     try:
                         proc = await asyncio.create_subprocess_exec(
                             "gh", "gist", "edit", self.gist_id,
@@ -238,12 +239,34 @@ class GistCloudSync:
                             msg = f"{fname}: gh exited {proc.returncode}" + (f" ({err_text})" if err_text else "")
                             logger.warning(f"Gist sync failed for {msg}")
                             errors.append(msg)
+                    except asyncio.CancelledError:
+                        if proc is not None and proc.returncode is None:
+                            try:
+                                proc.terminate()
+                                await asyncio.wait_for(proc.wait(), timeout=5.0)
+                            except (ProcessLookupError, asyncio.TimeoutError):
+                                try:
+                                    proc.kill()
+                                    await proc.wait()
+                                except ProcessLookupError:
+                                    pass
+                        raise
                     except FileNotFoundError:
                         msg = "gh CLI not found on PATH"
                         logger.warning(f"Gist sync skipped: {msg}")
                         errors.append(msg)
                         break
                     except asyncio.TimeoutError:
+                        if proc is not None and proc.returncode is None:
+                            try:
+                                proc.terminate()
+                                await asyncio.wait_for(proc.wait(), timeout=5.0)
+                            except (ProcessLookupError, asyncio.TimeoutError):
+                                try:
+                                    proc.kill()
+                                    await proc.wait()
+                                except ProcessLookupError:
+                                    pass
                         msg = f"{fname}: gh gist edit timed out"
                         logger.warning(f"Gist sync failed: {msg}")
                         errors.append(msg)
@@ -366,14 +389,6 @@ class TeslaBackgroundRefreshManager:
                         )
                         break
 
-                if any_saved and on_all_waves_done:
-                    try:
-                        res = on_all_waves_done()
-                        if asyncio.iscoroutine(res):
-                            await res
-                    except Exception as cb_err:
-                        logger.warning(f"on_all_waves_done callback error: {cb_err}")
-
                 self._status["completed"] = True
             except asyncio.CancelledError:
                 logger.info("Background Tesla refresh cancelled cleanly; prior waves remain saved.")
@@ -381,6 +396,13 @@ class TeslaBackgroundRefreshManager:
             except Exception as e:
                 logger.warning(f"Background Tesla refresh encountered error: {e}")
             finally:
+                if any_saved and on_all_waves_done:
+                    try:
+                        res = on_all_waves_done()
+                        if asyncio.iscoroutine(res):
+                            await res
+                    except Exception as cb_err:
+                        logger.warning(f"on_all_waves_done callback error: {cb_err}")
                 self._status["active"] = False
                 self._status["last_updated"] = datetime.now(timezone.utc).isoformat()
 
@@ -1800,7 +1822,7 @@ class PricingScraperPipeline:
 
         min_floor = 50
         if existing_list:
-            min_floor = max(min_floor, int(len(existing_list) * 0.80))
+            min_floor = max(min_floor, math.ceil(len(existing_list) * 0.80))
 
         if len(incoming_stations) < min_floor:
             raise ValueError(
@@ -1878,17 +1900,30 @@ class PricingScraperPipeline:
                 continue
 
             network = str(st.get("network") or "Other")
-            connectors = ["CCS1", "NACS"] if "tesla" in network.lower() else ["CCS1"]
             off_val = st.get("off")
             on_val = st.get("on")
+            if off_val is None and on_val is None:
+                continue
             try:
-                off_f = float(off_val) if off_val is not None else 0.0
-            except (TypeError, ValueError):
-                off_f = 0.0
-            try:
+                off_f = float(off_val) if off_val is not None else float(on_val)
                 on_f = float(on_val) if on_val is not None else off_f
             except (TypeError, ValueError):
+                continue
+            if off_f <= 0.0 and on_f <= 0.0:
+                continue
+            if off_f <= 0.0:
+                off_f = on_f
+            if on_f <= 0.0:
                 on_f = off_f
+
+            if network == "Tesla CCS1":
+                connectors = ["NACS", "MagicDock"]
+            elif network == "Tesla NACS":
+                connectors = ["NACS"]
+            elif network in ("IONNA", "Mercedes-Benz"):
+                connectors = ["CCS1", "NACS"]
+            else:
+                connectors = ["CCS1"]
 
             gm_ok = bool(st.get("gm", False))
             try:
@@ -1941,9 +1976,10 @@ class PricingScraperPipeline:
             }
             prices_upserted += 1
 
+        prices_written_path = PRICES_JSON
         if prices_upserted > 0:
             final_list = list(existing_prices.values())
-            _safe_write_json(PRICES_JSON, final_list)
+            prices_written_path = _safe_write_json(PRICES_JSON, final_list)
             if pub_dir and os.path.exists(pub_dir):
                 _safe_write_json(os.path.join(pub_dir, "prices.json"), final_list)
             try:
@@ -1957,6 +1993,7 @@ class PricingScraperPipeline:
             "count": len(merged),
             "added": added,
             "prices_upserted": prices_upserted,
+            "prices_path": prices_written_path,
         }
 
 

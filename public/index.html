@@ -80408,7 +80408,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
     function isLocalRuntimeHost() {
       try {
         if (window.location.protocol === 'file:') return true;
-        const h = (window.location.hostname || '').toLowerCase();
+        const h = (window.location.hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
         return !h || h === 'localhost' || h === '127.0.0.1' || h === '::1';
       } catch (_) {
         return false;
@@ -80451,6 +80451,16 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
       row.innerHTML = `<span class="flex items-center gap-1.5 text-slate-400"><span class="w-1.5 h-1.5 rounded-full bg-slate-600"></span>Cloud sync ready</span><button type="button" onclick="triggerCloudSync()" class="text-slate-300 hover:text-white cursor-pointer shrink-0" title="Push local JSON files to GitHub Gist">Sync now</button>`;
     }
 
+    let _cloudSyncPollTimer = null;
+
+    function _scheduleCloudSyncPoll(delayMs = 2000) {
+      if (_cloudSyncPollTimer) clearTimeout(_cloudSyncPollTimer);
+      _cloudSyncPollTimer = setTimeout(() => {
+        _cloudSyncPollTimer = null;
+        refreshCloudSyncStatus();
+      }, delayMs);
+    }
+
     async function refreshCloudSyncStatus() {
       if (!isLocalRuntimeHost() || window.location.protocol === 'file:') return;
       try {
@@ -80458,6 +80468,12 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         if (!resp.ok) return;
         const st = await resp.json();
         renderCloudSyncStatus(st);
+        if (st && st.syncing) {
+          _scheduleCloudSyncPoll(2000);
+        } else if (_cloudSyncPollTimer) {
+          clearTimeout(_cloudSyncPollTimer);
+          _cloudSyncPollTimer = null;
+        }
       } catch (_) {}
     }
 
@@ -83523,6 +83539,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
       touRows: [],
       saving: false,
       dirty: false,
+      closeRequestedWhileSaving: false,
     };
 
     function _manualTeslaKeydownHandler(e) {
@@ -83570,6 +83587,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         _manualTeslaState.templates = (data.tou_templates && data.tou_templates.by_state) ? data.tou_templates : _MANUAL_TESLA_DEFAULT_TEMPLATES;
         _manualTeslaState.index = 0;
         _manualTeslaState.dirty = false;
+        _manualTeslaState.closeRequestedWhileSaving = false;
 
         if (_manualTeslaState.queue.length === 0) {
           if (statusBox) {
@@ -83595,7 +83613,9 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
       const modal = document.getElementById('manualTeslaModal');
       if (modal) modal.classList.add('hidden');
       document.removeEventListener('keydown', _manualTeslaKeydownHandler);
-      if (_manualTeslaState.dirty) {
+      if (_manualTeslaState.saving) {
+        _manualTeslaState.closeRequestedWhileSaving = true;
+      } else if (_manualTeslaState.dirty) {
         _manualTeslaState.dirty = false;
         triggerCloudSync(['scraped_prices.json', 'prices.json']);
       }
@@ -83910,6 +83930,13 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
         _manualTeslaSetError(`Save failed: ${err.message || err}`);
       } finally {
         _manualTeslaState.saving = false;
+        if (_manualTeslaState.closeRequestedWhileSaving) {
+          _manualTeslaState.closeRequestedWhileSaving = false;
+          if (_manualTeslaState.dirty) {
+            _manualTeslaState.dirty = false;
+            triggerCloudSync(['scraped_prices.json', 'prices.json']);
+          }
+        }
       }
     }
 

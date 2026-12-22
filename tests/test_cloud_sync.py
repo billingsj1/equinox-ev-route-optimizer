@@ -141,7 +141,7 @@ class TestSaveActiveStationsCache(unittest.TestCase):
                         public_data_dir=pub_dir,
                     )
 
-                # Valid payload with transient UI keys + 1 brand-new station
+                # Valid payload with transient UI keys + new Tesla CCS1, Tesla NACS, and unverified null-price stations
                 incoming = [
                     _make_station(i, _routeDist=12.3, amenities={"food": 2}, markerRef="drop_me")
                     for i in range(60)
@@ -157,15 +157,37 @@ class TestSaveActiveStationsCache(unittest.TestCase):
                         _tempFlag=True,
                     )
                 )
+                incoming.append(
+                    _make_station(
+                        100,
+                        id="tesla-nacs-only",
+                        network="Tesla NACS",
+                        kw=250,
+                        off=0.42,
+                        on=0.55,
+                    )
+                )
+                incoming.append(
+                    _make_station(
+                        101,
+                        id="unknown-tariff-site",
+                        network="Electrify America",
+                        kw=150,
+                        off=None,
+                        on=None,
+                        price_verified=False,
+                    )
+                )
                 res = pipeline.save_active_stations_cache(
                     incoming,
                     active_cache_path=cache_path,
                     public_data_dir=pub_dir,
                 )
 
-            self.assertEqual(res["count"], 61)
-            self.assertEqual(res["added"], 1)
-            self.assertEqual(res["prices_upserted"], 61)
+            self.assertEqual(res["count"], 63)
+            self.assertEqual(res["added"], 3)
+            self.assertEqual(res["prices_upserted"], 62)
+            self.assertEqual(res["prices_path"], prices_path)
 
             with open(cache_path, "r", encoding="utf-8") as f:
                 saved_local = json.load(f)
@@ -182,8 +204,11 @@ class TestSaveActiveStationsCache(unittest.TestCase):
             with open(prices_path, "r", encoding="utf-8") as f:
                 saved_prices = json.load(f)
             new_entry = next(s for s in saved_prices if s["id"] == "tesla-new-site")
-            self.assertEqual(new_entry["connectors"], ["CCS1", "NACS"])
+            self.assertEqual(new_entry["connectors"], ["NACS", "MagicDock"])
             self.assertEqual(new_entry["power_kw"], 250.0)
+            nacs_entry = next(s for s in saved_prices if s["id"] == "tesla-nacs-only")
+            self.assertEqual(nacs_entry["connectors"], ["NACS"])
+            self.assertFalse(any(s["id"] == "unknown-tariff-site" for s in saved_prices))
 
 
 class TestServerlessEndpointGuards(unittest.TestCase):

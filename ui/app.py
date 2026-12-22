@@ -636,6 +636,9 @@ async def save_active_cache_endpoint(req: SaveActiveCacheRequest):
     except ValueError as exc:
         return JSONResponse(status_code=400, content={"status": "error", "message": str(exc)})
     if res["prices_upserted"] > 0:
+        written_prices_path = res.get("prices_path")
+        if written_prices_path and os.path.exists(written_prices_path):
+            station_manager.data_file_path = written_prices_path
         station_manager.load_stations()
     files = ["active_stations_cache.json"] + (["prices.json"] if res["prices_upserted"] > 0 else [])
     cloud_sync.schedule_sync(files)
