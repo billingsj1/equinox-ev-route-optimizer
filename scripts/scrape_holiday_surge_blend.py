@@ -1,7 +1,9 @@
 """
 Scrape Google Maps Routes API (TRAFFIC_AWARE_OPTIMAL, PESSIMISTIC) across all 58 corridors
 for 3 surge day-of-week profiles (Wed, Fri, Sun) x 23 hours = 4,002 calls,
-then blend 50/50 in travel-time (duration) space with existing BEST_GUESS speeds
+then blend in travel-time (duration) space with existing BEST_GUESS speeds
+using empirical time-of-day weights (0% overnight/AM, 20% midday 10a-2p,
+30% peak afternoon 3p-6p, 15% 7p; scaled by 0.35x on free-flow rural corridors)
 for the 5 pre-/post-holiday travel surge profiles:
   - pre_xmas_getaway (Wed)
   - thanksgiving_eve (Wed)

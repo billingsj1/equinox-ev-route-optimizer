@@ -199,7 +199,23 @@ def main():
         db = json.load(f)
 
     for cid, cdata in results.items():
-        db["corridors"][cid] = cdata
+        existing = db["corridors"].get(cid)
+        if not existing:
+            db["corridors"][cid] = cdata
+            continue
+        existing["name"] = cdata["name"]
+        existing["start"] = cdata["start"]
+        existing["end"] = cdata["end"]
+        existing.setdefault("dates", {})
+        for dkey, dval in cdata["dates"].items():
+            existing_date = existing["dates"].setdefault(
+                dkey, {"date": dval["date"], "desc": dval["desc"], "hours": {}}
+            )
+            existing_date["date"] = dval["date"]
+            existing_date["desc"] = dval["desc"]
+            existing_date.setdefault("hours", {})
+            for hstr, hval in dval["hours"].items():
+                existing_date["hours"][hstr] = hval
 
     db["metadata"]["corridor_count"] = len(db["corridors"])
     db["metadata"]["last_updated"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
