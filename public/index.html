@@ -65437,10 +65437,6 @@
 
       'vinest_west': 'vinest_benfranklin_west',
 
-      'columbus_i70_split_east': 'columbus_i70_east',
-
-      'columbus_i70_split_west': 'columbus_i70_west',
-
       'columbus_i70_east_slice1': 'columbus_i70_east',
 
       'columbus_i70_east_slice2': 'columbus_i70_east',
@@ -65649,7 +65645,9 @@
 
       const spd = getDirectionalTomTomSpeed(eastOrNorthKey, westOrSouthKey, isEastOrNorth, dow, hour, postedSpeed);
 
-      const db = (typeof TOMTOM_CORRIDORS_168H !== 'undefined' && TOMTOM_CORRIDORS_168H) ? TOMTOM_CORRIDORS_168H : null;
+      const db = (typeof TOMTOM_CORRIDOR_SPEEDS !== 'undefined' && TOMTOM_CORRIDOR_SPEEDS)
+        ? TOMTOM_CORRIDOR_SPEEDS
+        : ((typeof window !== 'undefined' && window.TOMTOM_CORRIDOR_SPEEDS) ? window.TOMTOM_CORRIDOR_SPEEDS : null);
 
       if (!db || !db[key]) return postedSpeed;
 
@@ -65837,7 +65835,9 @@
 
             ? document.getElementById('decamillaStopDuration').value : '0');
 
-      const decamillaDwell = (decamillaVal === 'overnight') ? 8.0 : parseFloat(decamillaVal || 0);
+      const decamillaDwell = (start_clock_hours != null)
+        ? 0.0
+        : ((decamillaVal === 'overnight') ? 8.0 : parseFloat(decamillaVal || 0));
 
       let hasPassedDecamilla = false;
 
@@ -66016,7 +66016,9 @@
 
         } else if (sName.includes('turnpike') || sRef.includes('turnpike') || sRef.includes('patp')) {
 
-          if (sName.includes('tunnel') || (s.ref && s.ref.includes('tunnel')) || posted_speed <= 55.0) {
+          const isPatpTunnelZone = (lon > -78.83 && lon < -78.78) || (lon > -77.80 && lon < -77.75) || (lon > -77.64 && lon < -77.58);
+
+          if (sName.includes('tunnel') || (s.ref && s.ref.includes('tunnel')) || isPatpTunnelZone) {
 
             if (lon > -78.83 && lon < -78.78) {
 
@@ -66104,17 +66106,17 @@
 
             } else {
 
-              base_mph = getNormalizedDirectionalTomTomSpeed('i276_east', 'i276_west', isEastbound, localDayOfWeek, localHourFloat, posted_speed);
+              base_mph = getDirectionalTomTomSpeed('i276_east', 'i276_west', isEastbound, localDayOfWeek, localHourFloat, posted_speed);
 
-              free_flow_mph = posted_speed;
+              free_flow_mph = isEastbound ? 67.0 : 65.9;
 
             }
 
           } else if (sName.includes('new jersey') || sRef.includes('nj turnpike') || sRef.includes('njtp') || (lon > -75.05 && lon < -74.70 && lat > 39.88 && lat < 40.16)) {
 
-            base_mph = getNormalizedDirectionalTomTomSpeed('njturnpike_north', 'njturnpike_south', isNorthbound, localDayOfWeek, localHourFloat, posted_speed);
+            base_mph = getDirectionalTomTomSpeed('njturnpike_north', 'njturnpike_south', isNorthbound, localDayOfWeek, localHourFloat, posted_speed);
 
-            free_flow_mph = posted_speed;
+            free_flow_mph = isNorthbound ? 69.8 : 70.2;
 
           } else if (lon <= -75.98 && lon > -76.885) {
 
@@ -66272,11 +66274,17 @@
 
           free_flow_mph = posted_speed;
 
-        } else if ((sRef.includes('70') || sName.includes('i-70') || sName.includes('i 70')) && lon >= -82.940 && lon <= -82.815 && lat > 39.88 && lat < 40.00) {
+        } else if ((sRef.includes('70') || sName.includes('i-70') || sName.includes('i 70')) && lon >= -83.050 && lon < -82.945 && lat > 39.92 && lat < 39.98) {
+
+          base_mph = getDirectionalTomTomSpeed('columbus_i70_west_freeway_east', 'columbus_i70_west_freeway_west', isEastbound, localDayOfWeek, localHourFloat, posted_speed);
+
+          free_flow_mph = isEastbound ? 57.1 : 57.6;
+
+        } else if ((sRef.includes('70') || sName.includes('i-70') || sName.includes('i 70')) && lon >= -82.945 && lon <= -82.815 && lat > 39.88 && lat < 40.00) {
 
           base_mph = getDirectionalTomTomSpeed('columbus_i70_east', 'columbus_i70_west', isEastbound, localDayOfWeek, localHourFloat, posted_speed);
 
-          free_flow_mph = posted_speed;
+          free_flow_mph = isEastbound ? 66.5 : 65.6;
 
         } else if ((sRef.includes('70') || sName.includes('i-70') || sName.includes('i 70')) && lon > -82.815 && lon <= -82.005 && lat > 39.85 && lat < 40.10) {
 
@@ -66370,7 +66378,9 @@
 
         } else if (posted_speed <= 30.0) {
 
-          base_mph = 25.0;
+          const isRush = (localHourInt >= 7 && localHourInt <= 9) || (localHourInt >= 16 && localHourInt <= 18);
+
+          base_mph = isRush ? 20.0 : 25.0;
 
           free_flow_mph = 25.0;
 
@@ -66464,13 +66474,21 @@
 
             // Congested / bottleneck regime:
 
-            // Alert driver can make slightly faster progress (+2 to +5 mph) in the fast lane,
+            // Dynamic cubic taper for fast-lane progress, stricter on signalized arterials (<50 mph free-flow),
 
-            // but in heavy gridlock (flow_ratio < 0.4) offset tapers down to near zero.
+            // and capped at free_flow_mph so congested travel never beats unobstructed free-flow.
 
-            const effective_offset = speed_offset * Math.pow(flow_ratio, 2.0);
+            const lane_gain_factor = (free_flow_mph >= 50.0) ? 0.60 : 0.25;
 
-            target_mph = Math.min(base_mph + effective_offset, max_cap);
+            const effective_offset = (speed_offset > 0)
+
+              ? (speed_offset * Math.pow(flow_ratio, 3.0) * lane_gain_factor)
+
+              : (speed_offset * flow_ratio);
+
+            const congested_cap = (speed_offset >= 0) ? Math.min(free_flow_mph, max_cap) : max_cap;
+
+            target_mph = Math.min(base_mph + effective_offset, congested_cap);
 
             target_mph = Math.min(target_mph, Math.min(posted_speed + speed_offset, max_cap));
 
@@ -67067,7 +67085,9 @@
           ? document.getElementById('scheduledDeparturePreheat').checked
           : true);
 
-      const lutKey = `${payload_lbs}_${speed_offset}_${max_cap}_${traffic_profile}_${depDateVal}_${clockKey}_${decamillaStopVal}_${isPreheated ? 1 : 0}_${weatherKey}`;
+      const effectiveDecamillaForLut = (quantizedClockHours != null) ? '0' : decamillaStopVal;
+
+      const lutKey = `${payload_lbs}_${speed_offset}_${max_cap}_${traffic_profile}_${depDateVal}_${clockKey}_${effectiveDecamillaForLut}_${isPreheated ? 1 : 0}_${weatherKey}`;
 
       let activeLut = null;
       if (!steps._stepsSig) {
@@ -77944,6 +77964,7 @@ if (!useDecamillaStop && destGeo.lon > -77.5 && originGeo.lon < -80.0) {
             ${getHolidayProfileKey.toString()}
             ${getCalibratedSpeed.toString()}
             ${getDirectionalTomTomSpeed.toString()}
+            ${getNormalizedDirectionalTomTomSpeed.toString()}
             ${getSchuylkillHourlySpeed.toString()}
             ${getVineStHourlySpeed.toString()}
             ${getI276HourlySpeed.toString()}
